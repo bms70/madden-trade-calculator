@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=4.0.1">
+    <link rel="stylesheet" href="styles.css?v=4.0.2">
   </head>
   <body>
     <header class="top">
@@ -97,9 +97,10 @@
           <div class="details" id="reads"></div>
         </section>
         <div class="trade-actions">
-          <button type="button" class="accept-trade" id="acceptTrade" disabled hidden>Submit to league</button>
           <p class="practice-note" id="practiceNote">Practice mode doesn't log trades. Switch to League to submit one.</p>
           <p class="pick-notice" id="pickNotice" aria-live="polite" hidden></p>
+          <p class="trade-result" id="tradeResult" role="status" aria-live="polite" hidden></p>
+          <button type="button" class="accept-trade" id="acceptTrade" disabled hidden>Submit to league</button>
         </div>
         <form class="accept-confirm" id="acceptConfirm" role="dialog" aria-labelledby="acceptConfirmTitle" aria-describedby="acceptConfirmDescription" hidden>
           <h2 id="acceptConfirmTitle">Submit this trade to the league?</h2>
@@ -441,8 +442,8 @@
             </summary>
             <p class="comm-pick-rollover" id="commPickRollover" hidden></p>
             <div class="comm-pick-controls" id="commPickControls" hidden>
+              <label>Team<select id="commPickTeam"></select></label>
               <label>Draft<select id="commPickYear"></select></label>
-              <label>Round<select id="commPickRound"></select></label>
               <span class="comm-pick-spacer"></span>
               <button type="button" class="btn" id="commDraftCancel" hidden>Cancel</button>
               <button type="button" class="btn comm-draft-complete" id="commDraftComplete" hidden>Draft complete</button>
@@ -502,13 +503,13 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=4.0.1"></script>
-    <script src="./storage.js?v=4.0.1"></script>
-    <script src="./theme.js?v=4.0.1"></script>
-    <script src="./valuation.js?v=4.0.1"></script>
-    <script src="./league-mode.js?v=4.0.1"></script>
-    <script src="./calculator-ui.js?v=4.0.1"></script>
-    <script src="./trade-history.js?v=4.0.1"></script>
-    <script src="./commissioner.js?v=4.0.1"></script>
+    <script src="./supabase-config.js?v=4.0.2"></script>
+    <script src="./storage.js?v=4.0.2"></script>
+    <script src="./theme.js?v=4.0.2"></script>
+    <script src="./valuation.js?v=4.0.2"></script>
+    <script src="./league-mode.js?v=4.0.2"></script>
+    <script src="./calculator-ui.js?v=4.0.2"></script>
+    <script src="./trade-history.js?v=4.0.2"></script>
+    <script src="./commissioner.js?v=4.0.2"></script>
   </body>
 </html>

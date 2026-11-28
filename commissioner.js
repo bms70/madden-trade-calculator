@@ -42,8 +42,8 @@
     teams: [],            // commissioner team list (v2.1), with owner labels
     teamNotice: '',       // last team save result, shown before the team count
     picks: null,          // v3.0: { currentDraftYear, rolloverDue, latestSeason, picks }
-    pickYear: null,       // Draft picks filter
-    pickRound: 1,
+    pickYear: 'ALL',      // Draft picks filter: a draft year or 'ALL'
+    pickTeam: null,       // Draft picks filter: the team shown
     pickNotice: '',
     confirmDraft: false,  // Draft complete asks once more
     snapshots: [],        // v3.0: newest exports
@@ -587,7 +587,7 @@
       picks: Array.isArray(data.picks) ? data.picks : []
     };
     let years = [...new Set(area.picks.picks.map(p => p.draftYear))].sort();
-    if (!years.includes(area.pickYear)) area.pickYear = years[0] ?? null;
+    if (area.pickYear !== 'ALL' && !years.includes(area.pickYear)) area.pickYear = 'ALL';
     area.confirmDraft = false;
     renderPicks();
   }
@@ -616,18 +616,36 @@
       : '');
 
     let years = [...new Set(info.picks.map(p => p.draftYear))].sort();
-    $('#commPickYear').innerHTML = years.map(y => `<option value="${y}"${y === area.pickYear ? ' selected' : ''}>${y}${y === year ? ' (current)' : ''}</option>`).join('');
-    $('#commPickRound').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(r => `<option value="${r}"${r === area.pickRound ? ' selected' : ''}>${ordinal(r)} round</option>`).join('');
+    $('#commPickYear').innerHTML = `<option value="ALL"${area.pickYear === 'ALL' ? ' selected' : ''}>All drafts</option>` +
+      years.map(y => `<option value="${y}"${y === area.pickYear ? ' selected' : ''}>${y}${y === year ? ' (current)' : ''}</option>`).join('');
 
-    let rows = info.picks
-      .filter(p => p.draftYear === area.pickYear && p.round === area.pickRound)
-      .sort((a, b) => String(a.originalAbbreviation).localeCompare(String(b.originalAbbreviation)));
-    $('#commPicks').innerHTML = rows.map(p => `
+    // By team (2026-11-28): the team's own picks (wherever they are now) and
+    // the picks it holds from other teams, by draft and round.
+    let teams = [...area.teams].sort((a, b) => String(a.abbreviation).localeCompare(String(b.abbreviation)));
+    if (!teams.some(t => t.teamId === area.pickTeam)) {
+      let human = teams.find(t => t.controlledBy === 'USER');
+      area.pickTeam = (human || teams[0] || {}).teamId ?? null;
+    }
+    $('#commPickTeam').innerHTML = teams.map(t => `<option value="${attr(t.teamId)}"${t.teamId === area.pickTeam ? ' selected' : ''}>${esc(t.abbreviation)}${t.controlledBy === 'USER' ? '' : ' (CPU)'}</option>`).join('');
+    let team = teams.find(t => t.teamId === area.pickTeam);
+    let abbr = team ? team.abbreviation : '';
+    let inYear = p => area.pickYear === 'ALL' || p.draftYear === area.pickYear;
+    let own = info.picks.filter(p => inYear(p) && p.originalTeamId === area.pickTeam);
+    let acquired = info.picks.filter(p => inYear(p) && p.ownerTeamId === area.pickTeam && p.originalTeamId !== area.pickTeam);
+    let order = (a, b) => a.draftYear - b.draftYear || a.round - b.round || String(a.originalAbbreviation).localeCompare(String(b.originalAbbreviation));
+    let line = (p, label) => `
       <div class="comm-team-line comm-pick-line${p.ownerTeamId !== p.originalTeamId ? ' moved' : ''}">
-        <span class="comm-team-abbr">${esc(p.originalAbbreviation)}</span>
+        <span class="comm-team-abbr comm-pick-label">${esc(label)}</span>
         <span class="comm-pick-arrow" aria-hidden="true">owned by</span>
         <select data-pick="${attr(p.pickId)}" aria-label="${attr(`${p.draftYear} ${ordinal(p.round)} (${p.originalAbbreviation}) owned by`)}">${pickTeamOptions(p.ownerTeamId)}</select>
-      </div>`).join('');
+      </div>`;
+    let label = p => `${p.draftYear} ${ordinal(p.round)}`;
+    let kept = own.filter(p => p.ownerTeamId === area.pickTeam).length;
+    $('#commPicks').innerHTML = !team ? '' : `
+      <h4 class="comm-pick-heading">${esc(abbr)}'s own picks <span class="comm-pick-count">${kept} of ${own.length} still with ${esc(abbr)}</span></h4>
+      ${own.sort(order).map(p => line(p, label(p))).join('') || '<p class="comm-pick-empty">None.</p>'}
+      <h4 class="comm-pick-heading">Picks ${esc(abbr)} got from other teams <span class="comm-pick-count">${acquired.length}</span></h4>
+      ${acquired.sort(order).map(p => line(p, `${label(p)} · from ${p.originalAbbreviation}`)).join('') || '<p class="comm-pick-empty">None.</p>'}`;
     text('#commPicksStatus', area.pickNotice || 'Picks move automatically with submitted trades. Change one here only for a trade made outside the calculator.');
     for (let select of document.querySelectorAll('#commPicks [data-pick]')) {
       select.onchange = () => savePickOwner(select.dataset.pick, select.value);
@@ -1119,8 +1137,8 @@
   $('#commActionCancel').onclick = closeAction;
   $('#saveCorrection').onclick = saveCorrection;
   $('#cancelCorrection').onclick = cancelCorrection;
-  $('#commPickYear').onchange = () => { area.pickYear = Number($('#commPickYear').value); area.pickNotice = ''; renderPicks(); };
-  $('#commPickRound').onchange = () => { area.pickRound = Number($('#commPickRound').value); area.pickNotice = ''; renderPicks(); };
+  $('#commPickYear').onchange = () => { let v = $('#commPickYear').value; area.pickYear = v === 'ALL' ? 'ALL' : Number(v); area.pickNotice = ''; renderPicks(); };
+  $('#commPickTeam').onchange = () => { area.pickTeam = $('#commPickTeam').value; area.pickNotice = ''; renderPicks(); };
   $('#commDraftComplete').onclick = draftComplete;
   $('#commDraftCancel').onclick = () => { area.confirmDraft = false; area.pickNotice = ''; renderPicks(); };
   paint();

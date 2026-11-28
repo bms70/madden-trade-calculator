@@ -177,6 +177,10 @@
           error.message ||
           'Trade could not be logged. No historical record was created.';
 
+        // A refusal with the server's own reason means nothing was saved.
+        // Anything else (no reply, a relay error) leaves the outcome unknown.
+        let uncertain = true;
+
         if (
           error.context &&
           typeof error.context.json === 'function'
@@ -189,6 +193,7 @@
               typeof details.error === 'string'
             ) {
               message = details.error;
+              uncertain = false;
             }
           } catch {
             // Preserve the original function error message.
@@ -200,7 +205,8 @@
         return {
           ok: false,
           trade: null,
-          error: message
+          error: message,
+          uncertain
         };
       }
 
@@ -220,7 +226,8 @@
           trade: null,
           error:
             'Trade logging returned an invalid response. ' +
-            'No success was recorded.'
+            'No success was recorded.',
+          uncertain: true
         };
       }
 
@@ -235,6 +242,7 @@
       return {
         ok: false,
         trade: null,
+        uncertain: true,
         error:
           'Trade could not be logged. ' +
           'No historical record was created.'

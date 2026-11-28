@@ -444,8 +444,35 @@ main {
 
 .trade-actions {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   margin-top: 12px;
+  text-align: center;
+}
+
+.trade-result {
+  margin: 0;
+  max-width: 520px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trade-result.ok {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.trade-result.error {
+  border-color: var(--warn, #b45309);
+  color: var(--warn, #b45309);
+}
+
+.trade-result.checking {
+  color: var(--muted);
 }
 
 .accept-trade {
@@ -644,6 +671,7 @@ main {
 
 .practice-note[hidden],
 .pick-notice[hidden],
+.trade-result[hidden],
 .accept-trade[hidden] {
   display: none;
 }
@@ -839,14 +867,46 @@ main {
 
 .comm-pick-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, max-content));
   gap: 2px 12px;
   margin-top: 8px;
 }
 
 .comm-pick-line {
-  grid-template-columns: 42px auto 84px;
+  grid-template-columns: 118px auto 84px;
   justify-content: start;
+}
+
+.comm-pick-label {
+  white-space: nowrap;
+}
+
+.comm-pick-grid .comm-pick-line select {
+  width: 84px;
+}
+
+.comm-pick-heading {
+  grid-column: 1 / -1;
+  margin: 10px 0 2px;
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.comm-pick-heading:first-child {
+  margin-top: 0;
+}
+
+.comm-pick-count {
+  margin-left: 6px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.comm-pick-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .comm-pick-arrow {

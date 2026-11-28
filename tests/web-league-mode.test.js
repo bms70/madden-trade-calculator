@@ -328,6 +328,32 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
 
   run(w, 'render()');
   check('same trade cannot be submitted twice in a row', el('#acceptTrade').disabled === true);
+  check('result line above Submit: the trade went through', el('#tradeResult').hidden === false && el('#tradeResult').className === 'trade-result ok' && el('#tradeResult').textContent.startsWith('✓ Trade #42 went through'));
+  check('messages sit above the Submit button', (() => { const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); const html = page.slice(page.indexOf('class="trade-actions"')); const at = id => html.indexOf(`id="${id}"`); return at('practiceNote') < at('acceptTrade') && at('pickNotice') < at('acceptTrade') && at('tradeResult') < at('acceptTrade'); })());
+  // A refusal with a reason: nothing saved.
+  const submitOk = storage.submitLeagueTrade;
+  const another = sub => { setTrade(w, sub); run(w, 'openAcceptConfirmation()'); el('#submitterName').value = 'Sam'; return el('#acceptConfirm').onsubmit({ preventDefault() {} }); };
+  storage.submitLeagueTrade = async s => { calls.push(['submit', s]); return { ok: false, trade: null, error: 'Unsupported Web Release version.', uncertain: false }; };
+  await another(scenarios[1]);
+  check('refused: says it did not go through, nothing saved', el('#tradeResult').className === 'trade-result error' && el('#tradeResult').textContent === '✗ The trade did not go through: Unsupported Web Release version. Nothing was saved.');
+  // No clear answer, and it is in Trade History: it went through.
+  let lastSub = null;
+  storage.submitLeagueTrade = async s => { lastSub = s; calls.push(['submit', s]); return { ok: false, trade: null, error: 'Trade could not be logged.', uncertain: true }; };
+  storage.leagueHistory = async () => ({ ok: true, data: [{ trade_number: 43, submitter_name: lastSub.submitter_name, accepted_at: new Date().toISOString(), verdict: lastSub.verdict, user_adjusted_value: lastSub.user_adjusted_value, cpu_adjusted_value: lastSub.cpu_adjusted_value }] });
+  await another(scenarios[2]);
+  check('unclear error but found in Trade History: confirmed as trade #43', el('#tradeResult').className === 'trade-result ok' && el('#tradeResult').textContent.startsWith('✓ Trade #43 went through') && el('#status').textContent === 'Logged as trade #43, Unreviewed.');
+  // No clear answer, not in Trade History: safe to submit again.
+  storage.leagueHistory = async () => ({ ok: true, data: [] });
+  await another(scenarios[3] || scenarios[0]);
+  check('unclear error, not in Trade History: did not go through, safe to resubmit', el('#tradeResult').className === 'trade-result error' && el('#tradeResult').textContent.includes("isn't in Trade History, so it's safe to submit again"));
+  // No clear answer and Trade History can't be read.
+  storage.leagueHistory = async () => ({ ok: false, data: [], error: 'Trade History could not be loaded.' });
+  await another(scenarios[4] || scenarios[1]);
+  check("unclear error, Trade History unreadable: says so", el('#tradeResult').textContent.startsWith('? The trade may not have gone through'));
+  // Editing the trade clears the line.
+  setTrade(w, scenarios[0]);
+  check('editing the trade clears the result line', el('#tradeResult').hidden === true);
+  storage.submitLeagueTrade = submitOk; delete storage.leagueHistory;
 
   el('#leagueLeave').onclick();
   check('leave league clears league and memory', !LM.state.entered && !w.localStore.has('maddenTrade.leagueName') && el('#acceptTrade').disabled === true);
@@ -819,11 +845,17 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   loginReply = { ok: true, data: { ok: true, session }, error: null, status: 200 };
   await kel('#commLoginForm').onsubmit({ preventDefault() {} });
   check('draft picks: summary and rollover hint', kel('#commPicksSummary').textContent === 'current draft 2028 · 1 pick moved' && kel('#commPickRollover').hidden === false && kel('#commPickRollover').textContent.includes('2028 season') && kel('#commPickRollover').textContent.includes('2028 draft is done'));
-  const pickHtml = kel('#commPicks').innerHTML;
-  check('draft picks: 2028 1st round shown (2 picks), moved one marked', (pickHtml.match(/comm-pick-line/g) || []).length === 2 && pickHtml.includes('comm-pick-line moved') && kel('#commPickYear').innerHTML.includes('2028 (current)'));
+  const lines = () => (kel('#commPicks').innerHTML.match(/comm-pick-line/g) || []).length;
+  check('draft picks: by team, all drafts by default, a human team first', kel('#commPickTeam').innerHTML.includes('selected') && vm.runInContext('CommissionerArea', kw.ctx) && kel('#commPickYear').innerHTML.includes('value="ALL" selected') && kel('#commPickYear').innerHTML.includes('2028 (current)') && kel('#commPickYear').innerHTML.includes('All drafts'));
+  kel('#commPickTeam').value = DAL; kel('#commPickTeam').onchange();
+  const dalHtml = kel('#commPicks').innerHTML;
+  check("draft picks: DAL's own picks and the one it got from OMH", lines() === 3 && dalHtml.includes("DAL's own picks") && dalHtml.includes('2 of 2 still with DAL') && dalHtml.includes('2028 1st · from OMH') && dalHtml.includes('2030 7th'));
+  kel('#commPickTeam').value = OMH; kel('#commPickTeam').onchange();
+  const omhHtml = kel('#commPicks').innerHTML;
+  check('draft picks: OMH: 1 of 2 still with OMH, the traded one marked moved, none acquired', lines() === 2 && omhHtml.includes('1 of 2 still with OMH') && omhHtml.includes('comm-pick-line moved') && omhHtml.includes('<p class="comm-pick-empty">None.</p>'));
+  kel('#commPickTeam').value = DAL; kel('#commPickTeam').onchange();
   kel('#commPickYear').value = '2030'; kel('#commPickYear').onchange();
-  kel('#commPickRound').value = '7'; kel('#commPickRound').onchange();
-  check('draft picks: year and round filter', (kel('#commPicks').innerHTML.match(/comm-pick-line/g) || []).length === 1);
+  check('draft picks: team and draft filter', lines() === 1 && kel('#commPicks').innerHTML.includes('1 of 1 still with DAL'));
   check('audit label for draft complete', kel('#commAudit').innerHTML.includes('Draft complete'));
 
   kel('#commName').value = '';
