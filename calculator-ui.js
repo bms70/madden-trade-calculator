@@ -362,6 +362,8 @@ function acceptDisabled(v) {
 
 function render() {
   closeAcceptConfirmation();
+  // The outcome line belongs to the trade it was for: editing the trade clears it.
+  if(tradeResultKey!==null&&!loggingTrade&&currentSubmissionKey()!==tradeResultKey)showTradeResult('','');
   if(window.LeagueMode)window.LeagueMode.resolvePicks(state);
   let leagueMode=!!window.LeagueMode?.isLeague();
   // Correction mode (commissioner.js) saves through its own bar, not Submit.
@@ -573,6 +575,36 @@ $('#acceptConfirm').onsubmit=async event=> {
   await logAcceptedTrade(who.name,who.note);
 };
 
+// The outcome line above Submit (kind: 'ok', 'error', 'checking'; '' hides it).
+let tradeResultKey=null;
+function showTradeResult(kind,message) {
+  let el=$('#tradeResult');
+  if(!el)return;
+  tradeResultKey=kind?currentSubmissionKey():null;
+  el.hidden=!kind;
+  el.className='trade-result'+(kind?` ${kind}`:'');
+  el.textContent=kind?message:'';
+}
+
+// After a failure whose outcome is unknown (no reply, a relay error): looks
+// in Trade History for this submission (same submitter, values and verdict,
+// accepted since the submit started). { found, tradeNumber } or null when
+// Trade History can't be read.
+async function findSubmittedTrade(submission,startedAt) {
+  let leagueName=window.LeagueMode?.state?.entered?.name;
+  if(!leagueName||typeof window.MaddenStorage?.leagueHistory!=='function')return null;
+  let history=await window.MaddenStorage.leagueHistory(leagueName);
+  if(!history.ok)return null;
+  let close=(x,y)=>Math.abs(Number(x)-Number(y))<0.05;
+  let match=history.data.find(row=>
+    row.submitter_name===submission.submitter_name&&
+    new Date(row.accepted_at).getTime()>=startedAt-60000&&
+    row.verdict===submission.verdict&&
+    close(row.user_adjusted_value,submission.user_adjusted_value)&&
+    close(row.cpu_adjusted_value,submission.cpu_adjusted_value));
+  return match?{found:true,tradeNumber:match.trade_number}:{found:false};
+}
+
 async function logAcceptedTrade(name,note) {
   if(loggingTrade)return;
   let snapshot=buildTradeSnapshot();
@@ -595,22 +627,51 @@ async function logAcceptedTrade(name,note) {
   button.disabled=true;
   button.textContent='Submitting...';
   $('#status').textContent= 'Saving the current trade evaluation...';
-  try {
-    let result=await window.MaddenStorage.submitLeagueTrade(submission);
-    if(!result.ok) {
-      $('#status').textContent= result.error|| 'Trade could not be logged. No historical record was created.';
-      return;
-    }
+  showTradeResult('checking','Submitting...');
+  let startedAt=Date.now();
+  let logged=async tradeNumber=> {
     lastLoggedSnapshotKey=window.LeagueMode.submissionKey(tradeSnapshotKey(snapshot));
     window.LeagueMode.rememberSubmitter(submission.submitter_name);
     $('#submitterNote').value='';
-    $('#status').textContent= `Logged as trade #${result.trade.tradeNumber}, Unreviewed.`;
+    $('#status').textContent= `Logged as trade #${tradeNumber}, Unreviewed.`;
+    showTradeResult('ok',`✓ Trade #${tradeNumber} went through. It's logged as Unreviewed and shows in Trade History.`);
     if(typeof resetTradeHistory==='function')resetTradeHistory();
     // The traded picks have moved: refresh the "Whose pick" choices.
     if(window.LeagueMode)await window.LeagueMode.reloadPicks();
+  };
+  let failed=async (error,uncertain)=> {
+    let message=error||'Trade could not be logged.';
+    if(!uncertain) {
+      $('#status').textContent= message;
+      showTradeResult('error',`✗ The trade did not go through: ${message} Nothing was saved.`);
+      return;
+    }
+    // No clear answer from the server: check Trade History before saying.
+    showTradeResult('checking','Something went wrong. Checking whether the trade went through...');
+    let check=null;
+    try { check=await findSubmittedTrade(submission,startedAt); } catch(e) { check=null; }
+    if(check&&check.found) {
+      await logged(check.tradeNumber);
+      return;
+    }
+    if(check) {
+      $('#status').textContent= message;
+      showTradeResult('error','✗ The trade did not go through. It isn\'t in Trade History, so it\'s safe to submit again.');
+      return;
+    }
+    $('#status').textContent= message;
+    showTradeResult('error','? The trade may not have gone through, and Trade History couldn\'t be checked. Open Trade History before submitting again.');
+  };
+  try {
+    let result=await window.MaddenStorage.submitLeagueTrade(submission);
+    if(!result.ok) {
+      await failed(result.error,result.uncertain===true);
+      return;
+    }
+    await logged(result.trade.tradeNumber);
   } catch(error) {
     console.error('Unexpected Trade logging failure:',error);
-    $('#status').textContent= 'Trade could not be logged. No historical record was created.';
+    await failed('Trade could not be logged.',true);
   } finally {
     loggingTrade=false;
     button.textContent='Submit to league';

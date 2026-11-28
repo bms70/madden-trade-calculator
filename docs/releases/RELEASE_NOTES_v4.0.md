@@ -36,3 +36,10 @@ See `docs/roadmap/v5/V5_WEB_V4.0_RUNBOOK.md`.
 ## Maintenance (2026-11-27)
 
 - **Picks a team doesn't own:** when the giving team owns no pick in the chosen round and year, the "Whose pick" box now says **"None: KC doesn't own a 2029 2nd pick"**, and the message below the trade says the same, with a pointer to the commissioner's Draft picks panel. Before, the message said "Choose whose pick", which read as if a pick still had to be chosen. Display only; `web_release` stays v4.0 and cache tags move to `?v=4.0.1`.
+
+## Hotfix (2026-11-28)
+
+- **Submit area:** the messages that sat beside **Submit to league** (the practice note and pick messages) now sit above it.
+- **Did it go through?** A result line above the button says so plainly: **"✓ Trade #12 went through"**, or **"✗ The trade did not go through: … Nothing was saved."** When the server gives no clear answer (a dropped connection, say), the page checks Trade History for the submission and reports what it finds: logged (with its number), not logged (safe to submit again), or that Trade History couldn't be checked.
+- **Commissioner Draft picks, by team:** choose a **team** (and a draft, or All drafts). The panel lists the team's own picks with who holds each, and the picks it got from other teams. Previously it listed one round across all teams.
+- Hotfix only: no database or function change, `web_release` stays v4.0, cache tags `?v=4.0.2`.
