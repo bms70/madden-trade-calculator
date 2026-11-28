@@ -849,7 +849,7 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   check('draft picks: by team, all drafts by default, a human team first', kel('#commPickTeam').innerHTML.includes('selected') && vm.runInContext('CommissionerArea', kw.ctx) && kel('#commPickYear').innerHTML.includes('value="ALL" selected') && kel('#commPickYear').innerHTML.includes('2028 (current)') && kel('#commPickYear').innerHTML.includes('All drafts'));
   kel('#commPickTeam').value = DAL; kel('#commPickTeam').onchange();
   const dalHtml = kel('#commPicks').innerHTML;
-  check("draft picks: DAL's own picks and the one it got from OMH", lines() === 3 && dalHtml.includes("DAL's own picks") && dalHtml.includes('2 of 2 still with DAL') && dalHtml.includes('2028 1st · from OMH') && dalHtml.includes('2030 7th'));
+  check("draft picks: DAL's own picks and the one it got from OMH", lines() === 3 && dalHtml.includes("DAL's own picks") && dalHtml.includes('2 of 2 still with DAL') && dalHtml.includes('1st <span class="comm-pick-from">from OMH</span>') && dalHtml.includes('<div class="comm-pick-year-title">2030') && dalHtml.includes('7th'));
   kel('#commPickTeam').value = OMH; kel('#commPickTeam').onchange();
   const omhHtml = kel('#commPicks').innerHTML;
   check('draft picks: OMH: 1 of 2 still with OMH, the traded one marked moved, none acquired', lines() === 2 && omhHtml.includes('1 of 2 still with OMH') && omhHtml.includes('comm-pick-line moved') && omhHtml.includes('<p class="comm-pick-empty">None.</p>'));

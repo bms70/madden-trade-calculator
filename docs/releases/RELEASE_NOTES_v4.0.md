@@ -43,3 +43,7 @@ See `docs/roadmap/v5/V5_WEB_V4.0_RUNBOOK.md`.
 - **Did it go through?** A result line above the button says so plainly: **"✓ Trade #12 went through"**, or **"✗ The trade did not go through: … Nothing was saved."** When the server gives no clear answer (a dropped connection, say), the page checks Trade History for the submission and reports what it finds: logged (with its number), not logged (safe to submit again), or that Trade History couldn't be checked.
 - **Commissioner Draft picks, by team:** choose a **team** (and a draft, or All drafts). The panel lists the team's own picks with who holds each, and the picks it got from other teams. Previously it listed one round across all teams.
 - Hotfix only: no database or function change, `web_release` stays v4.0, cache tags `?v=4.0.2`.
+
+## Hotfix (2026-11-28, layout)
+
+- **Commissioner Draft picks:** one column per draft year, rounds 1st to 7th running down with the owner beside each; traded picks are highlighted, and picks from other teams show "from KC". Replaces the crowded left-to-right list. Cache tags `?v=4.0.3`.
