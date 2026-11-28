@@ -724,3 +724,19 @@ $('#pickGrid').innerHTML=Object.entries(PICK_VALUES).filter(([k])=>k.startsWith(
 if(window.LeagueMode)window.LeagueMode.init();
 
 render();
+
+// "Last updated" under Full guide & rules: when GitHub Pages last published
+// the page (its Last-Modified header), in the visitor's local time. Hidden if
+// the header isn't there (e.g. opened as a local file).
+async function showLastUpdated() {
+  let el=$('#lastUpdated');
+  if(!el||typeof fetch!=='function'||typeof location==='undefined'||!/^https?:$/.test(location.protocol))return;
+  try {
+    let reply=await fetch(location.pathname,{method:'HEAD',cache:'no-store'});
+    let when=new Date(reply.headers.get('last-modified')||'');
+    if(isNaN(when.getTime()))return;
+    el.textContent='Last updated '+when.toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+    el.hidden=false;
+  } catch(e) { /* leave it hidden */ }
+}
+showLastUpdated();
