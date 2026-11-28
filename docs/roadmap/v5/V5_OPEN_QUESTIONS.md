@@ -14,6 +14,7 @@ Last updated: 2026-11-27.
 
 | # | Enhancement | Notes |
 |---|---|---|
+| — | **League feedback for commissioners** (future idea, 2026-11-28): feedback about the league itself that the league's commissioner can see, separate from site feedback (owner only) | Not in v5.0 |
 | — | **Morale** (future idea, 2026-11-27): a 0–99 morale field entered by hand, as a small value factor for players in the last year or two of their contract (unhappy players are likelier to leave). Neutral point and curve shape undecided | Not in v5.0 |
 | 34 | **Per-pick values for 2nd and 3rd rounds:** smooth values for each pick (2.01 ... 3.32), like the 1st round, instead of Early / Mid / Late | **In Ruleset v5.0** (2026-11-27 scope). Web v3.1 records the actual pick number, so the ledger can show whether the three-tier values hold up. Needs a Ruleset change and regression |
 | 33 | **Draft-pick ownership screen** | **Built in Web v3.0** (2026-11-27, reversing the 2026-11-24 deferral). All 7 rounds × 3 draft years; picks move on submit and move back on reversal; members choose **Whose pick** from the giving team's picks; the full table is commissioner only; **Draft complete** by the commissioner (automatic rollover possible later); `owner_replay_pick_trades` for trades logged before tracking. Spec: `V5_WEB_V3.0_SPEC.md` |
@@ -38,6 +39,9 @@ Last updated: 2026-11-27.
 | Question | Answer |
 |---|---|
 | **Ruleset v5.0 scope?** (2026-11-27) | **6 changes:** posture, long snapper, per-pick 2nd/3rd values, durability, position-specific aging, cap efficiency (`V5_RULESET_V5.0_WORKLIST.md`). **Development trajectory dropped:** v4.4 already rewards youth |
+| **Calibration and human-to-human trades?** (2026-11-28) | **Left out:** calibration uses human-vs-CPU trades only. Posture protection for human teams applies only against CPU teams; the FYI warnings stay everywhere |
+| **Owner mode?** (2026-11-28) | **In Web v5.0:** new league setup, running leagues, repairs, oversight, feedback inbox. **Sign in with GitHub** (owner's user ID only), stays signed in until sign-out or 30 days unused, typed confirmation for risky actions (`V5_RULESET_V5.0_WORKLIST.md`) |
+| **Feedback?** (2026-11-28) | **In Web v5.0**, owner-only, built but shown as **"Coming soon"** until turned on |
 | **Aging by position?** (2026-11-27) | **Position only** (no speed). Decline starts: HB 28 · WR / CB / S / LB / EDGE 30 · OL / TE / DT 31 · **QB 31** · **K / P / LS 33** |
 | **How are v5.0 values set?** (2026-11-27) | **Judgment first, checked by shadow mode**; Phase 6 confirms or adjusts where the evidence allows |
 | **When does v5.0 take over?** (2026-11-27) | **As soon as it passes the gates**, mid-season if need be |
