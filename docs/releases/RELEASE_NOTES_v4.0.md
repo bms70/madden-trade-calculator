@@ -47,3 +47,9 @@ See `docs/roadmap/v5/V5_WEB_V4.0_RUNBOOK.md`.
 ## Hotfix (2026-11-28, layout)
 
 - **Commissioner Draft picks:** one column per draft year, rounds 1st to 7th running down with the owner beside each; traded picks are highlighted, and picks from other teams show "from KC". Replaces the crowded left-to-right list. Cache tags `?v=4.0.3`.
+
+## Hotfix (2026-11-28, send a pick and last updated)
+
+- **Commissioner Draft picks: Send a pick.** A row at the top of the panel: choose the draft, the round and whose pick it is (**Pick of**); it shows who owns it **now**; choose the **New owner** and select **Send**. Same audited save as the per-pick owner lists below.
+- **Last updated:** under *Full guide & rules*, the date and time GitHub Pages last published the site (its `Last-Modified`), in the visitor's local time. Automatic; hidden if unavailable.
+- Cache tags `?v=4.0.4`.

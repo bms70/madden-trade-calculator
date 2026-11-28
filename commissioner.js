@@ -44,6 +44,7 @@
     picks: null,          // v3.0: { currentDraftYear, rolloverDue, latestSeason, picks }
     pickYear: 'ALL',      // Draft picks filter: a draft year or 'ALL'
     pickTeam: null,       // Draft picks filter: the team shown
+    send: { year: null, round: 1, orig: null, to: '' },  // Send a pick form
     pickNotice: '',
     confirmDraft: false,  // Draft complete asks once more
     snapshots: [],        // v3.0: newest exports
@@ -601,6 +602,7 @@
     let info = area.picks;
     let year = info && info.currentDraftYear;
     $('#commPickControls').hidden = !year;
+    $('#commPickSend').hidden = !year;
     $('#commDraftComplete').hidden = !year;
     $('#commPickRollover').hidden = !(year && info.rolloverDue);
     if (!year) {
@@ -648,6 +650,7 @@
           ${list.filter(p => p.draftYear === y).sort(order).map(p => line(p, from)).join('')}
         </div>`).join('')}</div>`;
     };
+    renderSendPick(teams);
     let kept = own.filter(p => p.ownerTeamId === area.pickTeam).length;
     $('#commPicks').innerHTML = !team ? '' : `
       <h4 class="comm-pick-heading">${esc(abbr)}'s own picks <span class="comm-pick-count">${kept} of ${own.length} still with ${esc(abbr)} · traded ones are highlighted</span></h4>
@@ -661,6 +664,39 @@
     let button = $('#commDraftComplete');
     button.textContent = area.confirmDraft ? `Confirm: the ${year} draft is complete` : 'Draft complete';
     $('#commDraftCancel').hidden = !area.confirmDraft;
+  }
+
+  // Send a pick (hotfix 2026-11-28): draft, round and original team pick one
+  // pick; New owner and Send move it (same audited save as the lists below).
+  function sendPickChosen() {
+    let s = area.send;
+    return area.picks && area.picks.picks.find(p => p.draftYear === s.year && p.round === s.round && p.originalTeamId === s.orig) || null;
+  }
+
+  function renderSendPick(teams) {
+    let info = area.picks;
+    let s = area.send;
+    let years = [...new Set(info.picks.map(p => p.draftYear))].sort();
+    if (!years.includes(s.year)) s.year = info.currentDraftYear;
+    if (!teams.some(t => t.teamId === s.orig)) s.orig = area.pickTeam;
+    $('#commSendYear').innerHTML = years.map(y => `<option value="${y}"${y === s.year ? ' selected' : ''}>${y}</option>`).join('');
+    $('#commSendRound').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(r => `<option value="${r}"${r === s.round ? ' selected' : ''}>${ordinal(r)}</option>`).join('');
+    $('#commSendOrig').innerHTML = teams.map(t => `<option value="${attr(t.teamId)}"${t.teamId === s.orig ? ' selected' : ''}>${esc(t.abbreviation)}</option>`).join('');
+    let pick = sendPickChosen();
+    text('#commSendNow', pick ? `now: ${pick.ownerAbbreviation}` : 'not found');
+    $('#commSendTo').innerHTML = '<option value="">Choose...</option>' + teams
+      .filter(t => !pick || t.teamId !== pick.ownerTeamId)
+      .map(t => `<option value="${attr(t.teamId)}"${t.teamId === s.to ? ' selected' : ''}>${esc(t.abbreviation)}</option>`).join('');
+    if (pick && s.to === pick.ownerTeamId) s.to = '';
+    $('#commSendButton').disabled = !pick || !s.to;
+  }
+
+  async function sendPick() {
+    let pick = sendPickChosen();
+    if (!pick || !area.send.to) return;
+    let to = area.send.to;
+    area.send.to = '';
+    await savePickOwner(pick.pickId, to);
   }
 
   async function savePickOwner(pickId, ownerTeamId) {
@@ -1147,6 +1183,11 @@
   $('#cancelCorrection').onclick = cancelCorrection;
   $('#commPickYear').onchange = () => { let v = $('#commPickYear').value; area.pickYear = v === 'ALL' ? 'ALL' : Number(v); area.pickNotice = ''; renderPicks(); };
   $('#commPickTeam').onchange = () => { area.pickTeam = $('#commPickTeam').value; area.pickNotice = ''; renderPicks(); };
+  $('#commSendYear').onchange = () => { area.send.year = Number($('#commSendYear').value); renderPicks(); };
+  $('#commSendRound').onchange = () => { area.send.round = Number($('#commSendRound').value); renderPicks(); };
+  $('#commSendOrig').onchange = () => { area.send.orig = $('#commSendOrig').value; renderPicks(); };
+  $('#commSendTo').onchange = () => { area.send.to = $('#commSendTo').value; renderPicks(); };
+  $('#commSendButton').onclick = () => sendPick();
   $('#commDraftComplete').onclick = draftComplete;
   $('#commDraftCancel').onclick = () => { area.confirmDraft = false; area.pickNotice = ''; renderPicks(); };
   paint();
@@ -1172,6 +1213,7 @@
     _queueTrades: queueTrades,
     _saveTeam: saveTeam,
     _savePickOwner: savePickOwner,
+    _sendPick: sendPick,
     _draftComplete: draftComplete,
     _markCurrent: markCurrent,
     _markMove: markMove,

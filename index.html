@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=4.0.3">
+    <link rel="stylesheet" href="styles.css?v=4.0.4">
   </head>
   <body>
     <header class="top">
@@ -448,6 +448,17 @@
               <button type="button" class="btn" id="commDraftCancel" hidden>Cancel</button>
               <button type="button" class="btn comm-draft-complete" id="commDraftComplete" hidden>Draft complete</button>
             </div>
+            <div class="comm-pick-send" id="commPickSend" hidden>
+              <div class="comm-pick-send-title">Send a pick</div>
+              <div class="comm-pick-send-row">
+                <label>Draft<select id="commSendYear"></select></label>
+                <label>Round<select id="commSendRound"></select></label>
+                <label>Pick of<select id="commSendOrig"></select></label>
+                <span class="comm-pick-send-now" id="commSendNow"></span>
+                <label>New owner<select id="commSendTo"></select></label>
+                <button type="button" class="btn" id="commSendButton">Send</button>
+              </div>
+            </div>
             <div class="admin-status" id="commPicksStatus" aria-live="polite"></div>
             <div class="comm-pick-grid" id="commPicks"></div>
           </details>
@@ -499,17 +510,18 @@
     <footer class="site-footer">
       Full guide &amp; rules:
       <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Using-the-Calculator" target="_blank" rel="noopener">Madden League Trade Calculator Wiki</a>
+      <div class="last-updated" id="lastUpdated" hidden></div>
     </footer>
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=4.0.3"></script>
-    <script src="./storage.js?v=4.0.3"></script>
-    <script src="./theme.js?v=4.0.3"></script>
-    <script src="./valuation.js?v=4.0.3"></script>
-    <script src="./league-mode.js?v=4.0.3"></script>
-    <script src="./calculator-ui.js?v=4.0.3"></script>
-    <script src="./trade-history.js?v=4.0.3"></script>
-    <script src="./commissioner.js?v=4.0.3"></script>
+    <script src="./supabase-config.js?v=4.0.4"></script>
+    <script src="./storage.js?v=4.0.4"></script>
+    <script src="./theme.js?v=4.0.4"></script>
+    <script src="./valuation.js?v=4.0.4"></script>
+    <script src="./league-mode.js?v=4.0.4"></script>
+    <script src="./calculator-ui.js?v=4.0.4"></script>
+    <script src="./trade-history.js?v=4.0.4"></script>
+    <script src="./commissioner.js?v=4.0.4"></script>
   </body>
 </html>

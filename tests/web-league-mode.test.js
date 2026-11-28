@@ -867,6 +867,21 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   check('pick move sends token, league, pick, team, name', so && so[1].token === 'tok-123' && so[1].leagueId === LEAGUE.id && so[1].pickId === P(4) && so[1].ownerTeamId === OMH && so[1].commissionerName === 'Commish');
   check('pick move notice', kel('#commPicksStatus').textContent === '2030 7th (DAL) now belongs to OMH.');
 
+  // Send a pick (hotfix): 2030 7th of DAL, now OMH's, back to DAL.
+  check('send a pick: form shown', kel('#commPickSend').hidden === false && kel('#commSendRound').innerHTML.includes('7th'));
+  kel('#commSendYear').value = '2030'; kel('#commSendYear').onchange();
+  kel('#commSendRound').value = '7'; kel('#commSendRound').onchange();
+  kel('#commSendOrig').value = DAL; kel('#commSendOrig').onchange();
+  check('send a pick: shows the current owner, Send waits for a new owner', kel('#commSendNow').textContent === 'now: OMH' && kel('#commSendButton').disabled === true && !kel('#commSendTo').innerHTML.includes(`value="${OMH}"`));
+  kel('#commSendTo').value = DAL; kel('#commSendTo').onchange();
+  check('send a pick: Send enabled once a new owner is chosen', kel('#commSendButton').disabled === false);
+  const sentBefore = kcalls.filter(c => c[0] === 'setOwner').length;
+  await KCA._sendPick();
+  const sent = kcalls.filter(c => c[0] === 'setOwner');
+  check('send a pick: moves that pick to the new owner (audited save)', sent.length === sentBefore + 1 && sent.at(-1)[1].pickId === P(4) && sent.at(-1)[1].ownerTeamId === DAL && sent.at(-1)[1].commissionerName === 'Commish');
+  kel('#commSendRound').value = '3'; kel('#commSendRound').onchange();
+  check('send a pick: a pick that does not exist says so', kel('#commSendNow').textContent === 'not found' && kel('#commSendButton').disabled === true);
+
   await KCA._draftComplete();
   check('draft complete asks to confirm first (no call)', !kcalls.some(c => c[0] === 'draft') && kel('#commDraftComplete').textContent === 'Confirm: the 2028 draft is complete' && kel('#commDraftCancel').hidden === false);
   picksData = { ok: true, currentDraftYear: 2029, rolloverDue: false, latestSeason: 2028, picks: [commPick(5, 2029, 1, DAL, 'DAL', DAL, 'DAL')] };
