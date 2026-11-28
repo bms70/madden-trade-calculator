@@ -633,19 +633,27 @@
     let own = info.picks.filter(p => inYear(p) && p.originalTeamId === area.pickTeam);
     let acquired = info.picks.filter(p => inYear(p) && p.ownerTeamId === area.pickTeam && p.originalTeamId !== area.pickTeam);
     let order = (a, b) => a.draftYear - b.draftYear || a.round - b.round || String(a.originalAbbreviation).localeCompare(String(b.originalAbbreviation));
-    let line = (p, label) => `
-      <div class="comm-team-line comm-pick-line${p.ownerTeamId !== p.originalTeamId ? ' moved' : ''}">
-        <span class="comm-team-abbr comm-pick-label">${esc(label)}</span>
-        <span class="comm-pick-arrow" aria-hidden="true">owned by</span>
+    // One small column per draft: round (and where it came from) | owner.
+    let line = (p, from) => `
+      <div class="comm-pick-line${p.ownerTeamId !== p.originalTeamId ? ' moved' : ''}">
+        <span class="comm-pick-label">${esc(ordinal(p.round))}${from ? ` <span class="comm-pick-from">from ${esc(p.originalAbbreviation)}</span>` : ''}</span>
         <select data-pick="${attr(p.pickId)}" aria-label="${attr(`${p.draftYear} ${ordinal(p.round)} (${p.originalAbbreviation}) owned by`)}">${pickTeamOptions(p.ownerTeamId)}</select>
       </div>`;
-    let label = p => `${p.draftYear} ${ordinal(p.round)}`;
+    let byYear = (list, from) => {
+      let ys = [...new Set(list.map(p => p.draftYear))].sort();
+      return `<div class="comm-pick-years">${ys.map(y => `
+        <div class="comm-pick-year">
+          <div class="comm-pick-year-title">${y}${y === year ? ' <span class="comm-pick-count">current</span>' : ''}</div>
+          <div class="comm-pick-year-head"><span>Round</span><span>Owner</span></div>
+          ${list.filter(p => p.draftYear === y).sort(order).map(p => line(p, from)).join('')}
+        </div>`).join('')}</div>`;
+    };
     let kept = own.filter(p => p.ownerTeamId === area.pickTeam).length;
     $('#commPicks').innerHTML = !team ? '' : `
-      <h4 class="comm-pick-heading">${esc(abbr)}'s own picks <span class="comm-pick-count">${kept} of ${own.length} still with ${esc(abbr)}</span></h4>
-      ${own.sort(order).map(p => line(p, label(p))).join('') || '<p class="comm-pick-empty">None.</p>'}
+      <h4 class="comm-pick-heading">${esc(abbr)}'s own picks <span class="comm-pick-count">${kept} of ${own.length} still with ${esc(abbr)} · traded ones are highlighted</span></h4>
+      ${own.length ? byYear(own, false) : '<p class="comm-pick-empty">None.</p>'}
       <h4 class="comm-pick-heading">Picks ${esc(abbr)} got from other teams <span class="comm-pick-count">${acquired.length}</span></h4>
-      ${acquired.sort(order).map(p => line(p, `${label(p)} · from ${p.originalAbbreviation}`)).join('') || '<p class="comm-pick-empty">None.</p>'}`;
+      ${acquired.length ? byYear(acquired, true) : '<p class="comm-pick-empty">None.</p>'}`;
     text('#commPicksStatus', area.pickNotice || 'Picks move automatically with submitted trades. Change one here only for a trade made outside the calculator.');
     for (let select of document.querySelectorAll('#commPicks [data-pick]')) {
       select.onchange = () => savePickOwner(select.dataset.pick, select.value);
