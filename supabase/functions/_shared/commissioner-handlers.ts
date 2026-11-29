@@ -173,7 +173,7 @@ export async function handleCommissionerSessionCheck(request: Request, deps: Com
 const reviewActions = new Set(["REVIEW", "CORRECT", "REVERSE"]);
 
 // Corrections are made in the calculator, so the same releases it submits.
-const correctionReleases: Record<string, string> = SUPPORTED_RELEASES;
+const correctionReleases: Record<string, string[]> = SUPPORTED_RELEASES;
 
 export async function handleReviewTrade(request: Request, deps: CommissionerDeps): Promise<Response> {
   const start = await begin(request, deps);
@@ -757,6 +757,7 @@ export async function handleCommissionerShadow(request: Request, deps: Commissio
         calledBy: r.called_by,
         calledAt: r.called_at,
         staleCall: r.stale_call,
+        rulesetVersion: r.ruleset_version,
       })),
     });
   }

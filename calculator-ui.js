@@ -246,7 +246,7 @@ function injuryHtml(a) {
 function card(a,side,val) {
   let label=a.type==='Draft Pick'?pickTitle(a):(a.name||'Player'),
     meta=a.type==='Draft Pick'?`Draft Pick · ${a.timing}${pickMeta(side,a)}`:`${a.pos} · ${a.ovr||'—'} OVR · ${a.dev}`;
-  return `<div class="asset" data-id="${a.id}" data-side="${side}"><button type="button" class="summary toggle"><div><div class="aname">${esc(label)}</div><div class="meta">${esc(meta)}</div></div><div class="aval">${val?val.toFixed(1):'—'}</div></button><div class="editor"><div class="fields"><label>Asset type<select data-k="type">${opts(['Player','Draft Pick'],a.type)}</select></label>${a.type==='Draft Pick'?`${pickFieldsHtml(a)}${pickFieldHtml(side,a)}`:`${pickerHtml(side,a)}<label>${fieldLabel(a,'name','Player name')}<input data-k="name" value="${esc(a.name)}"></label><label>${fieldLabel(a,'ovr','OVR')}<input type="number" min="0" max="99" data-k="ovr" value="${a.ovr}"></label><label>${fieldLabel(a,'age','Age')}<input type="number" min="18" max="60" data-k="age" value="${a.age}"></label><label>${fieldLabel(a,'pos','Position')}<select data-k="pos">${opts(Object.keys(POS),a.pos)}</select></label><label>${fieldLabel(a,'dev','Dev trait')}<select data-k="dev">${opts(Object.keys(DEV),a.dev)}</select></label><label>${fieldLabel(a,'cap','Cap hit $M')}<input type="number" min="0" data-k="cap" value="${a.cap}"></label><label>${fieldLabel(a,'years','Years left')}<input type="number" min="1" max="10" step="1" inputmode="numeric" data-k="years" value="${a.years}"></label><label>${fieldLabel(a,'league','Years in league')}<input type="number" min="0" max="40" data-k="league" value="${a.league}"></label><label>Current role<select data-k="current"><option value=""></option>${opts(['Starter','Backup'],a.current)}</select></label><label>Projected role<select data-k="projected"><option value=""></option>${opts(['Starter','Backup'],a.projected)}</select></label>${injuryHtml(a)}`}</div><div class="acts"><button type="button" class="btn remove">Remove</button><button type="button" class="btn done">Done</button></div></div></div>`
+  return `<div class="asset" data-id="${a.id}" data-side="${side}"><button type="button" class="summary toggle"><div><div class="aname">${esc(label)}</div><div class="meta">${esc(meta)}</div></div><div class="aval">${val?val.toFixed(1):'—'}</div></button><div class="editor"><div class="fields"><label>Asset type<select data-k="type">${opts(['Player','Draft Pick'],a.type)}</select></label>${a.type==='Draft Pick'?`${pickFieldsHtml(a)}${pickFieldHtml(side,a)}`:`${pickerHtml(side,a)}<label>${fieldLabel(a,'name','Player name')}<input data-k="name" value="${esc(a.name)}"></label><label>${fieldLabel(a,'ovr','OVR')}<input type="number" min="0" max="99" data-k="ovr" value="${a.ovr}"></label><label>${fieldLabel(a,'age','Age')}<input type="number" min="18" max="60" data-k="age" value="${a.age}"></label><label>${fieldLabel(a,'pos','Position')}<select data-k="pos">${opts(window.Ruleset?window.Ruleset.positions():Object.keys(POS),a.pos)}</select></label><label>${fieldLabel(a,'dev','Dev trait')}<select data-k="dev">${opts(Object.keys(DEV),a.dev)}</select></label><label>${fieldLabel(a,'cap','Cap hit $M')}<input type="number" min="0" data-k="cap" value="${a.cap}"></label><label>${fieldLabel(a,'years','Years left')}<input type="number" min="1" max="10" step="1" inputmode="numeric" data-k="years" value="${a.years}"></label><label>${fieldLabel(a,'league','Years in league')}<input type="number" min="0" max="40" data-k="league" value="${a.league}"></label><label>Current role<select data-k="current"><option value=""></option>${opts(['Starter','Backup'],a.current)}</select></label><label>Projected role<select data-k="projected"><option value=""></option>${opts(['Starter','Backup'],a.projected)}</select></label>${injuryHtml(a)}`}</div><div class="acts"><button type="button" class="btn remove">Remove</button><button type="button" class="btn done">Done</button></div></div></div>`
 }
 
 // ----------------------------------------------------------------------------
@@ -340,8 +340,8 @@ function buildTradeSnapshot() {
   let requiredTarget= typeof v.requiredTarget==='number' ? v.requiredTarget : null;
   let fairMaximum= typeof v.fairMaximum==='number' ? v.fairMaximum : null;
   return {
-    web_release:'v4.5',
-    ruleset_version:'v4.4',
+    web_release:'v5.0',
+    ruleset_version:window.Ruleset?window.Ruleset.official():'v4.4',
     user_team_assets:A.arr.map(snapshotAsset),
     cpu_team_assets:B.arr.map(snapshotAsset),
     user_raw_value:A.raw,
@@ -470,7 +470,11 @@ function render() {
   ];
   $('#reads').innerHTML=reads.map(r=>`<div class="read"><b>${r[0]}</b><span>${shown(r[1],true)}</span></div>`).join('');
   // Web v4.0: League context (posture FYI), information only.
-  if(window.LeagueMode)window.LeagueMode.paintPosture({A:A.arr,B:B.arr});
+  // Warnings are judged on values before posture effects (Ruleset v5.0).
+  if(window.LeagueMode)window.LeagueMode.paintPosture(window.Ruleset?window.Ruleset.preSides():{A:A.arr,B:B.arr});
+  // Web v5.0: the header names the ruleset in use (a league can be on v4.4).
+  let ver=document.querySelector('.ver');
+  if(ver)ver.textContent=`Web Release v5.0 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
   bindCards()
 }
 

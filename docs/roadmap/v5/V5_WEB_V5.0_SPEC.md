@@ -52,7 +52,7 @@ How to Use, wiki (Ruleset Overview for v5.0, Using the Calculator, Releases, a W
 
 ## Build order (separate sessions, on `release/web-v5.0`)
 
-1. **Rulesets:** v5.0 official, dual engine and adapter, per-league official ruleset, generalized shadow, corrections by trade ruleset, posture wording, canonical doc and regression report.
+1. **Rulesets:** v5.0 official, dual engine and adapter, per-league official ruleset, generalized shadow, corrections by trade ruleset, posture wording, canonical doc and regression report. **Done 2026-11-29:** `ruleset.js` (adapter; v4.4 functions kept, `totals`/`verdict` point at the official engine), the engine's default curve for Practice mode, migration `20261129030000_web_v5_rulesets.sql` (`leagues.official_ruleset`, `league_lookup`, a submission must match the official ruleset, a correction must keep the trade's ruleset (checked on the new revision), `owner_set_official_ruleset` (SQL until Owner mode), Shadow list with each trade's ruleset), release pairs v5.0 / v5.0 and v5.0 / v4.4 (v4.5 / v4.4 until the cleanup), `CANONICAL_RULESET_v5.0.md`, `REGRESSION_REPORT_v5.0.md`.
 2. **Layout:** "gives" layout, bigger desktop, starter definition, How to Use.
 3. **Owner mode, part 1:** GitHub sign-in and owner session, Commissioner access in every league, ruleset toggle, league list.
 4. **Owner mode, part 2 and release:** setup wizard, repairs, oversight, contract curve, feedback (switched off), docs, wiki, runbook.

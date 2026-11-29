@@ -342,6 +342,38 @@ check("the source is stored with the trade (for the hand-edited flag)",
       psql(f"select user_team_assets -> 0 -> 'source' ->> 'roster_id' from trades where id = '{TX_ID}';") == "" or
       psql(f"select cpu_team_assets -> 0 -> 'source' ->> 'roster_id' from trades where id = '{TX_ID}';") == "999999999")
 
+# ---------------------------------------------------------------- Web v5.0: official ruleset per league
+check("v5.0: leagues default to Ruleset v5.0", psql(f"select official_ruleset from leagues where id = '{LEAGUE_ID}';") == "v5.0")
+check("v5.0: league lookup returns it", psql(f"select official_ruleset from league_lookup('{LEAGUE}');", role="anon") == "v5.0")
+def trade_r(release, ruleset, a_gets, b_gets):
+    t = trade(a_gets, b_gets); t["web_release"] = release; t["ruleset_version"] = ruleset; return t
+T5_ID, _ = submit(trade_r("v5.0", "v5.0", [pick("4th")], [pick("4th", 2)]))
+check("v5.0: a v5.0 page submits on the league's ruleset", psql(f"select ruleset_version from trades where id = '{T5_ID}';") == "v5.0")
+failed, err = psql("select 1 from public.submit_league_trade("
+                   f"'{LEAGUE_ID}', '{TEAM_A}', '{TEAM_B}', 'Tester', null, {q(json.dumps(trade_r('v5.0', 'v4.4', [pick('5th')], [pick('5th', 2)])))}::jsonb);",
+                   role="service_role", expect_error=True)
+check("v5.0: a submission on the other ruleset is refused (reload)", failed and "uses Ruleset v5.0 now" in err, err)
+T45_ID, _ = submit(trade_r("v4.5", "v4.4", [pick("6th")], [pick("6th", 2)]))
+check("v5.0: v4.5 pages still submit (until the cleanup)", psql(f"select ruleset_version from trades where id = '{T45_ID}';") == "v4.4")
+failed, err = psql("select 1 from public.review_league_trade("
+                   f"'{LEAGUE_ID}', '{T45_ID}', 'CORRECT', 'Commish', 'fix', {q(json.dumps(trade_r('v5.0', 'v5.0', [pick('6th')], [pick('7th', 2)])))}::jsonb);",
+                   role="service_role", expect_error=True)
+check("v5.0: a v4.4 trade can't be corrected under v5.0", failed and "submitted under" in err, err)
+psql("select 1 from public.review_league_trade("
+     f"'{LEAGUE_ID}', '{T45_ID}', 'CORRECT', 'Commish', 'fix', {q(json.dumps(trade_r('v5.0', 'v4.4', [pick('6th')], [pick('7th', 2)])))}::jsonb);", role="service_role")
+check("v5.0: ... but under its own v4.4 from a v5.0 page", psql(f"select r.web_release || ',' || r.ruleset_version || ',' || t.current_revision || ',' || t.ruleset_version from trades t join trade_revisions r on r.trade_id = t.id and r.revision = t.current_revision where t.id = '{T45_ID}';") == "v5.0,v4.4,1,v4.4")
+out = psql(f"select concat_ws(',', official_ruleset, changed) from owner_set_official_ruleset('{LEAGUE}', 'v4.4');")
+check("v5.0: owner switches the league back to v4.4 (audited)", out == "v4.4,t" and psql("select details ->> 'from' || '>' || (details ->> 'to') || ',' || actor_role from audit_events where action = 'RULESET_CHANGED';") == "v5.0>v4.4,SITE_OWNER", out)
+check("v5.0: switching to the same ruleset changes nothing", psql(f"select changed from owner_set_official_ruleset('{LEAGUE}', 'v4.4');") == "f")
+T44_ID, _ = submit(trade_r("v5.0", "v4.4", [pick("7th")], [pick("7th", 2)]))
+check("v5.0: after the switch, v5.0 pages submit on v4.4", psql(f"select ruleset_version from trades where id = '{T44_ID}';") == "v4.4")
+failed, err = psql(f"select * from owner_set_official_ruleset('{LEAGUE}', 'v9');", expect_error=True)
+check("v5.0: unknown ruleset refused", failed and "must be v4.4 or v5.0" in err, err)
+check("v5.0: Shadow list returns each trade's ruleset", psql(f"select ruleset_version from commissioner_shadow_list('{LEAGUE_ID}') where trade_id = '{T5_ID}';", role="service_role") == "v5.0")
+psql(f"select * from owner_set_official_ruleset('{LEAGUE}', 'v5.0');")
+failed, err = psql(f"select * from owner_set_official_ruleset('{LEAGUE}', 'v4.4');", role="service_role", expect_error=True)
+check("v5.0: the ruleset switch is owner SQL only", failed and "42501" in err, err)
+
 # ---------------------------------------------------------------- access
 failed, err = psql("select * from insert_trade_assets(gen_random_uuid(), 0, '{}'::jsonb);", role="anon", expect_error=True)
 check("anon can't insert trade assets", failed and "42501" in err, err)
