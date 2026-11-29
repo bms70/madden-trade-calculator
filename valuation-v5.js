@@ -1,0 +1,520 @@
+/*
+ * Madden League Trade Calculator - Ruleset v5.0 CANDIDATE engine (shadow mode)
+ *
+ * Not the official ruleset. valuation.js (Ruleset v4.4) stays frozen and is
+ * what members see. This file runs next to it in Web v4.5 shadow mode, and is
+ * tested on its own in Node (tests/ruleset-v5.0-candidate.test.js).
+ *
+ * Rules: docs/roadmap/v5/V5_PHASE7_PROPOSAL.md (agreed 2026-11-28, Gate C).
+ * The seven changes from v4.4, each with a switch (true = on):
+ *   posture     trade posture (human vs CPU only)
+ *   ls          long snapper position value
+ *   picks       new pick values (1.17-1.32, per-pick 2nd/3rd, 4th-7th)
+ *   durability  injury rating
+ *   aging       decline start age by position
+ *   contract    contract S-curve (replaces the cap tiers and their control rule)
+ *   verdict     like-for-like swap and 1.5-point tolerance
+ * With every switch off the engine reproduces Ruleset v4.4 exactly.
+ *
+ * Everything is inside one function scope: nothing here clashes with
+ * valuation.js's globals. Exposed as window.ValuationV5 in the browser and
+ * module.exports in Node. No DOM, no calculator state: every call takes the
+ * trade and its context as arguments.
+ *
+ * Full internal precision; EPS = 1e-9 at window boundaries (as v4.4).
+ */
+(function (root) {
+  'use strict';
+
+  const VERSION = 'v5.0-candidate.1';
+  const CHANGES = ['posture', 'ls', 'picks', 'durability', 'aging', 'contract', 'verdict'];
+  const EPS = 1e-9;
+
+  // --------------------------------------------------------------------------
+  // Unchanged from v4.4 (copied, not imported: valuation.js stays frozen)
+  // --------------------------------------------------------------------------
+
+  const V44_PICKS = {
+    '1.01': 100, '1.02': 99.7, '1.03': 99, '1.04': 98.2, '1.05': 97.2, '1.06': 96.2,
+    '1.07': 94.9, '1.08': 93.6, '1.09': 92.2, '1.10': 90.7, '1.11': 89.1, '1.12': 87.4,
+    '1.13': 85.7, '1.14': 83.9, '1.15': 82, '1.16': 80, '1.17': 80, '1.18': 78,
+    '1.19': 76, '1.20': 74, '1.21': 72, '1.22': 70, '1.23': 68, '1.24': 66,
+    '1.25': 64, '1.26': 62, '1.27': 60, '1.28': 58, '1.29': 56, '1.30': 54,
+    '1.31': 52, '1.32': 50,
+    'Early 2nd': 30, 'Mid 2nd': 26, 'Late 2nd': 22,
+    'Early 3rd': 16, 'Mid 3rd': 13, 'Late 3rd': 10,
+    '4th': 7, '5th': 5, '6th': 3, '7th': 2,
+    'Future Early 1st': 97.2, 'Future Mid 1st': 85.7, 'Future Late 1st': 66,
+    'Future 1st - Unknown': 83.9
+  };
+
+  const POS = {
+    QB: 1.4, EDGE: 1.2, CB: 1.2, WR: 1.2, OT: 1.1, DT: 1.05, TE: 1, S: 1,
+    LB: 0.95, HB: 0.9, IOL: 0.9, FB: 0.5, K: 0.5, P: 0.5
+  };
+  const LS_VALUE = 0.5;   // change "ls"
+
+  const DRAFT_RATE = Math.log(1 / 0.85);
+  const TIMING = {
+    'Current draft': 1,
+    'Next year': Math.exp(-DRAFT_RATE * 1),
+    'Two years away': Math.exp(-DRAFT_RATE * 2)
+  };
+
+  const CREDIT = [1, 0.9, 0.75, 0.6, 0.5, 0.5];
+
+  const DEV = {
+    Normal: [1.15, 1.1, 1, 0.8, 0.65],
+    Star: [1.35, 1.25, 1.15, 1.05, 0.9],
+    Superstar: [1.65, 1.5, 1.3, 1.15, 1],
+    'X-Factor': [2, 1.75, 1.5, 1.3, 1.15]
+  };
+
+  const OVR_FLOOR = 60, OVR_SPAN = 30, OVR_SCALE = 34, OVR_POWER = 1.3;
+  const CONTROL_RATE = 0.1, CONTROL_AT_5 = 1.34;
+  const FAIR_WINDOW = 0.05, QUESTIONABLE_LIMIT = 0.05, UNFAIR_LIMIT = 0.15, SCORE_SPREAD = 0.12;
+
+  // --------------------------------------------------------------------------
+  // v5.0 candidate constants (V5_PHASE7_PROPOSAL.md)
+  // --------------------------------------------------------------------------
+
+  // 1. Posture
+  const POSTURE_CPU_WIN_NOW = 0.04 * Math.PI;   // up to +12.57% on starters a Win-now CPU team gives
+  const POSTURE_HUMAN_WARNED = 0.015 * Math.PI; // up to -4.71% on what a warned human team receives
+
+  // 3. Picks
+  const R1_LATE_STEP = 1.5;                     // 1.17-1.32: 80 - 1.5 x (slot - 16)
+  const ROUND_GEOMETRIC = {                     // first and last pick of rounds 2 and 3
+    2: { first: 47, last: 31 },
+    3: { first: 18, last: 13 }
+  };
+  const TIERS = { Early: [1, 10], Mid: [11, 21], Late: [22, 32] };
+  const LATE_ROUNDS = { '4th': 8, '5th': 5, '6th': 3, '7th': 1 };
+
+  // 4. Durability: linear from 88 (x1.00) to 75 (x0.92), floor below 75
+  const DURABILITY_FULL = 88, DURABILITY_FLOOR_AT = 75, DURABILITY_FLOOR = 0.92;
+
+  // 5. Aging by position (start age under 80 OVR; +1 for 80+). Rates unchanged.
+  const AGING_K = { under80: 0.105, over80: 0.08 };
+  const AGING_START = {
+    HB: 28,
+    WR: 30, CB: 30, S: 30, LB: 30, EDGE: 30, FB: 30,
+    OT: 31, IOL: 31, TE: 31, DT: 31, QB: 31,
+    K: 33, P: 33, LS: 33
+  };
+
+  // 6. Contract
+  const CONTRACT_CENTER = 1.10, CONTRACT_RANGE = 0.05;
+  const LAST_YEAR_WEIGHT = 11 / 16;
+  const OVERPAY_CONTROL_LOSS = 0.25;
+  const SMALL_GROUP = 10;
+
+  // 7. Verdict
+  const SWAP_WITHIN = 0.05;
+  const POINT_TOLERANCE = 1.5;
+
+  // --------------------------------------------------------------------------
+  // Helpers
+  // --------------------------------------------------------------------------
+
+  function switchesOf(ctx) {
+    let s = {};
+    let given = (ctx && ctx.switches) || {};
+    for (let c of CHANGES) s[c] = given[c] !== false;
+    return s;
+  }
+
+  const blank = v => v === '' || v === null || v === undefined;
+
+  // erf to about 1e-15: Taylor series below 3, continued fraction above.
+  function erf(x) {
+    let sign = x < 0 ? -1 : 1;
+    x = Math.abs(x);
+    if (x < 3) {
+      let sum = x, term = x, n = 0;
+      while (Math.abs(term) > 1e-17 * Math.abs(sum)) {
+        n++;
+        term *= -x * x / n;
+        sum += term / (2 * n + 1);
+        if (n > 200) break;
+      }
+      return sign * 2 / Math.sqrt(Math.PI) * sum;
+    }
+    // erfc(x) = e^(-x^2)/sqrt(pi) * 1/(x + 1/2/(x + 1/(x + 3/2/(x + ...))))
+    let f = x;
+    for (let k = 60; k >= 1; k--) f = x + (k / 2) / f;
+    return sign * (1 - Math.exp(-x * x) / Math.sqrt(Math.PI) / f);
+  }
+
+  // --------------------------------------------------------------------------
+  // Draft picks
+  // --------------------------------------------------------------------------
+
+  function isSlotPick(pick) { return /^1\.\d\d$/.test(pick || ''); }
+  function isFutureFirst(pick) { return (pick || '').startsWith('Future '); }
+
+  function allowedTimings(pick) {
+    if (isSlotPick(pick)) return ['Current draft'];
+    if (isFutureFirst(pick)) return ['Next year', 'Two years away'];
+    return Object.keys(TIMING);
+  }
+
+  function pickTiming(a) {
+    let allowed = allowedTimings(a.pick);
+    return allowed.includes(a.timing) ? a.timing : allowed[0];
+  }
+
+  // Round 2 or 3, pick n: v(n) = first x q^(n-1), q = (last / first)^(1/31).
+  function geometricPick(round, n) {
+    let g = ROUND_GEOMETRIC[round];
+    let q = Math.pow(g.last / g.first, 1 / 31);
+    return g.first * Math.pow(q, n - 1);
+  }
+
+  // Average of picks a..b of round 2 or 3 (closed form of the geometric sum).
+  function tierAverage(round, tier) {
+    let g = ROUND_GEOMETRIC[round];
+    let q = Math.pow(g.last / g.first, 1 / 31);
+    let [a, b] = TIERS[tier];
+    let n = b - a + 1;
+    return g.first * Math.pow(q, a - 1) * (1 - Math.pow(q, n)) / (n * (1 - q));
+  }
+
+  // The pick's value before timing.
+  function pickBase(a, sw) {
+    let pick = a.pick || '';
+    if (!sw.picks) return V44_PICKS[pick] || 0;
+    if (isSlotPick(pick)) {
+      let slot = Number(pick.slice(2));
+      return slot <= 16 ? (V44_PICKS[pick] || 0) : 80 - R1_LATE_STEP * (slot - 16);
+    }
+    if (isFutureFirst(pick)) return V44_PICKS[pick] || 0;
+    if (LATE_ROUNDS[pick] !== undefined) return LATE_ROUNDS[pick];
+    let m = /^(Early|Mid|Late) (2nd|3rd)$/.exec(pick);
+    if (!m) return 0;
+    let round = m[2] === '2nd' ? 2 : 3;
+    let n = Number(a.pick_number);
+    let numbered = pickTiming(a) === 'Current draft' && Number.isInteger(n) && n >= 1 && n <= 32 && !blank(a.pick_number);
+    return numbered ? geometricPick(round, n) : tierAverage(round, m[1]);
+  }
+
+  function pickValue(a, ctx) {
+    return pickBase(a, switchesOf(ctx)) * TIMING[pickTiming(a)];
+  }
+
+  // --------------------------------------------------------------------------
+  // Player factors
+  // --------------------------------------------------------------------------
+
+  function ovrValue(ovr) {
+    return OVR_SCALE * Math.pow(Math.max(0, ovr - OVR_FLOOR) / OVR_SPAN, OVR_POWER);
+  }
+
+  function ageBand(age) { return age <= 23 ? 0 : age <= 26 ? 1 : age <= 29 ? 2 : age <= 31 ? 3 : 4; }
+
+  function positionValue(pos, sw) {
+    if (pos === 'LS') return sw.ls ? LS_VALUE : 0;
+    return POS[pos] || 0;
+  }
+
+  // v4.4 cap tiers (used when "contract" is off)
+  function v44CapMult(a) {
+    let c = Number(a.cap || 0), q = a.pos === 'QB';
+    return c <= (q ? 10 : 5) ? 1.15 : c <= (q ? 20 : 10) ? 1.08 : c <= (q ? 35 : 20) ? 1 : c <= (q ? 50 : 30) ? 0.9 : 0.8;
+  }
+
+  function controlIntegral(y) { return (1 - Math.exp(-CONTROL_RATE * (y - 1))) / CONTROL_RATE; }
+  const CONTROL_SCALE = (CONTROL_AT_5 - 1) / controlIntegral(5);
+  function yearsLeft(a) { return Math.max(1, Number(a.years || 1)); }
+  function controlBase(a) { return 1 + CONTROL_SCALE * controlIntegral(yearsLeft(a)); }
+
+  // Contract curve: group = rookie (0 years in league) or veteran (1+, or
+  // blank). Groups under 10 players use the position's pooled ("combined")
+  // offset and spread.
+  function curveGroup(curve, pos, rookie) {
+    let groups = (curve && curve.groups) || {};
+    let g = groups[`${pos}|${rookie ? 'rookie' : 'veteran'}`];
+    if (!g) return null;
+    if ((g.n || 0) >= SMALL_GROUP) return g;
+    let parts = [groups[`${pos}|rookie`], groups[`${pos}|veteran`]].filter(Boolean);
+    let n = parts.reduce((s, p) => s + (p.n || 0), 0);
+    if (!n) return g;
+    let offset = parts.reduce((s, p) => s + p.n * p.offset, 0) / n;
+    let spread = Math.sqrt(parts.reduce((s, p) => s + p.n * (p.spread * p.spread + Math.pow(p.offset - offset, 2)), 0) / n);
+    return { offset, spread, n, combined: true };
+  }
+
+  function usualCap(curve, pos, ovr, rookie) {
+    let g = curveGroup(curve, pos, rookie);
+    if (!g || !curve.shape) return null;
+    let { L, U, k, m } = curve.shape;
+    return { usual: Math.exp(L + (U - L) / (1 + Math.exp(-k * (ovr - m))) + g.offset), spread: g.spread, group: g };
+  }
+
+  // { mult, control, z, e } for the contract and contract-control factors.
+  function contract(a, ctx, sw) {
+    if (!sw.contract) {
+      let cm = v44CapMult(a), base = controlBase(a);
+      return { mult: cm, control: cm >= 1 ? base : cm === 0.9 ? 1 + (base - 1) / 2 : 1, z: null, e: null };
+    }
+    let base = controlBase(a);
+    let cap = Number(a.cap);
+    let rookie = !blank(a.league) && Number(a.league) === 0;
+    let u = blank(a.cap) || !(cap > 0) ? null : usualCap(ctx && ctx.curve, a.pos, Number(a.ovr), rookie);
+    if (!u) return { mult: CONTRACT_CENTER, control: base, z: 0, e: 0, usual: null };
+    let z = Math.log(cap / u.usual) / u.spread;
+    let e = erf(Math.abs(z) / Math.SQRT2);
+    let w = yearsLeft(a) === 1 ? LAST_YEAR_WEIGHT : 1;
+    let bargain = z < 0;
+    let mult = CONTRACT_CENTER * (1 + (bargain ? 1 : -1) * CONTRACT_RANGE * e * w);
+    let control = z > 0 ? 1 + (base - 1) * (1 - OVERPAY_CONTROL_LOSS * e) : base;
+    return { mult, control, z, e, usual: u.usual };
+  }
+
+  function scarcity(a) {
+    return +a.age <= 26 && +a.ovr >= 87 && ['Superstar', 'X-Factor'].includes(a.dev) ? 1.25 : 1;
+  }
+
+  function early(a) {
+    if (blank(a.league)) return 1;
+    let y = Number(a.league);
+    return y === 0 ? 1.5 : y === 1 ? 1.3 : y === 2 ? 1.15 : 1;
+  }
+
+  function role(a) {
+    if (!a.current || !a.projected) return 1;
+    if (a.current === 'Starter' && a.projected === 'Starter') return 1;
+    if (a.current === 'Starter') return 0.85;
+    if (a.projected === 'Starter') return 0.95;
+    return 0.75;
+  }
+
+  function aging(a, sw) {
+    let o = +a.ovr, age = +a.age, high = o >= 80;
+    let start = sw.aging ? (AGING_START[a.pos] ?? 30) + (high ? 1 : 0) : (high ? 31 : 30);
+    let k = high ? AGING_K.over80 : AGING_K.under80;
+    return Math.exp(-k * Math.max(0, age - start));
+  }
+
+  function durability(a, sw) {
+    if (!sw.durability || blank(a.injury)) return 1;
+    let r = Number(a.injury);
+    if (!Number.isFinite(r) || r >= DURABILITY_FULL) return 1;
+    let slope = (1 - DURABILITY_FLOOR) / (DURABILITY_FULL - DURABILITY_FLOOR_AT);
+    return Math.max(DURABILITY_FLOOR, 1 - (DURABILITY_FULL - r) * slope);
+  }
+
+  function qbAge(a, other) {
+    if (a.type !== 'Player' || a.pos !== 'QB') return 1;
+    let qs = other.filter(x => x.type === 'Player' && x.pos === 'QB' && !blank(x.age));
+    if (!qs.length) return 1;
+    let d = +a.age - Math.min(...qs.map(x => +x.age));
+    if (d === 0) return 1;
+    let ad = Math.abs(d);
+    return ad <= 2 ? (d < 0 ? 1.05 : 0.98) : ad <= 4 ? (d < 0 ? 1.10 : 0.95) : (d < 0 ? 1.15 : 0.90);
+  }
+
+  // Player value before QB-to-QB context and posture, with each factor.
+  function playerParts(a, ctx, sw) {
+    if (blank(a.ovr) || blank(a.age) || !a.pos || !a.dev || !DEV[a.dev]) return { value: 0 };
+    let c = contract(a, ctx, sw);
+    let parts = {
+      ovr: ovrValue(+a.ovr),
+      position: positionValue(a.pos, sw),
+      dev: DEV[a.dev][ageBand(+a.age)],
+      contract: c.mult,
+      scarcity: scarcity(a),
+      early: early(a),
+      role: role(a),
+      aging: aging(a, sw),
+      control: c.control,
+      durability: durability(a, sw)
+    };
+    let value = Object.values(parts).reduce((p, x) => p * x, 1);
+    return { value, parts, z: c.z, e: c.e, usual: c.usual };
+  }
+
+  // --------------------------------------------------------------------------
+  // Posture (human vs CPU only). ctx.posture is the v4.0 FYI snapshot stored
+  // with each submission: teams [{ side, team, control, label, strength }],
+  // warnings [{ team, code }].
+  // --------------------------------------------------------------------------
+
+  function postureOf(ctx, sw) {
+    let none = { A: 1, B: 1, starters: { A: 1, B: 1 } };
+    let p = ctx && ctx.posture;
+    if (!sw.posture || !p || !Array.isArray(p.teams)) return none;
+    let team = side => p.teams.find(t => t.side === side) || {};
+    let A = team('A'), B = team('B');
+    let human = t => t.control === 'USER' || t.control === 'HUMAN';
+    let cpu = t => t.control === 'CPU';
+    if (!((human(A) && cpu(B)) || (cpu(A) && human(B)))) return none;
+    let out = { A: 1, B: 1, starters: { A: 1, B: 1 } };
+    let warned = new Set((p.warnings || []).map(w => w.team));
+    for (let [side, t] of [['A', A], ['B', B]]) {
+      let s = Math.max(0, Math.min(1, Number(t.strength) || 0));
+      let other = side === 'A' ? 'B' : 'A';
+      // A Win-now CPU team raises the price of the starters it gives up,
+      // which sit in the other side's package.
+      if (cpu(t) && t.label === 'WIN_NOW') out.starters[other] = 1 + POSTURE_CPU_WIN_NOW * s;
+      // A warned human team's receipts count for less.
+      if (human(t) && warned.has(t.team)) out[side] = 1 - POSTURE_HUMAN_WARNED * s;
+    }
+    return out;
+  }
+
+  // --------------------------------------------------------------------------
+  // Values and packages
+  // --------------------------------------------------------------------------
+
+  // sides = { A: [assets], B: [assets] }: what each team receives. Assets use
+  // the calculator's fields (type, pick, timing, pick_number, ovr, age, pos,
+  // dev, cap, years, league, current, projected) plus injury (rating).
+  function values(sides, ctx) {
+    let sw = switchesOf(ctx);
+    let posture = postureOf(ctx, sw);
+    let out = {};
+    for (let side of ['A', 'B']) {
+      let other = (sides && sides[side === 'A' ? 'B' : 'A']) || [];
+      out[side] = ((sides && sides[side]) || []).map((a, i) => {
+        let id = a.id ?? i;
+        if (a.type === 'Draft Pick') {
+          let v = pickValue(a, ctx) * posture[side];
+          return { ...a, id, value: v, parts: { pick: pickBase(a, sw), timing: TIMING[pickTiming(a)], posture: posture[side] } };
+        }
+        let p = playerParts(a, ctx, sw);
+        let starter = a.current === 'Starter' ? posture.starters[side] : 1;
+        let post = posture[side] * starter;
+        let q = qbAge(a, other);
+        return { ...a, id, value: p.value * q * post, parts: { ...(p.parts || {}), qbAge: q, posture: post }, z: p.z, e: p.e, usual: p.usual };
+      });
+    }
+    return out;
+  }
+
+  function packageOf(arr) {
+    let raw = arr.reduce((s, a) => s + a.value, 0);
+    let sorted = [...arr].sort((a, b) => b.value - a.value || a.id - b.id);
+    let adj = sorted.reduce((s, a, i) => s + a.value * CREDIT[i], 0);
+    return { arr, raw, adj, sorted };
+  }
+
+  function totals(sides, ctx) {
+    let v = values(sides, ctx);
+    return { A: packageOf(v.A), B: packageOf(v.B) };
+  }
+
+  // --------------------------------------------------------------------------
+  // Verdict
+  // --------------------------------------------------------------------------
+
+  function protectionRank(a) {
+    if (a.type !== 'Player' || a.value <= 0) return 0;
+    if (a.pos === 'QB' && +a.age <= 26 && +a.ovr >= 90 && ['Superstar', 'X-Factor'].includes(a.dev)) return 3;
+    if (+a.age <= 26 && +a.ovr >= 87 && ['Superstar', 'X-Factor'].includes(a.dev)) return 2;
+    return 1;
+  }
+
+  function candidate(arr) {
+    let ps = arr.filter(a => a.type === 'Player' && a.value > 0).map(a => ({ ...a, rank: protectionRank(a) }));
+    ps.sort((a, b) => b.value - a.value || b.rank - a.rank || a.id - b.id);
+    return ps[0] || null;
+  }
+
+  function severity(d) {
+    return d <= EPS ? 'FAIR' : d < QUESTIONABLE_LIMIT - EPS ? 'QUESTIONABLE' : d < UNFAIR_LIMIT - EPS ? 'UNFAIR' : 'LEAGUE-BREAKING';
+  }
+
+  function fairnessScore(d) { return 100 * Math.exp(-Math.pow(Math.max(0, d) / SCORE_SPREAD, 2)); }
+
+  // Window test with the point tolerance T (0 when "verdict" is off).
+  function windowRead(pay, target, ceiling, T, protectedSide, payingSide) {
+    if (pay < target - T - EPS) return { d: (target - T - pay) / target, favored: protectedSide, short: true, amount: target - T - pay };
+    if (pay > ceiling + T + EPS) return { d: (pay - ceiling - T) / ceiling, favored: payingSide, short: false, amount: pay - ceiling - T };
+    return { d: 0, favored: null, short: false, amount: 0 };
+  }
+
+  function verdict(A, B, ctx) {
+    let sw = switchesOf(ctx);
+    let T = sw.verdict ? POINT_TOLERANCE : 0;
+    let done = v => ({ ...v, score: v.mode === 'INCOMPLETE' ? 0 : fairnessScore(v.distance) });
+    if (!A.adj || !B.adj) return done({ v: 'ADD ASSETS', gap: 0, distance: 0, favored: null, mode: 'INCOMPLETE', amount: 0 });
+    let gap = Math.abs(A.adj - B.adj) / Math.max(A.adj, B.adj);
+    let all = [...A.arr, ...B.arr];
+    let allDraft = all.length && all.every(a => a.type === 'Draft Pick');
+    let hi = Math.max(A.adj, B.adj), lo = Math.min(A.adj, B.adj);
+    let hiSide = A.adj > B.adj ? 'A' : B.adj > A.adj ? 'B' : null;
+
+    function evenPath(mode) {
+      let amount = Math.max(0, hi * (1 - FAIR_WINDOW) - T - lo);
+      let d = amount / hi;
+      return done({ v: severity(d), gap, distance: d, favored: d <= EPS ? null : hiSide, mode, amount });
+    }
+
+    if (allDraft) {
+      let ba = Math.max(...A.arr.map(x => x.value)), bb = Math.max(...B.arr.map(x => x.value));
+      if (ba === bb) return evenPath('DRAFT_ONLY');
+      let strongSide = ba > bb ? 'A' : 'B';
+      let strong = strongSide === 'A' ? A : B, weak = strongSide === 'A' ? B : A;
+      let weakSide = strongSide === 'A' ? 'B' : 'A';
+      let best = Math.max(ba, bb), other = Math.min(ba, bb);
+      let top = strong.arr.reduce((t, x) => x.value > t.value ? x : t);
+      let prem = top.pick === '1.01' ? 1.15 : ['1.02', '1.03'].includes(top.pick) ? 1.08 : best > other * 1.08 ? 1.04 : 1;
+      let target = strong.adj * prem, ceiling = target * (1 + FAIR_WINDOW);
+      let w = windowRead(weak.adj, target, ceiling, T, strongSide, weakSide);
+      return done({ v: severity(w.d), gap, distance: w.d, favored: w.favored, mode: 'DRAFT_ONLY',
+        protectedSide: strongSide, requiredTarget: target, fairMaximum: ceiling, short: w.short, amount: w.amount });
+    }
+
+    let ca = candidate(A.arr), cb = candidate(B.arr);
+    if ((ca && cb && ca.value === cb.value) || (!ca && !cb)) return evenPath(ca ? 'POSITIVE_PLAYER_TIE' : 'NO_ELIGIBLE_PLAYER');
+    if (sw.verdict && ca && cb && ca.pos === cb.pos &&
+        Math.abs(ca.value - cb.value) / Math.max(ca.value, cb.value) <= SWAP_WITHIN + EPS) {
+      return evenPath('LIKE_FOR_LIKE_SWAP');
+    }
+    let protectedSide = !cb || (ca && ca.value > cb.value) ? 'A' : 'B';
+    let pc = protectedSide === 'A' ? ca : cb;
+    let protectedPkg = protectedSide === 'A' ? A.adj : B.adj;
+    let counterPkg = protectedSide === 'A' ? B.adj : A.adj;
+    let m = pc.rank === 3 ? 1.3 : pc.rank === 2 ? 1.2 : 1.1;
+    let target = protectedPkg * m, ceiling = target * (1 + FAIR_WINDOW);
+    let counterSide = protectedSide === 'A' ? 'B' : 'A';
+    let w = windowRead(counterPkg, target, ceiling, T, protectedSide, counterSide);
+    return done({ v: severity(w.d), gap, distance: w.d, favored: w.favored, mode: 'DIRECTIONAL',
+      tier: pc.rank === 3 ? 'ELITE_QB' : pc.rank === 2 ? 'CORNERSTONE' : 'STANDARD',
+      protectedSide, requiredTarget: target, fairMaximum: ceiling, short: w.short, amount: w.amount });
+  }
+
+  function evaluate(sides, ctx) {
+    let t = totals(sides, ctx);
+    return { A: t.A, B: t.B, verdict: verdict(t.A, t.B, ctx) };
+  }
+
+  // Which changes drove the difference from v4.4: a change counts when
+  // switching it off alone moves the gap (A.adj - B.adj) by at least 0.5
+  // points or changes the verdict.
+  const DRIVER_POINTS = 0.5;
+  function drivers(sides, ctx) {
+    let full = evaluate(sides, ctx);
+    let gapOf = r => r.A.adj - r.B.adj;
+    let out = [];
+    for (let c of CHANGES) {
+      let sw = { ...((ctx && ctx.switches) || {}), [c]: false };
+      let r = evaluate(sides, { ...ctx, switches: sw });
+      if (Math.abs(gapOf(full) - gapOf(r)) >= DRIVER_POINTS - EPS || r.verdict.v !== full.verdict.v) out.push(c);
+    }
+    return out;
+  }
+
+  const api = {
+    VERSION, CHANGES, POINT_TOLERANCE, SWAP_WITHIN,
+    erf, pickValue, pickBase: (a, ctx) => pickBase(a, switchesOf(ctx)), geometricPick, tierAverage,
+    usualCap, curveGroup, contract: (a, ctx) => contract(a, ctx, switchesOf(ctx)),
+    aging: (a, ctx) => aging(a, switchesOf(ctx)), durability: (a, ctx) => durability(a, switchesOf(ctx)),
+    playerValue: (a, ctx) => playerParts(a, ctx, switchesOf(ctx)).value,
+    values, totals, verdict, evaluate, drivers, fairnessScore
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ValuationV5 = api;
+})(typeof window !== 'undefined' ? window : this);

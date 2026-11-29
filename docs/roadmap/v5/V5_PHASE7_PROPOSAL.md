@@ -169,3 +169,10 @@ All are human vs CPU. Adjusted values are what each team receives.
 - **Five trades** set the verdict-rule and contract-range numbers. The settings aren't on a knife edge (the near-tie works from 3% to 5%; ±7.5% with no length hit gives the same verdicts), but shadow mode should confirm them.
 - **Contract data** comes from a fantasy-draft league in year 2, so veteran contracts are still partly fantasy-draft artifacts. Refits at each Draft complete move the curve toward normal Madden pay.
 - **Durability and aging** are judgment-based; league-wide calibration (Phase 6 part 2) follows the first offseason export.
+- **Worked examples leave out injury ratings.** The five trades were logged before the field existed, so the values above have durability ×1.00. With each player's rating from the export at the time, #12, #16 and #18 are unchanged, #15 stays QUESTIONABLE (1.7% outside, SF favored), and **#19 becomes QUESTIONABLE** (3.3% outside: Maddox's injury rating is 81, and #19 was on the edge). Decided 2026-11-29: keep durability as proposed; #19 is a known disagreement for shadow mode.
+
+## Engine notes (Phase 8, 2026-11-29)
+
+The candidate engine is `valuation-v5.js`, checked by `tests/ruleset-v5.0-candidate.test.js` (fixtures: `tests/fixtures/v5-worked-trades.json`). It reproduces every worked example above, and with all seven changes switched off it matches v4.4 exactly. Two cases the rules didn't spell out:
+- **Blank years left** counts as the last contract year (×11/16 weight), as v4.4 reads a blank as 1 year.
+- **A cap hit of $0** is read as blank (usual price, ×1.10), not as the biggest possible bargain.
