@@ -1,6 +1,6 @@
-# V5_WEB_V4.1_SPEC: Shadow mode and player picker
+# V5_WEB_V4.5_SPEC: Shadow mode and player picker
 
-**Web Release v4.1 · Ruleset v4.4 (official, unchanged) · Ruleset v5.0 candidate (shadow).** Phase 8. Drafted 2026-11-28; the open questions are Q36–Q43 in [`V5_OPEN_QUESTIONS.md`](V5_OPEN_QUESTIONS.md). Rules and values: [`V5_PHASE7_PROPOSAL.md`](V5_PHASE7_PROPOSAL.md) (Gate C).
+**Web Release v4.5 · Ruleset v4.4 (official, unchanged) · Ruleset v5.0 candidate (shadow).** Phase 8. Drafted 2026-11-28; questions Q36–Q43 decided the same day (below). Rules and values: [`V5_PHASE7_PROPOSAL.md`](V5_PHASE7_PROPOSAL.md) (Gate C).
 
 Four parts: the v5.0 candidate engine, shadow mode, the player picker and the contract curve as league data. Members see nothing new except the picker and the injury-rating field. Everything v5 shows up for the commissioner only.
 
@@ -39,17 +39,17 @@ Four parts: the v5.0 candidate engine, shadow mode, the player picker and the co
 **Stored** in `trades.shadow` (jsonb, at most 8000 characters). `accept-trade` checks its shape but doesn't recompute it. Like the v4.4 numbers, it's the browser's work, audited by the commissioner.
 
 **Commissioner → Shadow (new collapsible panel):**
-- A list of trades where v5.0 and v4.4 disagree (Q43). For each trade: v4.4 verdict → v5.0 verdict, distance, the drivers, and the two teams with their human/CPU control.
+- By default, trades where v5.0 and v4.4 **disagree**: a different verdict, or v5 moved the distance by **2% or more** (Q43). An **All trades** toggle shows the rest. Human-vs-human trades are hidden unless toggled on (Q37). For each trade: v4.4 verdict → v5.0 verdict, distance, the drivers, and the two teams with their human/CPU control.
 - Expand a trade to see a per-asset table (v4.4 vs v5.0 values).
 - **Call:** *v4.4 right* / *v5.0 right* / *neither*, with an optional note (audited `SHADOW_CALL`). The call can be changed later.
 - A **tally** for Gate D: human-vs-CPU disagreements, the calls, and how many trades are left of the 15.
-- **Recompute** (Q38/Q39) reruns v5 in the commissioner's browser against the trade as stored now. It's used for trades from before v4.1, after a correction, and after a curve refit.
+- **Recompute** (Q38) reruns v5 in the commissioner's browser against the trade as stored now. It's used for trades from before v4.5, after a correction, and after a curve refit.
 
 **Review queue:** a trade whose v5.0 verdict differs from v4.4 is flagged **v5 differs**. This is information only; it never blocks anything.
 
 ## 3. Player picker (League mode)
 
-- A **Pick a player** search box on each player row. It searches the **giving team's** roster in the league's current export (the commissioner's choice, else the newest), from `player_history_latest`. You can type a name, or pick a position and then scroll.
+- A **Pick a player** search box on each player row. It searches the **giving team's** players (active roster, IR and practice squad, each tagged; Q41) in the league's current export (the commissioner's choice, else the newest), from `player_history_latest`. You can type a name, or pick a position and then scroll.
 - **It fills:**
   - name
   - position (v4.4 mapping, plus LS from v5)
@@ -76,7 +76,7 @@ Four parts: the v5.0 candidate engine, shadow mode, the player picker and the co
 
 ## Backend
 
-- **Migration `2026120xxxxxxx_web_v4_1_shadow_and_picker.sql`:**
+- **Migration `2026120xxxxxxx_web_v4_5_shadow_and_picker.sql`:**
   - `trades.shadow`, `shadow_calls`, `contract_curves` and the refit function. The refit is hooked into the receiver when Draft complete is pending.
   - `submit_league_trade(..., p_shadow)`.
   - `commissioner_shadow_list`, `commissioner_shadow_call`, `commissioner_shadow_recompute` (store a recomputed shadow).
@@ -86,13 +86,13 @@ Four parts: the v5.0 candidate engine, shadow mode, the player picker and the co
 - **Edge Functions:**
   - `accept-trade` validates `shadow` and each asset's `source`.
   - New `commissioner-shadow` (LIST, CALL, RECOMPUTE).
-  - `review-trade` keeps the shadow (Q39).
-- **Release:** the header becomes Web v4.1 and `web_release` becomes v4.1, with new cache tags. `SUPPORTED_RELEASES` gets `"v4.1": "v4.4"`, and v4.0 stays accepted until the runbook cleanup. Deploy the functions before the merge.
+  - `review-trade`: a correction recomputes the shadow and clears any call; the old result and call stay in the audit log (Q39).
+- **Release:** the header becomes Web v4.5 and `web_release` becomes v4.5, with new cache tags. `SUPPORTED_RELEASES` gets `"v4.5": "v4.4"`, and v4.0 stays accepted until the runbook cleanup. Deploy the functions before the merge.
 - **Tests:**
   - the new engine test
   - web-league-mode additions (picker, edited markers, shadow payload)
   - web-functions additions (shadow and source validation)
-  - a Python DB suite `web-v4.1-db.test.py` (submission, calls, recompute, curve seed and refit)
+  - a Python DB suite `web-v4.5-db.test.py` (submission, calls, recompute, curve seed and refit)
   - Playwright checks with Supabase stubbed
 
 ## Build order (separate sessions)
@@ -101,15 +101,15 @@ Four parts: the v5.0 candidate engine, shadow mode, the player picker and the co
 2. **Shadow mode and the curve.** Migration, functions, the Shadow panel.
 3. **Picker.** Then release bumps, runbook, docs and wiki.
 
-## Questions (Q36–Q43)
+## Decisions (Q36–Q43, 2026-11-28)
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
-| 36 | The numbering rule makes a DB or snapshot change a **major** release, which would make this v5.0. Keep **v4.1** as an exception, since v5.0 is reserved? | Yes, v4.1 |
-| 37 | Run and store shadow on **human-vs-human** trades too? | Yes, store them; the Shadow list hides them by default, and they don't count for Gate D |
-| 38 | **Backfill** trades logged before v4.1 (#12–#19 and later ones)? | Yes, with **Recompute** in the Shadow panel |
-| 39 | After a commissioner **correction**: recompute the shadow? | Yes, recompute and clear any call, keeping the old result in the audit log |
-| 40 | Show the **injury rating** to members? | Yes, in League mode, optional, filled by the picker |
-| 41 | Picker roster: which players? | Roster, IR and practice squad, each tagged |
-| 42 | **Refit timing:** the moment of Draft complete, or the first export after it? | The first export after it, so rookies are included |
-| 43 | What counts as a **disagreement** for the Shadow list? | A different verdict, plus any trade whose distance changes by 2%+; an "All trades" toggle |
+| 36 | Release number (a DB and snapshot change is normally a major release, and v5.0 is reserved) | **Web v4.5** |
+| 37 | Shadow on human-vs-human trades? | **Run and store**; hidden by default in the Shadow list; never counted for Gate D |
+| 38 | Backfill trades logged before v4.5? | **Yes, with Recompute** in the Shadow panel |
+| 39 | After a commissioner correction? | **Recompute and clear the call**; the old result and call stay in the audit log |
+| 40 | Injury rating field for members? | **Shown** in League mode, optional, filled by the picker |
+| 41 | Picker players? | **Active roster, IR and practice squad**, each tagged |
+| 42 | Curve refit timing? | **First export after Draft complete** (rookie contracts included) |
+| 43 | Shadow list default? | **Different verdict, or a distance change of 2%+**; an **All trades** toggle shows the rest. The 2% can be tuned in testing without a release |
