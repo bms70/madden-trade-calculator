@@ -2218,3 +2218,144 @@ textarea:focus-visible {
   font-weight: 800;
   text-transform: uppercase;
 }
+
+/* "Who counts as a starter" hint on player cards (Web v5.0) */
+.starter-hint {
+  grid-column: 1/-1;
+  font-size: 10px;
+  color: var(--muted);
+}
+.starter-hint summary {
+  cursor: pointer;
+  font-weight: 750;
+  width: max-content;
+}
+.starter-hint p,
+.starter-list {
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+.starter-list {
+  font-weight: 700;
+}
+
+/* Bigger desktop layout (Web v5.0, approved mockup 2026-11-28).
+   Desktop only: phones keep the compact sizes above. Same structure, larger type
+   and a wider page. */
+@media (min-width: 701px) {
+  .topin,
+  main,
+  .site-footer {
+    max-width: 1400px;
+  }
+  main {
+    padding: 18px 22px;
+  }
+  .tab {
+    font-size: 15px;
+    padding: 10px 16px;
+  }
+  .score {
+    padding: 16px 22px;
+  }
+  .score small,
+  .eyebrow {
+    font-size: 13px;
+  }
+  .score strong {
+    font-size: 34px;
+  }
+  .verdict {
+    min-width: 260px;
+    padding: 14px 28px;
+  }
+  .verdict strong {
+    font-size: 26px;
+  }
+  .verdict small {
+    font-size: 13px;
+  }
+  .trade {
+    gap: 16px;
+  }
+  .side,
+  .analysis,
+  .rulecard {
+    padding: 16px;
+  }
+  .sidehead h2 {
+    font-size: 16px;
+  }
+  .count {
+    font-size: 13px;
+  }
+  .summary {
+    padding: 12px 14px;
+  }
+  .aname {
+    font-size: 16px;
+  }
+  .meta {
+    font-size: 13px;
+  }
+  .aval {
+    font-size: 18px;
+  }
+  .editor {
+    padding: 12px;
+  }
+  .fields {
+    gap: 10px;
+  }
+  .fields label,
+  .team-pick {
+    font-size: 13px;
+  }
+  .fields input,
+  .fields select,
+  .team-pick select {
+    font-size: 16px;
+    padding: 9px;
+  }
+  .btn,
+  .add {
+    font-size: 14px;
+  }
+  .starter-hint {
+    font-size: 13px;
+  }
+  .primary,
+  .posture-panel {
+    font-size: 14px;
+  }
+  .read b {
+    font-size: 12px;
+  }
+  .read span {
+    font-size: 14px;
+  }
+  .rulesintro {
+    font-size: 15px;
+  }
+  .rulecard h2 {
+    font-size: 18px;
+  }
+  .rulecard p,
+  .rulecard li {
+    font-size: 14px;
+  }
+  .mode-option,
+  .league-label,
+  .league-current {
+    font-size: 15px;
+  }
+  .league-status {
+    font-size: 13px;
+  }
+  .status,
+  .practice-note,
+  .pick-notice,
+  .trade-result {
+    font-size: 14px;
+  }
+}

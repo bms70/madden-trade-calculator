@@ -62,11 +62,14 @@ function historyTeams(trade) {
   };
 }
 
+// "Gives" layout (Web v5.0): side A's assets are what team A receives, so the
+// heading over them names team B, the team that gives them.
 function historySideHeading(trade,side) {
   let teams=historyTeams(trade);
-  let name=teams[side];
-  if(name)return `${name.toUpperCase()} RECEIVES`;
-  return side==='A'?'USER TEAM RECEIVES':'CPU TEAM RECEIVES';
+  let giver=side==='A'?'B':'A';
+  let name=teams[giver];
+  if(name)return `${name.toUpperCase()} GIVES`;
+  return giver==='A'?'USER TEAM GIVES':'CPU TEAM GIVES';
 }
 
 // Escaped text with the trade's team names in place of the engine side names.
@@ -158,12 +161,12 @@ function historySummaryCard(trade) {
       </div>
       <div class="history-packages">
         <div>
-          <b>${esc(historySideHeading(trade,'A'))}</b>
-          <span>${esc(userSummary)}</span>
-        </div>
-        <div>
           <b>${esc(historySideHeading(trade,'B'))}</b>
           <span>${esc(cpuSummary)}</span>
+        </div>
+        <div>
+          <b>${esc(historySideHeading(trade,'A'))}</b>
+          <span>${esc(userSummary)}</span>
         </div>
       </div>
       <div class="history-card-foot">
@@ -227,12 +230,12 @@ function historyPackages(trade,snapshot) {
   return `
     <div class="history-detail-packages">
       <section>
-        <h3>${esc(historySideHeading(trade,'A'))}</h3>
-        ${userAssets||'<p>No stored assets.</p>'}
-      </section>
-      <section>
         <h3>${esc(historySideHeading(trade,'B'))}</h3>
         ${cpuAssets||'<p>No stored assets.</p>'}
+      </section>
+      <section>
+        <h3>${esc(historySideHeading(trade,'A'))}</h3>
+        ${userAssets||'<p>No stored assets.</p>'}
       </section>
     </div>
   `;

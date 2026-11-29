@@ -200,8 +200,8 @@
         </div>
         ${flags.length ? `<div class="comm-flags">${flags.map(f => `<span class="comm-flag">${esc(f)}</span>`).join('')}</div>` : ''}
         <div class="admin-trade-packages">
-          <div><b>${esc(historySideHeading(trade, 'A'))}</b><span>${esc(historyPackageSummary(trade.user_team_assets))}</span></div>
           <div><b>${esc(historySideHeading(trade, 'B'))}</b><span>${esc(historyPackageSummary(trade.cpu_team_assets))}</span></div>
+          <div><b>${esc(historySideHeading(trade, 'A'))}</b><span>${esc(historyPackageSummary(trade.user_team_assets))}</span></div>
         </div>
         ${trade.submitter_note ? `<p class="comm-note">${esc(trade.submitter_note)}</p>` : ''}
         <div class="admin-trade-meta">
@@ -519,19 +519,20 @@
   function shadowDetails(t) {
     let s = t.shadow;
     let rows = [];
-    for (let [side, list] of [['A', t.userTeamAssets], ['B', t.cpuTeamAssets]]) {
+    // "Gives" layout: the submitting team's side first, listing what it gives (side B).
+    for (let [side, list] of [['B', t.cpuTeamAssets], ['A', t.userTeamAssets]]) {
       (Array.isArray(list) ? list : []).forEach((a, i) => {
         let own = Number(a.value), other = s && s.assets && s.assets[side] ? Number(s.assets[side][i]) : NaN;
         let v5Official = t.rulesetVersion === 'v5.0';
         let v44 = v5Official ? other : own, v5 = v5Official ? own : other;
-        rows.push(`<tr><td>${esc(side === 'A' ? t.submittingTeam : t.otherTeam)}</td><td>${esc(assetName(a))}</td><td class="num">${Number.isFinite(v44) ? v44.toFixed(2) : ''}</td><td class="num">${Number.isFinite(v5) ? v5.toFixed(2) : ''}</td></tr>`);
+        rows.push(`<tr><td>${esc(side === 'A' ? t.otherTeam : t.submittingTeam)}</td><td>${esc(assetName(a))}</td><td class="num">${Number.isFinite(v44) ? v44.toFixed(2) : ''}</td><td class="num">${Number.isFinite(v5) ? v5.toFixed(2) : ''}</td></tr>`);
       });
     }
     let pair = (a, b) => `${Number(a).toFixed(2)} / ${Number(b).toFixed(2)}`;
-    let own = pair(t.userAdjustedValue, t.cpuAdjustedValue), other = s ? pair(s.A.adj, s.B.adj) : '';
+    let own = pair(t.cpuAdjustedValue, t.userAdjustedValue), other = s ? pair(s.B.adj, s.A.adj) : '';
     let v5Official = t.rulesetVersion === 'v5.0';
-    let totals = s ? `<tr class="comm-shadow-total"><td colspan="2">Adjusted: ${esc(t.submittingTeam)} / ${esc(t.otherTeam)} receives</td><td class="num">${v5Official ? other : own}</td><td class="num">${v5Official ? own : other}</td></tr>` : '';
-    return `<table class="comm-shadow-table"><thead><tr><th>Receives</th><th>Asset</th><th class="num">v4.4</th><th class="num">v5.0</th></tr></thead><tbody>${rows.join('')}${totals}</tbody></table>`;
+    let totals = s ? `<tr class="comm-shadow-total"><td colspan="2">Adjusted: ${esc(t.submittingTeam)} / ${esc(t.otherTeam)} gives</td><td class="num">${v5Official ? other : own}</td><td class="num">${v5Official ? own : other}</td></tr>` : '';
+    return `<table class="comm-shadow-table"><thead><tr><th>Given by</th><th>Asset</th><th class="num">v4.4</th><th class="num">v5.0</th></tr></thead><tbody>${rows.join('')}${totals}</tbody></table>`;
   }
 
   function shadowLine(t) {
@@ -1494,6 +1495,7 @@
     // For tests.
     _area: area,
     _tradeFlags: tradeFlags,
+    _shadowDetails: shadowDetails,
     _queueTrades: queueTrades,
     _saveTeam: saveTeam,
     _savePickOwner: savePickOwner,
