@@ -1,4 +1,4 @@
-// Web v2.0 – v4.0 functions: trade validation, commissioner sessions and the five
+// Web v2.0 – v4.5 functions: trade validation, commissioner sessions and the five
 // request handlers (accept-trade, commissioner-login, commissioner-session-check,
 // review-trade, commissioner-audit-log), with a fake database RPC.
 // Run from the repo root: node --experimental-strip-types tests/web-functions.test.mjs
@@ -537,6 +537,104 @@ async function json(response) { return { status: response.status, body: await re
   check('activity: database reason shown', r.status === 404 && r.body.error === 'That trade has no such player.');
   r = await json(await handlers.handleCommissionerActivity(post({ token, action: 'DELETE' }), { ...base, rpc: adb.rpc }));
   check('activity: unknown action 400', r.status === 400);
+}
+
+// ---------------------------------------------------------------------------
+// Web v4.5: shadow result with the submission, commissioner-shadow
+// ---------------------------------------------------------------------------
+{
+  const SHADOW = { engine: 'v5.0-candidate.1', curve_id: '99999999-9999-4999-8999-999999999999', A: { raw: 40, adj: 39.6 }, B: { raw: 48, adj: 47.46 },
+    verdict: 'QUESTIONABLE', distance: 0.0048, mode: 'DIRECTIONAL', favored: 'A', drivers: ['contract', 'picks'], assets: { A: [1], B: [2] } };
+  const v = validation.validateShadow;
+  check('shadow: absent -> null', v(undefined).valid && v(undefined).shadow === null && v(null).shadow === null);
+  check('shadow: a good one is kept', v(SHADOW).valid && v(SHADOW).shadow.verdict === 'QUESTIONABLE');
+  check('shadow: revision and stored_at are set by the database, not the browser', !('revision' in v({ ...SHADOW, revision: 7, stored_at: 'x' }).shadow));
+  check('shadow: bad engine, verdict, distance, driver, package or curve refused',
+    !v({ ...SHADOW, engine: 'v9' }).valid && !v({ ...SHADOW, verdict: 'MEH' }).valid && !v({ ...SHADOW, distance: -1 }).valid &&
+    !v({ ...SHADOW, drivers: ['vibes'] }).valid && !v({ ...SHADOW, A: { raw: 'x', adj: 1 } }).valid && !v({ ...SHADOW, curve_id: 'nope' }).valid &&
+    !v([1]).valid && !v({ ...SHADOW, pad: 'x'.repeat(8001) }).valid);
+  check('shadow: no curve is fine', v({ ...SHADOW, curve_id: null }).valid);
+  const lf = validation.validateLeagueFields(leagueBody({ shadow: SHADOW }));
+  check('league fields keep the shadow', lf.valid && lf.fields.shadow.distance === 0.0048);
+  const lfBad = validation.validateLeagueFields(leagueBody({ shadow: { engine: 'nope' } }));
+  check('a bad shadow never blocks the trade (dropped)', lfBad.valid && lfBad.fields.shadow === null);
+
+  const db = fakeRpc({
+    league_lookup: { data: [{ league_id: LEAGUE, league_name: 'Sample League', madden_version: '27' }], error: null },
+    submit_league_trade: { data: [{ trade_id: TRADE_ID, trade_number: 51, accepted_at: '2026-11-29T12:00:00Z' }], error: null },
+  });
+  let r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v4.0', shadow: SHADOW })), { rpc: db.rpc, log: quiet }));
+  check('accept-trade passes the shadow to the database', r.status === 200 && db.calls[1].args.p_shadow.mode === 'DIRECTIONAL');
+  check('shadow stays out of the frozen trade', !('shadow' in db.calls[1].args.p_trade));
+  r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v4.0' })), { rpc: db.rpc, log: quiet }));
+  check('no shadow (v4.0 page): p_shadow null', r.status === 200 && db.calls[3].args.p_shadow === null);
+
+  const base = { secret: SECRET, nowSeconds: () => NOW, log: quiet };
+  const token = (await sessions.createCommissionerSession(SECRET, LEAGUE, NOW)).token;
+  const row = { trade_id: TRADE_ID, trade_number: 12, accepted_at: '2026-11-22T12:00:00Z', review_status: 'REVIEWED', current_revision: 1,
+    submitting_team: 'DAL', submitting_control: 'CPU', other_team: 'PHI', other_control: 'USER', user_team_assets: [], cpu_team_assets: [],
+    user_adjusted_value: 46.75, cpu_adjusted_value: 40.94, verdict: 'FAIR', evaluation_mode: 'DIRECTIONAL', posture: null,
+    shadow: { ...SHADOW, revision: 1 }, call: 'V5_RIGHT', call_note: 'close', called_by: 'Commish', called_at: '2026-11-29T12:00:00Z', stale_call: null };
+  let sdb = fakeRpc({ commissioner_shadow_list: { data: [row], error: null } });
+  r = await json(await handlers.handleCommissionerShadow(post({ token }), { ...base, rpc: sdb.rpc }));
+  check('shadow: LIST returns trades with shadow and call', r.status === 200 && r.body.trades[0].shadow.verdict === 'QUESTIONABLE' && r.body.trades[0].call === 'V5_RIGHT' && r.body.trades[0].otherControl === 'USER' && r.body.trades[0].currentRevision === 1);
+  check('shadow: LIST is for the token\'s league', sdb.calls[0].args.p_league_id === LEAGUE);
+  r = await json(await handlers.handleCommissionerShadow(post({ action: 'LIST' }), { ...base, rpc: sdb.rpc }));
+  check('shadow: no token 401', r.status === 401);
+  r = await json(await handlers.handleCommissionerShadow(post({ token, league_id: OTHER_LEAGUE }), { ...base, rpc: sdb.rpc }));
+  check('shadow: other league 403', r.status === 403);
+
+  const call = (o) => handlers.handleCommissionerShadow(post({ token, action: 'call', trade_id: TRADE_ID, revision: 1, call: 'v44_right', note: ' ok ', commissioner_name: 'Commish', ...o }), { ...base, rpc: sdb.rpc });
+  sdb = fakeRpc({ commissioner_shadow_call: { data: [{ call: 'V44_RIGHT', revision: 1 }], error: null } });
+  r = await json(await call({}));
+  check('shadow: CALL saved, normalized', r.status === 200 && sdb.calls[0].args.p_call === 'V44_RIGHT' && sdb.calls[0].args.p_note === 'ok' && sdb.calls[0].args.p_revision === 1 && r.body.call.call === 'V44_RIGHT');
+  sdb = fakeRpc({ commissioner_shadow_call: { data: [{ call: null, revision: 1 }], error: null } });
+  r = await json(await call({ call: null }));
+  check('shadow: CALL null clears', r.status === 200 && sdb.calls[0].args.p_call === null && r.body.call.call === null);
+  sdb = fakeRpc({});
+  r = await json(await call({ call: 'MAYBE' }));
+  check('shadow: unknown call 400, no database call', r.status === 400 && sdb.calls.length === 0);
+  r = await json(await call({ revision: -1 }));
+  check('shadow: bad revision 400', r.status === 400 && sdb.calls.length === 0);
+  r = await json(await call({ trade_id: 'x' }));
+  check('shadow: bad trade 400', r.status === 400);
+  r = await json(await call({ commissioner_name: '' }));
+  check('shadow: name required', r.status === 400);
+  r = await json(await call({ note: 'x'.repeat(301) }));
+  check('shadow: note over 300 refused', r.status === 400);
+  sdb = fakeRpc({ commissioner_shadow_call: { data: null, error: { code: '22023', message: 'Recompute this trade before making a call.' } } });
+  r = await json(await call({}));
+  check('shadow: database reason shown', r.status === 400 && r.body.error === 'Recompute this trade before making a call.');
+
+  const recompute = (o) => handlers.handleCommissionerShadow(post({ token, action: 'RECOMPUTE', trade_id: TRADE_ID, revision: 1, shadow: SHADOW, commissioner_name: 'Commish', ...o }), { ...base, rpc: sdb.rpc });
+  sdb = fakeRpc({ commissioner_shadow_recompute: { data: [{ revision: 1, verdict: 'QUESTIONABLE' }], error: null } });
+  r = await json(await recompute({}));
+  check('shadow: RECOMPUTE stores the result', r.status === 200 && sdb.calls[0].args.p_shadow.engine === 'v5.0-candidate.1' && r.body.shadow.verdict === 'QUESTIONABLE');
+  sdb = fakeRpc({});
+  r = await json(await recompute({ shadow: { engine: 'bad' } }));
+  check('shadow: RECOMPUTE refuses a bad result', r.status === 400 && sdb.calls.length === 0);
+  r = await json(await recompute({ shadow: null }));
+  check('shadow: RECOMPUTE needs a result', r.status === 400 && sdb.calls.length === 0);
+  r = await json(await handlers.handleCommissionerShadow(post({ token, action: 'DELETE', trade_id: TRADE_ID, revision: 0, commissioner_name: 'C' }), { ...base, rpc: sdb.rpc }));
+  check('shadow: unknown action 400', r.status === 400);
+}
+
+// ---------------------------------------------------------------------------
+// Web v4.5: release pair, injury rating and the picker's source on assets
+// ---------------------------------------------------------------------------
+{
+  check('v4.5 / v4.4 accepted; v4.0 still accepted until the cleanup', validation.validateTradePayload(snapshot({ web_release: 'v4.5' })).valid && validation.validateTradePayload(snapshot({ web_release: 'v4.0' })).valid);
+  const SOURCE = { roster_id: 555221362, snapshot_id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', season: 2027, week: 9, status: 'ROSTER',
+    filled: { name: 'Jaylen Watson', ovr: '81' }, edited: ['ovr'] };
+  const withAsset = (extra) => snapshot({ web_release: 'v4.5', user_team_assets: [Object.assign({ type: 'Player', name: 'Jaylen Watson', pos: 'CB', ovr: '84' }, extra)] });
+  check('asset with a picker source and injury rating accepted', validation.validateTradePayload(withAsset({ injury: '81', source: SOURCE })).valid);
+  check('blank injury and no source accepted', validation.validateTradePayload(withAsset({ injury: '', source: null })).valid);
+  check('injury rating out of range refused', validation.validateTradePayload(withAsset({ injury: '120' })).message === 'Injury rating must be a whole number from 0 to 99.' && !validation.validateTradePayload(withAsset({ injury: '8.5' })).valid);
+  const bad = (src) => validation.validateTradePayload(withAsset({ source: src })).message === 'The player picker information is invalid.';
+  check('bad picker source refused (roster id, export id, edited field, size)',
+    bad({ ...SOURCE, roster_id: -1 }) && bad({ ...SOURCE, roster_id: '555' }) && bad({ ...SOURCE, snapshot_id: 'x' }) &&
+    bad({ ...SOURCE, edited: ['salary'] }) && bad({ ...SOURCE, filled: 'x' }) && bad({ ...SOURCE, pad: 'x'.repeat(1600) }) && bad([1]));
+  check('the source stays in the stored assets', validation.tradeForStorage(validation.validateTradePayload(withAsset({ injury: '81', source: SOURCE })).trade).user_team_assets[0].source.roster_id === 555221362);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

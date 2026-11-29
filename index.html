@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=4.0.5">
+    <link rel="stylesheet" href="styles.css?v=4.5.0">
   </head>
   <body>
     <header class="top">
@@ -12,7 +12,7 @@
         <div class="brandrow">
           <div>
             <div class="brand">MADDEN LEAGUE TRADE CALCULATOR</div>
-            <div class="ver">Web Release v4.0 · Ruleset v4.4</div>
+            <div class="ver">Web Release v4.5 · Ruleset v4.4</div>
           </div>
           <div class="brand-actions">
             <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false">Dark mode</button>
@@ -168,6 +168,12 @@
             <p><b>Years left</b> must be 1 or more; enter 1 for a contract in its final year.</p>
             <p><b>Rookie note:</b> enter <b>0</b> for Years in League to apply Year 0 rookie treatment. Blank
               is not Year 0.</p>
+            <p><b>League mode: Pick a player.</b> Start typing a name in <b>Pick a player</b> and choose him from
+              the list: it shows the team giving the player, from the league's latest export (IR and practice
+              squad players are tagged). It fills every field except the two roles, which you still choose. You
+              can change any field; a changed field is marked <b>edited</b> and the commissioner sees it.</p>
+            <p><b>Injury rating</b> (League mode, optional) is filled by the picker. It doesn't change today's
+              verdict: it's being tested for the next ruleset.</p>
           </div>
           <div class="rulecard">
             <h2>Adding a Draft Pick</h2>
@@ -434,6 +440,21 @@
               </details>
             </div>
           </details>
+          <details class="admin-section comm-teams comm-shadow" id="commShadowPanel">
+            <summary class="comm-teams-summary">
+              <span class="comm-teams-title">Shadow</span>
+              <span class="comm-teams-count" id="commShadowSummary"></span>
+              <span class="comm-teams-hint">Ruleset v5.0 candidate next to v4.4</span>
+            </summary>
+            <div class="admin-status" id="commShadowStatus" aria-live="polite"></div>
+            <p class="comm-shadow-tally" id="commShadowTally"></p>
+            <div class="comm-shadow-controls">
+              <label><input type="checkbox" id="commShadowAll"> All trades</label>
+              <label><input type="checkbox" id="commShadowHumans"> Include trades between two human teams</label>
+              <button type="button" class="btn" id="commShadowRecomputeAll" hidden></button>
+            </div>
+            <div class="comm-move-list" id="commShadowList"></div>
+          </details>
           <details class="admin-section comm-teams comm-picks" id="commPicksPanel">
             <summary class="comm-teams-summary">
               <span class="comm-teams-title">Draft picks</span>
@@ -515,13 +536,14 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=4.0.5"></script>
-    <script src="./storage.js?v=4.0.5"></script>
-    <script src="./theme.js?v=4.0.5"></script>
-    <script src="./valuation.js?v=4.0.5"></script>
-    <script src="./league-mode.js?v=4.0.5"></script>
-    <script src="./calculator-ui.js?v=4.0.5"></script>
-    <script src="./trade-history.js?v=4.0.5"></script>
-    <script src="./commissioner.js?v=4.0.5"></script>
+    <script src="./supabase-config.js?v=4.5.0"></script>
+    <script src="./storage.js?v=4.5.0"></script>
+    <script src="./theme.js?v=4.5.0"></script>
+    <script src="./valuation.js?v=4.5.0"></script>
+    <script src="./valuation-v5.js?v=4.5.0"></script>
+    <script src="./league-mode.js?v=4.5.0"></script>
+    <script src="./calculator-ui.js?v=4.5.0"></script>
+    <script src="./trade-history.js?v=4.5.0"></script>
+    <script src="./commissioner.js?v=4.5.0"></script>
   </body>
 </html>

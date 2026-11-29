@@ -4,14 +4,18 @@
 
 import { trimmedString, uuidPattern } from "./http.ts";
 
-// Accepted Web Release / Ruleset pairs from Web v4.0. Every accepted pair is
-// a league release (league fields required).
-//   v4.0 / v4.4   current site: the submission adds the trade posture FYI
+// Accepted Web Release / Ruleset pairs. Every accepted pair is a league
+// release (league fields required).
+//   v4.5 / v4.4   current site: assets may carry the injury rating and the
+//                 player picker's source; the submission adds the v5.0 shadow
+//   v4.0 / v4.4   pages open from before v4.5 (dropped at the v4.5 runbook's
+//                 cleanup step)
 // No longer accepted (2026-11-27, v4.0 runbook step 8): v3.1 and earlier
 // (pages left open from before an update: the member reloads and submits
 // again).
 export const SUPPORTED_RELEASES: Record<string, string> = {
   "v4.0": "v4.4",
+  "v4.5": "v4.4",
 };
 
 const allowedVerdicts = new Set(["FAIR", "QUESTIONABLE", "UNFAIR", "LEAGUE-BREAKING"]);
@@ -142,6 +146,11 @@ export function validateTradePayload(
     return { valid: false, message: "Suggested Correction is invalid." };
   }
 
+  for (const asset of [...(trade.user_team_assets as unknown[]), ...(trade.cpu_team_assets as unknown[])]) {
+    const problem = assetExtrasProblem(asset);
+    if (problem) return { valid: false, message: problem };
+  }
+
   return { valid: true, trade };
 }
 
@@ -160,6 +169,7 @@ export type LeagueFields = {
   submitterName: string;
   submitterNote: string | null;
   posture: Record<string, unknown> | null;
+  shadow: Record<string, unknown> | null;
 };
 
 export type LeagueValidation =
@@ -215,8 +225,77 @@ export function validateLeagueFields(body: Record<string, unknown>): LeagueValid
     posture = body.posture;
   }
 
+  // Web v4.5: the Ruleset v5.0 shadow result. Never shown to members, and a
+  // bad one never blocks the trade: it is dropped (stored as null).
+  const shadowCheck = validateShadow(body.shadow);
+  const shadow = shadowCheck.valid ? shadowCheck.shadow : null;
+
   return {
     valid: true,
-    fields: { leagueName, submittingTeamId, otherTeamId, submitterName, submitterNote, posture },
+    fields: { leagueName, submittingTeamId, otherTeamId, submitterName, submitterNote, posture, shadow },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Web v4.5 asset fields: injury rating and the player picker's source
+// ---------------------------------------------------------------------------
+
+export const PICKED_FIELDS = new Set(["name", "pos", "ovr", "age", "dev", "cap", "years", "league", "injury"]);
+
+// null when fine. injury: '' or a whole number 0-99 (number or text).
+// source: null, or { roster_id, snapshot_id?, season?, week?, status?, filled, edited }.
+export function assetExtrasProblem(asset: unknown): string | null {
+  if (!isPlainObject(asset)) return null;
+  const injury = asset.injury;
+  if (injury !== undefined && injury !== null && injury !== "") {
+    const n = typeof injury === "number" ? injury : typeof injury === "string" && /^[0-9]{1,2}$/.test(injury.trim()) ? Number(injury) : NaN;
+    if (!Number.isInteger(n) || n < 0 || n > 99) return "Injury rating must be a whole number from 0 to 99.";
+  }
+  const source = asset.source;
+  if (source === undefined || source === null) return null;
+  const bad = "The player picker information is invalid.";
+  if (!isPlainObject(source) || JSON.stringify(source).length > 1500) return bad;
+  if (typeof source.roster_id !== "number" || !Number.isSafeInteger(source.roster_id) || source.roster_id <= 0) return bad;
+  if (source.snapshot_id !== undefined && source.snapshot_id !== null &&
+      (typeof source.snapshot_id !== "string" || !uuidPattern.test(source.snapshot_id))) return bad;
+  if (!isPlainObject(source.filled)) return bad;
+  if (!Array.isArray(source.edited) || source.edited.length > PICKED_FIELDS.size ||
+      !source.edited.every((k) => typeof k === "string" && PICKED_FIELDS.has(k))) return bad;
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Web v4.5 shadow result (valuation-v5.js, built in calculator-ui.js)
+// ---------------------------------------------------------------------------
+
+export const SHADOW_DRIVERS = new Set(["posture", "ls", "picks", "durability", "aging", "contract", "verdict"]);
+const shadowVerdicts = new Set(["FAIR", "QUESTIONABLE", "UNFAIR", "LEAGUE-BREAKING"]);
+const finite = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+const packageOk = (v: unknown) =>
+  isPlainObject(v) && finite((v as Record<string, unknown>).raw) && finite((v as Record<string, unknown>).adj);
+
+export type ShadowValidation =
+  | { valid: true; shadow: Record<string, unknown> | null }
+  | { valid: false; message: string };
+
+// Absent or null: no shadow. Otherwise the shape calculator-ui.js sends:
+// { engine, curve_id, A: {raw, adj}, B: {raw, adj}, verdict, distance, mode,
+//   favored, drivers: [...], assets: { A: [...], B: [...] } }, at most 8000
+// characters. revision and stored_at are set by the database.
+export function validateShadow(value: unknown): ShadowValidation {
+  if (value === undefined || value === null) return { valid: true, shadow: null };
+  const bad = { valid: false as const, message: "The shadow result is invalid." };
+  if (!isPlainObject(value)) return bad;
+  const s = value as Record<string, unknown>;
+  if (JSON.stringify(s).length > 8000) return bad;
+  if (typeof s.engine !== "string" || !/^v5\.0-candidate\.[0-9]{1,3}$/.test(s.engine)) return bad;
+  if (s.curve_id !== null && s.curve_id !== undefined && (typeof s.curve_id !== "string" || !uuidPattern.test(s.curve_id))) return bad;
+  if (!packageOk(s.A) || !packageOk(s.B)) return bad;
+  if (typeof s.verdict !== "string" || !shadowVerdicts.has(s.verdict)) return bad;
+  if (!finite(s.distance) || (s.distance as number) < 0) return bad;
+  if (typeof s.mode !== "string" || s.mode.length > 40) return bad;
+  if (s.favored !== null && s.favored !== undefined && s.favored !== "A" && s.favored !== "B") return bad;
+  if (!Array.isArray(s.drivers) || !s.drivers.every((d) => typeof d === "string" && SHADOW_DRIVERS.has(d))) return bad;
+  const { revision: _r, stored_at: _t, ...rest } = s;
+  return { valid: true, shadow: rest };
 }

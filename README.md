@@ -2,7 +2,7 @@
 
 A responsive web calculator for evaluating Player and Draft Pick trades in a Madden league. League mode logs each league's trades for commissioner review, and a practice mode is available for trying trades freely.
 
-**Current Web Release:** v4.0  
+**Current Web Release:** v4.5  
 **Current Ruleset:** v4.4
 
 ---
@@ -11,11 +11,13 @@ A responsive web calculator for evaluating Player and Draft Pick trades in a Mad
 
 The current production mapping is:
 
-**Web Release v4.0 | Ruleset v4.4**
+**Web Release v4.5 | Ruleset v4.4**
 
 Web Releases and Rulesets are versioned independently.
 
-Web Release v4.0 adds the **League context (FYI)** box (each team's Win-now / Bubble / Rebuilding situation, with warnings, saved with the trade) and the commissioner's **League activity** panel (unlogged moves, trades to check, player linking). Values are unchanged.
+Web Release v4.5 adds the League-mode **player picker** (fill a player from the league's latest export; every field stays editable and edits are flagged) and the optional **injury rating**, and runs the **Ruleset v5.0 candidate in shadow mode**: the commissioner's **Shadow** panel shows where it disagrees with v4.4, for calls before v5.0 is adopted. Values members see are unchanged.
+
+Web Release v4.0 added the **League context (FYI)** box (each team's Win-now / Bubble / Rebuilding situation, with warnings, saved with the trade) and the commissioner's **League activity** panel (unlogged moves, trades to check, player linking).
 
 Web Release v3.1 made **draft-pick entry** follow Madden: Timing, then Round, then the actual **Pick number** for the current draft or **Early / Mid / Late** for future picks. Values are unchanged.
 
@@ -283,6 +285,7 @@ Current governed Ruleset files include:
 Release notes and governed release records.
 
 - `RELEASE_NOTES_v4.0.md`
+- `RELEASE_NOTES_v4.5.md`
 - `RELEASE_NOTES_v3.1.md`
 - `RELEASE_NOTES_v3.0.md`
 - `RELEASE_NOTES_v2.1.md`
@@ -409,6 +412,17 @@ A Ruleset version identifies the governed trade-valuation framework.
 ---
 
 ## Release Validation
+
+### Web Release v4.5 / Ruleset v4.4
+
+Full record: `docs/validation/VALIDATION_v4.5.md`.
+
+- Ruleset v4.4 regression: **64 / 64 PASS**. `valuation.js` matches its baseline hash.
+- Ruleset v5.0 candidate (shadow): **87 / 87 PASS**
+- Browser scripts: **233 / 233 PASS**
+- Edge Function logic: **179 / 179 PASS**
+- Shadow, curve and picker database (`tests/web-v4.5-db.test.py`): **74 / 74 PASS**
+- Live check: **PENDING release-owner sign-off**
 
 ### Web Release v4.0 / Ruleset v4.4
 

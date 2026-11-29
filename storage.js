@@ -123,6 +123,26 @@
 
       linkTradePlayer: async function () {
         return { ok: false, data: null, error: message, status: null };
+      },
+
+      leagueRosterPlayers: async function () {
+        return { ok: false, players: [], error: message };
+      },
+
+      leagueContractCurve: async function () {
+        return { ok: false, id: null, curve: null };
+      },
+
+      commissionerShadow: async function () {
+        return { ok: false, data: null, error: message, status: null };
+      },
+
+      shadowCall: async function () {
+        return { ok: false, data: null, error: message, status: null };
+      },
+
+      shadowRecompute: async function () {
+        return { ok: false, data: null, error: message, status: null };
       }
     });
 
@@ -377,6 +397,42 @@
     }
   }
 
+  // Web v4.5 player picker: one team's players in the league's current export.
+  // { ok, players: [{ roster_id, full_name, madden_position, calc_position, ovr, age,
+  // dev, cap_hit_m, years_left, years_pro, injury_rating, roster_status,
+  // snapshot_id, season, week }] }
+  async function leagueRosterPlayers(name, teamId) {
+    try {
+      const { data, error } = await client.rpc('league_roster_players', { p_name: String(name || '').trim(), p_team_id: teamId });
+      if (error) {
+        console.error('Roster load failed:', error);
+        return { ok: false, players: [], error: 'Players could not be loaded.' };
+      }
+      return { ok: true, players: Array.isArray(data) ? data : [], error: null };
+    } catch (error) {
+      console.error('Roster connection failed:', error);
+      return { ok: false, players: [], error: 'Players could not be loaded.' };
+    }
+  }
+
+  // Web v4.5: the league's current contract curve (Ruleset v5.0 shadow mode).
+  // { ok, id, curve } ; a failure just means no curve (the shadow uses the
+  // usual price for every contract).
+  async function leagueContractCurve(name) {
+    try {
+      const { data, error } = await client.rpc('league_contract_curve', { p_name: String(name || '').trim() });
+      if (error) {
+        console.error('Contract curve failed:', error);
+        return { ok: false, id: null, curve: null };
+      }
+      const row = Array.isArray(data) ? data[0] : data;
+      return row && row.curve ? { ok: true, id: row.curve_id, curve: row.curve } : { ok: false, id: null, curve: null };
+    } catch (error) {
+      console.error('Contract curve connection failed:', error);
+      return { ok: false, id: null, curve: null };
+    }
+  }
+
   // The v2.0 submission goes to accept-trade; the response shape is the same
   // as acceptTrade (plus trade.leagueName).
   async function submitLeagueTrade(submission) {
@@ -621,6 +677,27 @@
     }, 'The player could not be linked.');
   }
 
+  // Web v4.5 Shadow list. data.trades = [{ tradeId, tradeNumber, ..., shadow, call }]
+  function commissionerShadow(token, leagueId) {
+    return invokeFunction('commissioner-shadow', { token, league_id: leagueId, action: 'LIST' },
+      'The Shadow list could not be loaded.');
+  }
+
+  // data.call = { call, revision }; call null clears it.
+  function shadowCall({ token, leagueId, tradeId, revision, call, note, commissionerName }) {
+    return invokeFunction('commissioner-shadow', {
+      token, league_id: leagueId, action: 'CALL', trade_id: tradeId, revision, call: call || null,
+      note: note || null, commissioner_name: commissionerName
+    }, 'The call could not be saved.');
+  }
+
+  // data.shadow = { revision, verdict }
+  function shadowRecompute({ token, leagueId, tradeId, revision, shadow, commissionerName }) {
+    return invokeFunction('commissioner-shadow', {
+      token, league_id: leagueId, action: 'RECOMPUTE', trade_id: tradeId, revision, shadow, commissioner_name: commissionerName
+    }, 'The trade could not be recomputed.');
+  }
+
   window.MaddenStorage = Object.freeze({
     isConfigured: true,
     acceptTrade,
@@ -645,6 +722,11 @@
     commissionerActivity,
     markMoveHandled,
     playerCandidates,
-    linkTradePlayer
+    linkTradePlayer,
+    leagueContractCurve,
+    leagueRosterPlayers,
+    commissionerShadow,
+    shadowCall,
+    shadowRecompute
   });
 })();

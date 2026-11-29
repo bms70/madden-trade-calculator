@@ -506,13 +506,35 @@
     return out;
   }
 
+  // The compact result stored with a trade (trades.shadow) and checked by
+  // accept-trade's validateShadow. ctx.curveId names the league curve used.
+  const r6 = x => Math.round(x * 1e6) / 1e6;
+  function shadowResult(sides, ctx) {
+    let r = evaluate(sides, ctx);
+    let v = r.verdict;
+    if (v.mode === 'INCOMPLETE') return null;
+    return {
+      engine: VERSION,
+      curve_id: (ctx && ctx.curveId) || null,
+      A: { raw: r6(r.A.raw), adj: r6(r.A.adj) },
+      B: { raw: r6(r.B.raw), adj: r6(r.B.adj) },
+      verdict: v.v,
+      distance: r6(v.distance),
+      mode: v.mode,
+      tier: v.tier || null,
+      favored: v.favored || null,
+      drivers: drivers(sides, ctx),
+      assets: { A: r.A.arr.map(a => r6(a.value)), B: r.B.arr.map(a => r6(a.value)) }
+    };
+  }
+
   const api = {
     VERSION, CHANGES, POINT_TOLERANCE, SWAP_WITHIN,
     erf, pickValue, pickBase: (a, ctx) => pickBase(a, switchesOf(ctx)), geometricPick, tierAverage,
     usualCap, curveGroup, contract: (a, ctx) => contract(a, ctx, switchesOf(ctx)),
     aging: (a, ctx) => aging(a, switchesOf(ctx)), durability: (a, ctx) => durability(a, switchesOf(ctx)),
     playerValue: (a, ctx) => playerParts(a, ctx, switchesOf(ctx)).value,
-    values, totals, verdict, evaluate, drivers, fairnessScore
+    values, totals, verdict, evaluate, drivers, fairnessScore, shadowResult
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

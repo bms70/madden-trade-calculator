@@ -38,6 +38,8 @@ These are **not** PowerShell commands.
 | Trade ledger, newest first | `select * from owner_trade_ledger('<LEAGUE NAME>');` |
 | Players who changed teams between exports | `select * from owner_roster_moves('<LEAGUE NAME>');` |
 | Link a traded player by hand | `select * from owner_link_trade_player('<LEAGUE NAME>', <trade #>, 'O1', <roster ID>);` |
+| Contract curve (Ruleset v5.0 shadow): compare a refit of one export with the current curve (read only) | `select * from owner_contract_curve_check('<LEAGUE NAME>', 2027, 9);` |
+| Contract curve: refit now from one export (audited) | `select owner_refit_contract_curve('<LEAGUE NAME>', 2028, 1);` |
 
 Every change is written to the league's audit log as **site owner**, so the commissioner sees it. The import-history and ledger commands don't change trades or teams and aren't audited; see [`V5_IMPORT_HISTORY.md`](V5_IMPORT_HISTORY.md) and [`V5_TRADE_LEDGER.md`](V5_TRADE_LEDGER.md).
 
