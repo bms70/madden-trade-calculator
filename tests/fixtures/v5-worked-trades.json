@@ -1,0 +1,545 @@
+[
+  {
+    "trade": 12,
+    "A_team": "DAL (CPU)",
+    "B_team": "PHI (human)",
+    "note": "As logged (Ruleset v4.4 inputs, no injury rating). Expected values: V5_PHASE7_PROPOSAL.md worked examples.",
+    "A": [
+      {
+        "id": 1,
+        "type": "Draft Pick",
+        "pick": "Late 3rd",
+        "timing": "Two years away",
+        "pick_number": "",
+        "injury": ""
+      },
+      {
+        "id": 2,
+        "type": "Player",
+        "name": "Jaylen Watson",
+        "ovr": "81",
+        "age": "28",
+        "pos": "CB",
+        "dev": "Normal",
+        "cap": "6.54",
+        "years": "3",
+        "league": "6",
+        "current": "Starter",
+        "projected": "Starter",
+        "injury": ""
+      },
+      {
+        "id": 3,
+        "type": "Player",
+        "name": "Xavier Woods",
+        "ovr": "79",
+        "age": "32",
+        "pos": "S",
+        "dev": "Normal",
+        "cap": "1.25",
+        "years": "2",
+        "league": "9",
+        "current": "Backup",
+        "projected": "Backup",
+        "injury": ""
+      }
+    ],
+    "B": [
+      {
+        "id": 4,
+        "type": "Player",
+        "name": "Ed Oliver",
+        "ovr": "82",
+        "age": "29",
+        "pos": "DT",
+        "dev": "Star",
+        "cap": "5",
+        "years": "2",
+        "league": "7",
+        "current": "Starter",
+        "projected": "Starter",
+        "injury": ""
+      },
+      {
+        "id": 5,
+        "type": "Draft Pick",
+        "pick": "4th",
+        "timing": "Current draft",
+        "pick_number": "",
+        "injury": ""
+      }
+    ],
+    "posture": null,
+    "injury_at_trade": {
+      "Ed Oliver": 90,
+      "Jaylen Watson": 91,
+      "Xavier Woods": 93
+    },
+    "expect": {
+      "v44": {
+        "A": 46.75,
+        "B": 40.94
+      },
+      "v5": {
+        "A": 47.46,
+        "B": 39.6
+      },
+      "verdict": "QUESTIONABLE",
+      "distance": 0.0048,
+      "mode": "DIRECTIONAL",
+      "favored": "A",
+      "assets": {
+        "A0": [
+          7.22,
+          9.9
+        ],
+        "A1": [
+          32.9,
+          31.56
+        ],
+        "A2": [
+          9.37,
+          9.31
+        ],
+        "B0": [
+          34.64,
+          32.4
+        ],
+        "B1": [
+          7,
+          8
+        ]
+      }
+    },
+    "expect_with_injury": {
+      "verdict": "QUESTIONABLE"
+    }
+  },
+  {
+    "trade": 15,
+    "A_team": "SEA (human)",
+    "B_team": "SF (CPU)",
+    "note": "As logged (Ruleset v4.4 inputs, no injury rating). Expected values: V5_PHASE7_PROPOSAL.md worked examples.",
+    "A": [
+      {
+        "id": 4,
+        "type": "Player",
+        "name": "Donovan Jackson",
+        "ovr": "79",
+        "age": "24",
+        "pos": "IOL",
+        "dev": "Star",
+        "cap": "5",
+        "years": "3",
+        "league": "2",
+        "current": "Starter",
+        "projected": "Starter",
+        "injury": ""
+      }
+    ],
+    "B": [
+      {
+        "id": 5,
+        "type": "Player",
+        "name": "Kristian Fulton",
+        "ovr": "80",
+        "age": "28",
+        "pos": "CB",
+        "dev": "Star",
+        "cap": "2",
+        "years": "1",
+        "league": "7",
+        "current": "Backup",
+        "projected": "Starter",
+        "injury": ""
+      },
+      {
+        "id": 7,
+        "type": "Draft Pick",
+        "pick": "4th",
+        "timing": "Two years away",
+        "pick_number": "",
+        "injury": ""
+      },
+      {
+        "id": 8,
+        "type": "Draft Pick",
+        "pick": "6th",
+        "timing": "Current draft",
+        "pick_number": "",
+        "injury": ""
+      }
+    ],
+    "posture": null,
+    "injury_at_trade": {
+      "Kristian Fulton": 87,
+      "Donovan Jackson": 89
+    },
+    "expect": {
+      "v44": {
+        "A": 33.16,
+        "B": 37.06
+      },
+      "v5": {
+        "A": 30.09,
+        "B": 37.02
+      },
+      "verdict": "QUESTIONABLE",
+      "distance": 0.0221,
+      "mode": "DIRECTIONAL",
+      "favored": "B",
+      "assets": {
+        "A0": [
+          33.16,
+          30.09
+        ],
+        "B0": [
+          30.26,
+          29.57
+        ],
+        "B1": [
+          5.06,
+          5.78
+        ]
+      }
+    },
+    "expect_with_injury": {
+      "verdict": "QUESTIONABLE",
+      "favored": "B",
+      "distance": 0.0168
+    }
+  },
+  {
+    "trade": 16,
+    "A_team": "SEA (human)",
+    "B_team": "CHI (CPU)",
+    "note": "As logged (Ruleset v4.4 inputs, no injury rating). Expected values: V5_PHASE7_PROPOSAL.md worked examples.",
+    "A": [
+      {
+        "id": 1,
+        "type": "Draft Pick",
+        "pick": "6th",
+        "timing": "Next year",
+        "pick_number": "",
+        "injury": ""
+      }
+    ],
+    "B": [
+      {
+        "id": 2,
+        "type": "Draft Pick",
+        "pick": "6th",
+        "timing": "Next year",
+        "pick_number": "",
+        "injury": ""
+      }
+    ],
+    "posture": {
+      "as_of": {
+        "week": 9,
+        "season": 2027,
+        "export_week": 9,
+        "received_at": "2026-11-27T16:32:26.970529+00:00",
+        "stage_index": 1,
+        "from_current_export": true
+      },
+      "teams": [
+        {
+          "side": "A",
+          "team": "SEA",
+          "ties": 0,
+          "wins": 7,
+          "label": "WIN_NOW",
+          "edited": false,
+          "losses": 2,
+          "weight": 1,
+          "control": "USER",
+          "strength": 1
+        },
+        {
+          "side": "B",
+          "team": "CHI",
+          "ties": 0,
+          "wins": 1,
+          "label": "REBUILDING",
+          "edited": false,
+          "losses": 7,
+          "weight": 1,
+          "control": "CPU",
+          "strength": 1
+        }
+      ],
+      "version": 1,
+      "warnings": []
+    },
+    "injury_at_trade": {},
+    "expect": {
+      "v44": {
+        "A": 2.55,
+        "B": 2.55
+      },
+      "v5": {
+        "A": 2.55,
+        "B": 2.55
+      },
+      "verdict": "FAIR",
+      "mode": "DRAFT_ONLY"
+    },
+    "expect_with_injury": {
+      "verdict": "FAIR"
+    }
+  },
+  {
+    "trade": 18,
+    "A_team": "OMH (human)",
+    "B_team": "IND (CPU)",
+    "note": "As logged (Ruleset v4.4 inputs, no injury rating). Expected values: V5_PHASE7_PROPOSAL.md worked examples.",
+    "A": [
+      {
+        "id": 3,
+        "type": "Player",
+        "name": "Cade Klubnik",
+        "ovr": "69",
+        "age": "24",
+        "pos": "QB",
+        "dev": "Normal",
+        "cap": "1.72",
+        "years": "1",
+        "league": "1",
+        "current": "Backup",
+        "projected": "Backup",
+        "injury": ""
+      },
+      {
+        "id": 6,
+        "type": "Draft Pick",
+        "pick": "7th",
+        "timing": "Two years away",
+        "pick_number": "",
+        "injury": ""
+      }
+    ],
+    "B": [
+      {
+        "id": 4,
+        "type": "Player",
+        "name": "Haynes King",
+        "ovr": "69",
+        "age": "24",
+        "pos": "QB",
+        "dev": "Normal",
+        "cap": "1.07",
+        "years": "1",
+        "league": "1",
+        "current": "Backup",
+        "projected": "Backup",
+        "injury": ""
+      },
+      {
+        "id": 5,
+        "type": "Draft Pick",
+        "pick": "6th",
+        "timing": "Two years away",
+        "pick_number": "",
+        "injury": ""
+      }
+    ],
+    "posture": {
+      "as_of": {
+        "week": 9,
+        "season": 2027,
+        "export_week": 9,
+        "received_at": "2026-11-27T16:32:26.970529+00:00",
+        "stage_index": 1,
+        "from_current_export": true
+      },
+      "teams": [
+        {
+          "side": "A",
+          "team": "OMH",
+          "ties": 0,
+          "wins": 6,
+          "label": "WIN_NOW",
+          "edited": false,
+          "losses": 3,
+          "weight": 1,
+          "control": "USER",
+          "strength": 0.667
+        },
+        {
+          "side": "B",
+          "team": "IND",
+          "ties": 0,
+          "wins": 6,
+          "label": "WIN_NOW",
+          "edited": false,
+          "losses": 2,
+          "weight": 1,
+          "control": "CPU",
+          "strength": 1
+        }
+      ],
+      "version": 1,
+      "warnings": []
+    },
+    "injury_at_trade": {
+      "Haynes King": 86,
+      "Cade Klubnik": 91
+    },
+    "expect": {
+      "v44": {
+        "A": 13.57,
+        "B": 14.22
+      },
+      "v5": {
+        "A": 12.54,
+        "B": 14.01
+      },
+      "verdict": "FAIR",
+      "mode": "LIKE_FOR_LIKE_SWAP",
+      "assets": {
+        "A0": [
+          12.27,
+          11.89
+        ],
+        "B0": [
+          12.27,
+          12.06
+        ],
+        "A1": [
+          1.44,
+          0.72
+        ]
+      }
+    },
+    "expect_with_injury": {
+      "verdict": "FAIR"
+    }
+  },
+  {
+    "trade": 19,
+    "A_team": "DEN (CPU)",
+    "B_team": "OMH (human)",
+    "note": "As logged (Ruleset v4.4 inputs, no injury rating). Expected values: V5_PHASE7_PROPOSAL.md worked examples.",
+    "A": [
+      {
+        "id": 1,
+        "type": "Player",
+        "name": "Avonte Maddox",
+        "ovr": "72",
+        "age": "31",
+        "pos": "S",
+        "dev": "Normal",
+        "cap": "1",
+        "years": "1",
+        "league": "9",
+        "current": "Backup",
+        "projected": "Backup",
+        "injury": ""
+      },
+      {
+        "id": 4,
+        "type": "Draft Pick",
+        "pick": "7th",
+        "timing": "Two years away",
+        "pick_number": "",
+        "injury": ""
+      }
+    ],
+    "B": [
+      {
+        "id": 2,
+        "type": "Draft Pick",
+        "pick": "5th",
+        "timing": "Next year",
+        "pick_number": "",
+        "injury": ""
+      },
+      {
+        "id": 3,
+        "type": "Draft Pick",
+        "pick": "4th",
+        "timing": "Two years away",
+        "pick_number": "",
+        "injury": ""
+      }
+    ],
+    "posture": {
+      "as_of": {
+        "week": 9,
+        "season": 2027,
+        "export_week": 9,
+        "received_at": "2026-11-27T16:32:26.970529+00:00",
+        "stage_index": 1,
+        "from_current_export": true
+      },
+      "teams": [
+        {
+          "side": "A",
+          "team": "DEN",
+          "ties": 0,
+          "wins": 5,
+          "label": "WIN_NOW",
+          "edited": false,
+          "losses": 3,
+          "weight": 1,
+          "control": "CPU",
+          "strength": 0.5
+        },
+        {
+          "side": "B",
+          "team": "OMH",
+          "ties": 0,
+          "wins": 6,
+          "label": "WIN_NOW",
+          "edited": false,
+          "losses": 3,
+          "weight": 1,
+          "control": "USER",
+          "strength": 0.667
+        }
+      ],
+      "version": 1,
+      "warnings": [
+        {
+          "code": "SELLING_WHILE_WINNING",
+          "team": "OMH"
+        }
+      ]
+    },
+    "injury_at_trade": {
+      "Avonte Maddox": 81
+    },
+    "expect": {
+      "v44": {
+        "A": 7.72,
+        "B": 8.88
+      },
+      "v5": {
+        "A": 6.81,
+        "B": 9.3
+      },
+      "verdict": "FAIR",
+      "mode": "DIRECTIONAL",
+      "assets": {
+        "A0": [
+          6.42,
+          6.16
+        ],
+        "B0": [
+          4.25,
+          4.12
+        ],
+        "B1": [
+          5.06,
+          5.6
+        ]
+      }
+    },
+    "expect_with_injury": {
+      "verdict": "QUESTIONABLE",
+      "favored": "B",
+      "distance": 0.0326
+    }
+  }
+]

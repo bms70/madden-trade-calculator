@@ -97,7 +97,7 @@ Four parts: the v5.0 candidate engine, shadow mode, the player picker and the co
 
 ## Build order (separate sessions)
 
-1. **Engine and its tests.** No DB, no deploy.
+1. **Engine and its tests.** No DB, no deploy. **Done 2026-11-29:** `valuation-v5.js`, `tests/ruleset-v5.0-candidate.test.js`.
 2. **Shadow mode and the curve.** Migration, functions, the Shadow panel.
 3. **Picker.** Then release bumps, runbook, docs and wiki.
 

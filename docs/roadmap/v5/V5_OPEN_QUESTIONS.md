@@ -2,7 +2,7 @@
 
 Running log of v5.0 planning questions. Questions the commissioner skipped get a stated assumption under "Assumed" until they're confirmed. Answered questions keep their answer and date.
 
-Last updated: 2026-11-28.
+Last updated: 2026-11-29.
 
 ## Open
 
@@ -37,6 +37,7 @@ Last updated: 2026-11-28.
 
 | Question | Answer |
 |---|---|
+| **Durability in shadow mode?** (2026-11-29) | **Keep as proposed** (88+ none → ×0.92 at 75). The worked examples had no injury ratings; with the export's ratings, trade #19 (Maddox, 81) moves from FAIR to QUESTIONABLE, a known disagreement for shadow mode to judge (`V5_PHASE7_PROPOSAL.md`, Caveats) |
 | **Web v4.5 decisions (Q36–Q43)?** (2026-11-28) | **Named Web v4.5** (not v4.1). Shadow runs and is stored on human-vs-human trades too (hidden by default, not counted for Gate D). Older trades get shadow results with **Recompute**. A correction recomputes the shadow and clears the call. The **injury rating** field is shown in League mode (optional). The picker lists **roster, IR and practice squad**. The contract curve refits on the **first export after Draft complete**. The Shadow list shows **different verdicts or a 2%+ distance change** by default, with an All trades toggle (`V5_WEB_V4.5_SPEC.md`) |
 | **Ruleset v5.0 scope?** (2026-11-27) | **6 changes:** posture, long snapper, per-pick 2nd/3rd values, durability, position-specific aging, cap efficiency (`V5_RULESET_V5.0_WORKLIST.md`). **Development trajectory dropped:** v4.4 already rewards youth |
 | **Player picker (Q35)?** (2026-11-28) | **Yes, in Web v4.5** (named v4.1 until Q36) with shadow mode: fills every field from the export (including injury rating); every field stays editable; hand-edited fields are flagged |
