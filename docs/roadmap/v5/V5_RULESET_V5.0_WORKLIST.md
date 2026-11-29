@@ -35,7 +35,7 @@ Starting values are proposed in Phase 7 and tuned in shadow mode. Guardrails: ev
 | 3 | 8 | **Web v4.5** | Shadow mode: the v5 candidate (its own engine file) runs next to v4.4 on every trade; members still see v4.4; the commissioner sees where v5 differs and why. **Player picker** in League mode fills every field from the export (including the new injury rating); hand-edited fields are flagged | **Next.** Spec agreed 2026-11-28: [`V5_WEB_V4.5_SPEC.md`](V5_WEB_V4.5_SPEC.md) (Q36–Q43 decided). Engine done 2026-11-29 (#69); shadow mode and the contract curve built on `release/web-v4.5` |
 | 4 | 6, part 2 | — | League-wide calibration from player history (aging by position, durability, picks) | After the first offseason export |
 | 5 | 8 | — | Tune from shadow results; league approval (Gate D) | — |
-| 6 | 9 | **Web v5.0 + Ruleset v5.0** | v5 official; "gives" layout (Q32); **Owner mode** and **feedback** (below); `CANONICAL_RULESET_v5.0.md`, regression, How to Use, wiki, Excel workbook; `accept-trade` takes only v5.0 / v5.0; v4.4 archived. Owner mode can be built while the ruleset is in shadow mode | — |
+| 6 | 9 | **Web v5.0 + Ruleset v5.0** | v5 official; "gives" layout (Q32); **Owner mode** and **feedback** (below); `CANONICAL_RULESET_v5.0.md`, regression, How to Use, wiki, Excel workbook; `accept-trade` takes only v5.0 / v5.0; v4.4 archived. Owner mode can be built while the ruleset is in shadow mode | **Decided 2026-11-29: ship now**, with v4.4 kept in shadow permanently as the safety net (no Gate D wait); per-league rollback toggle; workbook retired. Spec: [`V5_WEB_V5.0_SPEC.md`](V5_WEB_V5.0_SPEC.md) |
 
 ## Owner mode (Web v5.0, decided 2026-11-28)
 
