@@ -1129,6 +1129,98 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     check('shadow: audit labels', vm.runInContext('CommissionerArea', sw.ctx) && read('commissioner.js').includes("SHADOW_CALL: 'Shadow call'"));
   }
 
+  // -------------------------------------------------------------------------
+  // 12. Web v5.0 Owner mode: sign-in return, league list, ruleset switch,
+  //     Commissioner opened as the site owner
+  // -------------------------------------------------------------------------
+  {
+    const OWN = 'B'.repeat(43);
+    const ocalls = [];
+    let leagues = [{ id: LEAGUE.id, name: 'Sample League', status: 'ACTIVE', officialRuleset: 'v5.0', teams: 32, humanTeams: 8, activeTrades: 5, unreviewed: 2, snallabotConnected: true, latestExport: '2026-11-29T12:00:00Z', latestExportComplete: true, passwordSet: true }];
+    let checkReply = { ok: true, data: { ok: true, signedIn: true, login: 'owner-login', openSessions: 2 }, error: null, status: 200 };
+    const ostorage = Object.assign({}, kstorage, {
+      ownerAuthorizeUrl: back => 'https://auth.test/authorize?redirect_to=' + encodeURIComponent(back),
+      ownerCall: async b => {
+        ocalls.push(b);
+        if (b.action === 'SIGN_IN') return b.access_token === 'gh-access' ? { ok: true, data: { ok: true, session: { token: OWN, login: 'owner-login' } }, error: null, status: 200 } : { ok: false, data: null, error: "This account isn't the site owner.", status: 403 };
+        if (b.action === 'CHECK') return checkReply;
+        if (b.action === 'LEAGUES') return { ok: true, data: { ok: true, leagues }, error: null, status: 200 };
+        if (b.action === 'SET_RULESET') {
+          if (b.confirm_name !== 'Sample League') return { ok: false, data: null, error: 'Type the league name exactly to confirm.', status: 400 };
+          leagues = leagues.map(l => Object.assign({}, l, { officialRuleset: b.ruleset }));
+          return { ok: true, data: { ok: true, league: { name: 'Sample League', officialRuleset: b.ruleset, changed: true } }, error: null, status: 200 };
+        }
+        if (b.action === 'OPEN_COMMISSIONER') return { ok: true, data: { ok: true, session: Object.assign({}, session, { owner: true }) }, error: null, status: 200 };
+        if (b.action === 'SIGN_OUT_EVERYWHERE') return { ok: true, data: { ok: true, ended: 2 }, error: null, status: 200 };
+        return { ok: false, data: null, error: 'unknown', status: 400 };
+      },
+    });
+    const replaced = [];
+    const owin = (hash, store = new Map()) => {
+      const w = makeWindow({ storage: ostorage, localStore: store });
+      Object.assign(w.ctx, {
+        location: { hash, origin: 'https://site.test', pathname: '/calc/', search: '', assign: u => { w.assigned = u; } },
+        history: { replaceState: (a, b, url) => replaced.push(url) },
+        navigator: { userAgent: 'test-agent' },
+        CSS: { escape: x => x },
+        URLSearchParams,
+      });
+      load(w, [...PAGE, ['owner.js', read('owner.js')]]);
+      return w;
+    };
+
+    // Coming back from GitHub with a token in the address
+    let w = owin('#access_token=gh-access&token_type=bearer');
+    const OM = vm.runInContext('OwnerMode', w.ctx);
+    await OM.ready;
+    const osel = s => w.document.querySelector(s);
+    check('owner: the GitHub token is cleared from the address at once', replaced[0] === '/calc/');
+    check('owner: sign-in sends the GitHub access token and stores only the owner token', ocalls[0].action === 'SIGN_IN' && ocalls[0].access_token === 'gh-access' && w.localStore.get('madden-owner-token') === OWN && ![...w.localStore.values()].includes('gh-access'));
+    check('owner: signed in, Owner tab shown, league list painted', OM.signedIn() && osel('#ownerTab').hidden === false && osel('#ownerUnlocked').hidden === false
+      && osel('#ownerLeagues').innerHTML.includes('Sample League') && osel('#ownerLeagues').innerHTML.includes('Ruleset v5.0') && osel('#ownerLeagues').innerHTML.includes('2 unreviewed'));
+    check('owner: other open sessions shown', osel('#ownerSessionStatus').textContent.includes('1 other browser'));
+
+    // Ruleset switch needs the typed name
+    const form = (typed) => ({ dataset: { confirm: LEAGUE.id }, querySelector: q => (q === '[data-confirm-name]' ? { value: typed } : { disabled: false }) });
+    OM._owner.confirm = { leagueId: LEAGUE.id, ruleset: 'v4.4' };
+    await OM._switchRuleset(form('Wrong'));
+    check('owner: ruleset switch refused without the right name', osel('#ownerLeaguesStatus').textContent.includes('Type the league name') && leagues[0].officialRuleset === 'v5.0');
+    await OM._switchRuleset(form('Sample League'));
+    const sent = ocalls.filter(c => c.action === 'SET_RULESET').pop();
+    check('owner: ruleset switched with the owner token', sent.owner_token === OWN && sent.ruleset === 'v4.4' && osel('#ownerLeaguesStatus').textContent.includes('now uses Ruleset v4.4') && osel('#ownerLeagues').innerHTML.includes('Switch to v5.0'));
+
+    // Commissioner opens without the password, as the site owner
+    vm.runInContext("LeagueMode.state.mode = 'LEAGUE';", w.ctx);
+    osel('#leagueInput').value = 'Sample League';
+    await osel('#leagueEntry').onsubmit({ preventDefault() {} });
+    const CA = vm.runInContext('CommissionerArea', w.ctx);
+    await CA.show();
+    const opened = ocalls.filter(c => c.action === 'OPEN_COMMISSIONER').pop();
+    check('owner: Commissioner opens in the league with no password', opened && opened.league_id === LEAGUE.id && CA._area.session && CA._area.session.owner === true && osel('#commUnlocked').hidden === false);
+    check('owner: acts as "Site owner" (name fixed)', osel('#commName').value === 'Site owner' && osel('#commName').readOnly === true && osel('#commSessionStatus').textContent.includes('as the site owner'));
+
+    // Sign out everywhere ends the owner-opened commissioner session too
+    await vm.runInContext("document.querySelector('#ownerSignOutAll').onclick()", w.ctx);
+    check('owner: sign out everywhere forgets the token and closes the owner-opened Commissioner session',
+      !w.localStore.has('madden-owner-token') && !OM.signedIn() && CA._area.session === null && osel('#ownerStatus').textContent.includes('2 sessions'));
+
+    // A stored token that has ended is forgotten quietly
+    checkReply = { ok: false, data: null, error: 'Owner sign-in required.', status: 401 };
+    const w2 = owin('', new Map([['madden-owner-token', OWN]]));
+    await vm.runInContext('OwnerMode', w2.ctx).ready;
+    check('owner: an ended session (30 days without use) is forgotten', !w2.localStore.has('madden-owner-token') && !vm.runInContext('OwnerMode', w2.ctx).signedIn() && w2.document.querySelector('#ownerUnlocked').hidden === true);
+
+    // Someone else signing in
+    const w3 = owin('#access_token=someone-else');
+    await vm.runInContext('OwnerMode', w3.ctx).ready;
+    check('owner: a non-owner GitHub account is refused, nothing stored', !w3.localStore.has('madden-owner-token') && w3.document.querySelector('#ownerStatus').textContent === "This account isn't the site owner.");
+    const w4 = owin('#error=access_denied&error_description=The+user+denied');
+    await vm.runInContext('OwnerMode', w4.ctx).ready;
+    check('owner: a cancelled GitHub sign-in says so', w4.document.querySelector('#ownerStatus').textContent.includes('The user denied'));
+    vm.runInContext("document.querySelector('#ownerSignIn').onclick()", w4.ctx);
+    check('owner: Sign in with GitHub goes to Supabase Auth and back to this page', w4.assigned === 'https://auth.test/authorize?redirect_to=' + encodeURIComponent('https://site.test/calc/'));
+  }
+
   console.log(`\n${pass} / ${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);
   process.exit(fail ? 1 : 0);
 })();

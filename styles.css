@@ -2359,3 +2359,117 @@ textarea:focus-visible {
     font-size: 14px;
   }
 }
+
+/* Owner mode (Web v5.0) */
+.owner-link {
+  display: block;
+  margin: 8px auto 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: none;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.owner-section {
+  margin-top: 14px;
+}
+.owner-section h2 {
+  margin: 0 0 4px;
+  color: var(--navy);
+  font-size: 15px;
+}
+.owner-league {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 10px;
+}
+.owner-league-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.owner-league-head strong {
+  font-size: 15px;
+  color: var(--navy);
+}
+.owner-ruleset {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-blue);
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 800;
+}
+.owner-ruleset.v44 {
+  background: var(--questionable-bg);
+  color: var(--amber);
+}
+.owner-league-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.owner-league-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.owner-confirm {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.owner-confirm p {
+  margin: 0 0 6px;
+}
+.owner-confirm input {
+  width: 100%;
+  max-width: 320px;
+  padding: 7px;
+  border: 1px solid var(--input-border);
+  border-radius: 7px;
+  background: var(--input-bg);
+  color: inherit;
+}
+.owner-confirm-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+@media (min-width: 701px) {
+  .owner-link {
+    font-size: 12px;
+  }
+  .owner-league-facts,
+  .owner-confirm {
+    font-size: 14px;
+  }
+  .owner-league-head strong {
+    font-size: 18px;
+  }
+  .owner-section h2 {
+    font-size: 18px;
+  }
+  .owner-section > .history-time,
+  #owner .admin-status,
+  #owner .admin-unlocked-head p,
+  #owner .admin-login-card p {
+    font-size: 14px;
+  }
+}

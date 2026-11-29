@@ -894,6 +894,13 @@
     markEdited,
     loadRoster,
     PICKED_FIELDS,
+    // Owner mode (Web v5.0): switch to League and enter a league by name.
+    openLeague: async name => {
+      if (league.mode !== 'LEAGUE') setMode('LEAGUE');
+      let input = q('#leagueInput');
+      if (input) input.value = name;
+      await enterLeague(name);
+    },
     rememberedSubmitter: () => storageGet(STORE_SUBMITTER) || '',
     rememberSubmitter: name => storageSet(STORE_SUBMITTER, name)
   });

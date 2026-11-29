@@ -14,6 +14,7 @@ const sessions = await import(fn('_shared/commissioner-session.ts'));
 const adminSession = await import(fn('_shared/admin-session.ts'));
 const handlers = await import(fn('_shared/commissioner-handlers.ts'));
 const accept = await import(fn('accept-trade/handler.ts'));
+const owner = await import(fn('_shared/owner-handlers.ts'));
 
 let pass = 0, fail = 0;
 function check(name, cond, detail = '') {
@@ -649,6 +650,106 @@ async function json(response) { return { status: response.status, body: await re
   const SH = { engine: 'v4.4', ruleset: 'v4.4', curve_id: null, A: { raw: 1, adj: 1 }, B: { raw: 1, adj: 1 }, verdict: 'FAIR', distance: 0, mode: 'DRAFT_ONLY', favored: null, drivers: [] };
   check('shadow from v4.4 accepted', validation.validateShadow(SH).valid && validation.validateShadow({ ...SH, engine: 'v5.0', ruleset: 'v5.0' }).valid);
   check('shadow with an unknown ruleset refused', !validation.validateShadow({ ...SH, ruleset: 'v9' }).valid);
+}
+
+// ---------------------------------------------------------------------------
+// Web v5.0 Owner mode: the owner function and owner-opened commissioner sessions
+// ---------------------------------------------------------------------------
+{
+  const TOKEN = 'A'.repeat(43);
+  const HASH = await owner.sha256Hex(TOKEN);
+  const ME = { authUserId: 'auth-1', githubUserId: '123456', login: 'owner-login' };
+  const removed = [];
+  const deps = (responses, extra = {}) => {
+    const db = fakeRpc(responses);
+    return { db, d: { rpc: db.rpc, secret: SECRET, nowSeconds: () => NOW, log: quiet, randomToken: () => TOKEN,
+      getSignIn: async (t) => (t === 'good-access-token-xxxxxxxx' ? ME : t === 'stranger-access-token-xxxx' ? { ...ME, authUserId: 'auth-2', githubUserId: '999' } : null),
+      deleteAuthUser: async (id) => { removed.push(id); }, ...extra } };
+  };
+
+  // Sign in
+  let { db, d } = deps({ owner_session_start: (a) => ({ data: a.p_github_user_id === '123456' ? 'OK' : 'NOT_OWNER', error: null }) });
+  let r = await json(await owner.handleOwner(post({ action: 'sign_in', access_token: 'good-access-token-xxxxxxxx', user_agent: 'x'.repeat(400) }), d));
+  check('owner sign-in: the owner gets a session token', r.status === 200 && r.body.session.token === TOKEN && r.body.session.login === 'owner-login');
+  check('owner sign-in: the database gets only the token hash, the GitHub ID and a capped user agent',
+    db.calls[0].args.p_token_sha256 === HASH && db.calls[0].args.p_github_user_id === '123456' && db.calls[0].args.p_user_agent.length === 300 && !JSON.stringify(db.calls).includes(TOKEN));
+  r = await json(await owner.handleOwner(post({ action: 'SIGN_IN', access_token: 'stranger-access-token-xxxx' }), d));
+  check('owner sign-in: anyone else is refused, and their sign-in removed', r.status === 403 && r.body.error === "This account isn't the site owner." && removed.includes('auth-2'));
+  r = await json(await owner.handleOwner(post({ action: 'SIGN_IN', access_token: 'expired-access-token-xxxx' }), d));
+  check('owner sign-in: a GitHub sign-in Supabase rejects -> 401', r.status === 401);
+  r = await json(await owner.handleOwner(post({ action: 'SIGN_IN', access_token: 'short' }), d));
+  check('owner sign-in: missing access token -> 400', r.status === 400);
+  ({ d } = deps({ owner_session_start: { data: 'NOT_SET', error: null } }));
+  r = await json(await owner.handleOwner(post({ action: 'SIGN_IN', access_token: 'good-access-token-xxxxxxxx' }), d));
+  check('owner sign-in: no owner entry yet -> 403 with the SQL step', r.status === 403 && r.body.error.includes('owner_set_github_user'));
+  ({ d } = deps({}, { getSignIn: async () => ({ authUserId: 'auth-3', githubUserId: null, login: null }) }));
+  r = await json(await owner.handleOwner(post({ action: 'SIGN_IN', access_token: 'good-access-token-xxxxxxxx' }), d));
+  check('owner sign-in: not a GitHub account -> refused and removed', r.status === 403 && removed.includes('auth-3'));
+
+  // Token checks
+  ({ db, d } = deps({ owner_session_check: { data: [{ valid: true, github_login: 'owner-login', open_sessions: 2 }], error: null } }));
+  r = await json(await owner.handleOwner(post({ action: 'CHECK', owner_token: TOKEN }), d));
+  check('owner check: signed in, with the login and open sessions', r.status === 200 && r.body.signedIn && r.body.openSessions === 2 && db.calls[0].args.p_token_sha256 === HASH);
+  ({ d } = deps({ owner_session_check: { data: [{ valid: false }], error: null } }));
+  r = await json(await owner.handleOwner(post({ action: 'CHECK', owner_token: TOKEN }), d));
+  check('owner check: ended or idle 30 days -> 401', r.status === 401);
+  ({ db, d } = deps({}));
+  r = await json(await owner.handleOwner(post({ action: 'LEAGUES', owner_token: 'not a token' }), d));
+  check('owner actions: a malformed token is refused without a database call', r.status === 401 && db.calls.length === 0);
+  ({ d } = deps({ owner_web_leagues: { data: null, error: { code: '28000', message: 'Owner sign-in required.' } } }));
+  r = await json(await owner.handleOwner(post({ action: 'LEAGUES', owner_token: TOKEN }), d));
+  check('owner actions: the database refusing the session -> 401', r.status === 401 && r.body.error === 'Owner sign-in required.');
+
+  // Sign out
+  ({ db, d } = deps({ owner_sign_out: { data: 3, error: null } }));
+  r = await json(await owner.handleOwner(post({ action: 'SIGN_OUT_EVERYWHERE', owner_token: TOKEN }), d));
+  check('sign out everywhere: every session', r.status === 200 && r.body.ended === 3 && db.calls[0].args.p_everywhere === true);
+  r = await json(await owner.handleOwner(post({ action: 'SIGN_OUT', owner_token: TOKEN }), d));
+  check('sign out: this browser only', db.calls[1].args.p_everywhere === false);
+
+  // League list
+  ({ d } = deps({ owner_web_leagues: { data: [{ league_id: LEAGUE, league_name: 'L', status: 'ACTIVE', official_ruleset: 'v5.0', active_trades: 7, latest_export_complete: true }], error: null } }));
+  r = await json(await owner.handleOwner(post({ action: 'LEAGUES', owner_token: TOKEN }), d));
+  check('league list: camelCase rows', r.status === 200 && r.body.leagues[0].id === LEAGUE && r.body.leagues[0].officialRuleset === 'v5.0' && r.body.leagues[0].activeTrades === 7 && r.body.leagues[0].latestExportComplete === true);
+
+  // Ruleset toggle
+  ({ db, d } = deps({ owner_web_set_official_ruleset: { data: [{ league_name: 'L', official_ruleset: 'v4.4', changed: true }], error: null } }));
+  r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v4.4', confirm_name: ' L ' }), d));
+  check('ruleset: switched, typed name passed to the database', r.status === 200 && r.body.league.changed && db.calls[0].args.p_confirm_name === 'L' && db.calls[0].args.p_ruleset === 'v4.4');
+  r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v3.0', confirm_name: 'L' }), d));
+  check('ruleset: only v4.4 or v5.0', r.status === 400);
+  r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v4.4' }), d));
+  check('ruleset: the typed name is required', r.status === 400 && r.body.error.includes('Type the league name'));
+  ({ d } = deps({ owner_web_set_official_ruleset: { data: null, error: { code: '22023', message: 'Type the league name exactly to confirm.' } } }));
+  r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v4.4', confirm_name: 'Wrong' }), d));
+  check('ruleset: a name that does not match -> 400 with the reason', r.status === 400 && r.body.error === 'Type the league name exactly to confirm.');
+
+  // Commissioner access everywhere
+  ({ db, d } = deps({ owner_web_open_commissioner: { data: [{ league_id: LEAGUE, league_name: 'L' }], error: null } }));
+  r = await json(await owner.handleOwner(post({ action: 'OPEN_COMMISSIONER', owner_token: TOKEN, league_id: LEAGUE }), d));
+  check('open commissioner: a commissioner session for that league, marked owner', r.status === 200 && r.body.session.leagueId === LEAGUE && r.body.session.owner === true);
+  const ownerToken = r.body.session.token;
+  const verified = await sessions.verifyCommissionerSession(ownerToken, SECRET, NOW + 10);
+  check('open commissioner: the token carries the owner flag; password sessions do not',
+    verified.valid && verified.payload.owner === true && (await sessions.verifyCommissionerSession((await sessions.createCommissionerSession(SECRET, LEAGUE, NOW)).token, SECRET, NOW + 10)).payload.owner === undefined);
+  r = await json(await owner.handleOwner(post({ action: 'OPEN_COMMISSIONER', owner_token: TOKEN, league_id: 'x' }), d));
+  check('open commissioner: a valid league is required', r.status === 400);
+  r = await json(await owner.handleOwner(post({ action: 'NOPE', owner_token: TOKEN }), d));
+  check('unknown owner action -> 400', r.status === 400);
+
+  // Commissioner actions in an owner session are recorded as "Site owner"
+  const cdb = fakeRpc({ review_league_trade: { data: [{ trade_id: TRADE_ID, trade_number: 1, review_status: 'REVIEWED', current_revision: 0 }], error: null } });
+  const cbase = { secret: SECRET, nowSeconds: () => NOW + 10, log: quiet, rpc: cdb.rpc };
+  r = await json(await handlers.handleReviewTrade(post({ token: ownerToken, trade_id: TRADE_ID, action: 'REVIEW', commissioner_name: 'Someone' }), cbase));
+  check('owner session: review recorded as "Site owner", whatever name is typed', r.status === 200 && cdb.calls[0].args.p_commissioner_name === 'Site owner');
+  r = await json(await handlers.handleReviewTrade(post({ token: ownerToken, trade_id: TRADE_ID, action: 'REVIEW' }), cbase));
+  check('owner session: no name needed', r.status === 200);
+  const { token: pwToken } = await sessions.createCommissionerSession(SECRET, LEAGUE, NOW);
+  const before = cdb.calls.length;
+  r = await json(await handlers.handleReviewTrade(post({ token: pwToken, trade_id: TRADE_ID, action: 'REVIEW', commissioner_name: ' site  OWNER ' }), cbase));
+  check('password session: "Site owner" is reserved', r.status === 400 && cdb.calls.length === before);
+  r = await json(await handlers.handleCommissionerSessionCheck(post({ token: ownerToken }), cbase));
+  check('session check reports the owner flag', r.status === 200 && r.body.session.owner === true);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

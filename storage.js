@@ -143,6 +143,14 @@
 
       shadowRecompute: async function () {
         return { ok: false, data: null, error: message, status: null };
+      },
+
+      ownerCall: async function () {
+        return { ok: false, data: null, error: message, status: null };
+      },
+
+      ownerAuthorizeUrl: function () {
+        return null;
       }
     });
 
@@ -699,6 +707,18 @@
     }, 'The trade could not be recomputed.');
   }
 
+  // Web v5.0 Owner mode. body = { action, owner_token?, ... } (see the owner
+  // function). The GitHub sign-in itself is a redirect to Supabase Auth.
+  function ownerCall(body) {
+    return invokeFunction('owner', body, 'Owner mode is unavailable.');
+  }
+
+  // Supabase Auth's GitHub sign-in page; it returns to redirectTo with the
+  // access token in the address fragment (#access_token=...).
+  function ownerAuthorizeUrl(redirectTo) {
+    return `${config.url}/auth/v1/authorize?provider=github&redirect_to=${encodeURIComponent(redirectTo)}`;
+  }
+
   window.MaddenStorage = Object.freeze({
     isConfigured: true,
     acceptTrade,
@@ -728,6 +748,8 @@
     leagueRosterPlayers,
     commissionerShadow,
     shadowCall,
-    shadowRecompute
+    shadowRecompute,
+    ownerCall,
+    ownerAuthorizeUrl
   });
 })();

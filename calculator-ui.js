@@ -749,6 +749,9 @@ $$('.tab').forEach(b=>b.onclick=async()=> {
   if(b.dataset.tab==='commissioner'&&window.CommissionerArea) {
     await window.CommissionerArea.show();
   }
+  if(b.dataset.tab==='owner'&&window.OwnerMode) {
+    await window.OwnerMode.show();
+  }
 });
 
 // ----------------------------------------------------------------------------

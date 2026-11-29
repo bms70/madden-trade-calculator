@@ -552,3 +552,11 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/commissioner-shadow/deno.json"
 entrypoint = "./functions/commissioner-shadow/index.ts"
+
+[functions.owner]
+enabled = true
+# Web v5.0 Owner mode. The browser sends the publishable key; the function checks
+# the GitHub sign-in itself, then the owner token on every action.
+verify_jwt = false
+import_map = "./functions/owner/deno.json"
+entrypoint = "./functions/owner/index.ts"
