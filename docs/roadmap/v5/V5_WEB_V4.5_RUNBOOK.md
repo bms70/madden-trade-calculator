@@ -14,7 +14,7 @@ Web Release v4.5 launch: Ruleset v5.0 shadow mode and the player picker. Ruleset
 | 8 | Site, League mode | Choose two teams, add a player, open him and use **Pick a player** (don't submit) | The list shows the other team's players; picking fills every field but the roles; changing OVR marks it **edited**; **Injury rating** shows |
 | 9 | Site, Commissioner | Sign in, open **Shadow**, select **Recompute N trades without a current result** | Every logged trade gets a v5.0 result. #12 and #15 show FAIR → QUESTIONABLE; #19 stays FAIR (see note) but shows the balance moving toward OMH |
 | 10 | Site, Commissioner → Shadow | Make the calls from Phase 7: #12 and #15 **v5.0 right** | The tally counts them |
-| 11 | Cleanup (after members have reloaded, same day is fine) | Maintenance PR: accept only v4.5; redeploy `accept-trade` and `review-trade` | Old pages say "Unsupported Web Release version" and the member reloads |
+| 11 | **Done 2026-11-29** (same day) | Maintenance PR: accept only v4.5; redeploy `accept-trade` and `review-trade` | Old pages say "Unsupported Web Release version" and the member reloads |
 | 12 | Release | Tag `v4.5` and publish the release; push the wiki | — |
 
 **Note on step 9:** trades logged before v4.5 have no injury rating, so their v5.0 result has durability ×1.00: #19 shows FAIR, as in the Phase 7 proposal. With Maddox's rating (81) it would be QUESTIONABLE, the known disagreement recorded in `V5_PHASE7_PROPOSAL.md`. To see that, a correction adding the rating recomputes it.

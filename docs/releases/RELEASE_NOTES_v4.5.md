@@ -38,3 +38,7 @@ The Ruleset v5.0 candidate's "usual pay" curve is stored per league, seeded from
 ## Launch
 
 See `docs/roadmap/v5/V5_WEB_V4.5_RUNBOOK.md`.
+
+## Maintenance (2026-11-29)
+
+- **Only v4.5 accepted:** `accept-trade` and `review-trade` no longer take v4.0 (runbook step 11). A page left open from before the update says "Unsupported Web Release version"; the member reloads and submits again.
