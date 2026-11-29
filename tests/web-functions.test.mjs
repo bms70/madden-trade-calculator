@@ -637,5 +637,19 @@ async function json(response) { return { status: response.status, body: await re
   check('the source stays in the stored assets', validation.tradeForStorage(validation.validateTradePayload(withAsset({ injury: '81', source: SOURCE })).trade).user_team_assets[0].source.roster_id === 555221362);
 }
 
+// ---------------------------------------------------------------------------
+// Web v5.0: v5.0 page with Ruleset v5.0 or v4.4; shadow from either engine
+// ---------------------------------------------------------------------------
+{
+  const v = validation.validateTradePayload;
+  check('v5.0 / v5.0 accepted', v(snapshot({ web_release: 'v5.0', ruleset_version: 'v5.0' })).valid);
+  check('v5.0 / v4.4 accepted (a league switched back, or a v4.4 trade corrected)', v(snapshot({ web_release: 'v5.0', ruleset_version: 'v4.4' })).valid);
+  check('v5.0 / v4.2 refused', v(snapshot({ web_release: 'v5.0', ruleset_version: 'v4.2' })).message === 'Unsupported Ruleset version.');
+  check('v4.5 / v5.0 refused (v4.5 pages are v4.4 only)', !v(snapshot({ web_release: 'v4.5', ruleset_version: 'v5.0' })).valid);
+  const SH = { engine: 'v4.4', ruleset: 'v4.4', curve_id: null, A: { raw: 1, adj: 1 }, B: { raw: 1, adj: 1 }, verdict: 'FAIR', distance: 0, mode: 'DRAFT_ONLY', favored: null, drivers: [] };
+  check('shadow from v4.4 accepted', validation.validateShadow(SH).valid && validation.validateShadow({ ...SH, engine: 'v5.0', ruleset: 'v5.0' }).valid);
+  check('shadow with an unknown ruleset refused', !validation.validateShadow({ ...SH, ruleset: 'v9' }).valid);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

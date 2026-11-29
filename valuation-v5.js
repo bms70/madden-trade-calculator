@@ -1,9 +1,11 @@
 /*
- * Madden League Trade Calculator - Ruleset v5.0 CANDIDATE engine (shadow mode)
+ * Madden League Trade Calculator - Ruleset v5.0 engine
  *
- * Not the official ruleset. valuation.js (Ruleset v4.4) stays frozen and is
- * what members see. This file runs next to it in Web v4.5 shadow mode, and is
- * tested on its own in Node (tests/ruleset-v5.0-candidate.test.js).
+ * Official from Web v5.0 (each league's official ruleset can be switched back
+ * to v4.4 in Owner mode). valuation.js (Ruleset v4.4) stays frozen and runs in
+ * shadow next to it; corrections use the trade's own ruleset. Tested in Node
+ * (tests/ruleset-v5.0-candidate.test.js). Shadow-mode engine in Web v4.5
+ * (as v5.0-candidate.1); the values are unchanged since.
  *
  * Rules: docs/roadmap/v5/V5_PHASE7_PROPOSAL.md (agreed 2026-11-28, Gate C).
  * The seven changes from v4.4, each with a switch (true = on):
@@ -26,7 +28,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 'v5.0-candidate.1';
+  const VERSION = 'v5.0';
   const CHANGES = ['posture', 'ls', 'picks', 'durability', 'aging', 'contract', 'verdict'];
   const EPS = 1e-9;
 
@@ -108,6 +110,11 @@
   const LAST_YEAR_WEIGHT = 11 / 16;
   const OVERPAY_CONTROL_LOSS = 0.25;
   const SMALL_GROUP = 10;
+
+  // Default contract curve (2027 week 9 fit, docs/roadmap/v5/data/
+  // contract-curve-2027-wk9.json): used when no league curve is given, e.g.
+  // in Practice mode. League mode passes the league's current curve.
+  const DEFAULT_CURVE = {"fitted_from":{"season":2027,"week":9,"players":1698},"shape":{"L":-0.02317,"U":3.46316,"k":0.15105,"m":82.85135},"groups":{"CB|rookie":{"offset":-0.1459,"spread":0.3,"n":18},"CB|veteran":{"offset":-0.1468,"spread":0.5757,"n":144},"DT|rookie":{"offset":-0.1038,"spread":0.4191,"n":15},"DT|veteran":{"offset":-0.2234,"spread":0.5685,"n":114},"EDGE|rookie":{"offset":0.1376,"spread":0.4706,"n":26},"EDGE|veteran":{"offset":-0.1507,"spread":0.7055,"n":127},"FB|rookie":{"offset":0.239,"spread":0.4982,"n":7},"FB|veteran":{"offset":-0.3632,"spread":0.3691,"n":22},"HB|rookie":{"offset":-0.2141,"spread":0.3117,"n":22},"HB|veteran":{"offset":-0.3329,"spread":0.4893,"n":80},"IOL|rookie":{"offset":-0.0691,"spread":0.3763,"n":38},"IOL|veteran":{"offset":-0.072,"spread":0.5614,"n":172},"K|rookie":{"offset":0.9485,"spread":0.3,"n":1},"K|veteran":{"offset":-0.1045,"spread":0.451,"n":32},"LB|rookie":{"offset":0.194,"spread":0.4953,"n":35},"LB|veteran":{"offset":-0.2505,"spread":0.5069,"n":148},"LS|rookie":{"offset":0.1412,"spread":0.365,"n":12},"LS|veteran":{"offset":0.4158,"spread":0.6184,"n":23},"OT|rookie":{"offset":0.0983,"spread":0.4481,"n":28},"OT|veteran":{"offset":0.1597,"spread":0.6653,"n":121},"P|rookie":{"offset":-0.1444,"spread":0.3,"n":3},"P|veteran":{"offset":-0.1005,"spread":0.6051,"n":31},"QB|rookie":{"offset":0.1031,"spread":0.3182,"n":18},"QB|veteran":{"offset":0.4754,"spread":0.6172,"n":64},"S|rookie":{"offset":0.2033,"spread":0.4805,"n":12},"S|veteran":{"offset":-0.4981,"spread":0.4183,"n":125},"TE|rookie":{"offset":0.0615,"spread":0.4869,"n":13},"TE|veteran":{"offset":0.0396,"spread":0.5034,"n":80},"WR|rookie":{"offset":-0.0063,"spread":0.5444,"n":22},"WR|veteran":{"offset":-0.291,"spread":0.5988,"n":145}}};
 
   // 7. Verdict
   const SWAP_WITHIN = 0.05;
@@ -232,6 +239,7 @@
   // blank). Groups under 10 players use the position's pooled ("combined")
   // offset and spread.
   function curveGroup(curve, pos, rookie) {
+    curve = curve || DEFAULT_CURVE;
     let groups = (curve && curve.groups) || {};
     let g = groups[`${pos}|${rookie ? 'rookie' : 'veteran'}`];
     if (!g) return null;
@@ -245,6 +253,7 @@
   }
 
   function usualCap(curve, pos, ovr, rookie) {
+    curve = curve || DEFAULT_CURVE;
     let g = curveGroup(curve, pos, rookie);
     if (!g || !curve.shape) return null;
     let { L, U, k, m } = curve.shape;
@@ -260,7 +269,7 @@
     let base = controlBase(a);
     let cap = Number(a.cap);
     let rookie = !blank(a.league) && Number(a.league) === 0;
-    let u = blank(a.cap) || !(cap > 0) ? null : usualCap(ctx && ctx.curve, a.pos, Number(a.ovr), rookie);
+    let u = blank(a.cap) || !(cap > 0) ? null : usualCap((ctx && ctx.curve) || DEFAULT_CURVE, a.pos, Number(a.ovr), rookie);
     if (!u) return { mult: CONTRACT_CENTER, control: base, z: 0, e: 0, usual: null };
     let z = Math.log(cap / u.usual) / u.spread;
     let e = erf(Math.abs(z) / Math.SQRT2);
@@ -421,6 +430,8 @@
     return ps[0] || null;
   }
 
+  function teamName(side) { return side === 'A' ? 'User Team' : 'CPU Team'; }
+
   function severity(d) {
     return d <= EPS ? 'FAIR' : d < QUESTIONABLE_LIMIT - EPS ? 'QUESTIONABLE' : d < UNFAIR_LIMIT - EPS ? 'UNFAIR' : 'LEAGUE-BREAKING';
   }
@@ -438,7 +449,7 @@
     let sw = switchesOf(ctx);
     let T = sw.verdict ? POINT_TOLERANCE : 0;
     let done = v => ({ ...v, score: v.mode === 'INCOMPLETE' ? 0 : fairnessScore(v.distance) });
-    if (!A.adj || !B.adj) return done({ v: 'ADD ASSETS', gap: 0, distance: 0, favored: null, mode: 'INCOMPLETE', amount: 0 });
+    if (!A.adj || !B.adj) return done({ v: 'ADD ASSETS', gap: 0, distance: 0, favored: null, mode: 'INCOMPLETE', amount: 0, correction: '' });
     let gap = Math.abs(A.adj - B.adj) / Math.max(A.adj, B.adj);
     let all = [...A.arr, ...B.arr];
     let allDraft = all.length && all.every(a => a.type === 'Draft Pick');
@@ -448,7 +459,9 @@
     function evenPath(mode) {
       let amount = Math.max(0, hi * (1 - FAIR_WINDOW) - T - lo);
       let d = amount / hi;
-      return done({ v: severity(d), gap, distance: d, favored: d <= EPS ? null : hiSide, mode, amount });
+      let fair = d <= EPS, loSide = hiSide === 'A' ? 'B' : 'A';
+      return done({ v: severity(d), gap, distance: d, favored: fair ? null : hiSide, mode, amount,
+        correction: fair ? 'No correction needed.' : `Increase ${teamName(loSide)} received package by ${amount.toFixed(4)} adjusted-value points to enter the ${FAIR_WINDOW * 100}% window.` });
     }
 
     if (allDraft) {
@@ -463,7 +476,8 @@
       let target = strong.adj * prem, ceiling = target * (1 + FAIR_WINDOW);
       let w = windowRead(weak.adj, target, ceiling, T, strongSide, weakSide);
       return done({ v: severity(w.d), gap, distance: w.d, favored: w.favored, mode: 'DRAFT_ONLY',
-        protectedSide: strongSide, requiredTarget: target, fairMaximum: ceiling, short: w.short, amount: w.amount });
+        protectedSide: strongSide, requiredTarget: target, fairMaximum: ceiling, short: w.short, amount: w.amount,
+        correction: correctionText(w, weakSide) });
     }
 
     let ca = candidate(A.arr), cb = candidate(B.arr);
@@ -482,7 +496,13 @@
     let w = windowRead(counterPkg, target, ceiling, T, protectedSide, counterSide);
     return done({ v: severity(w.d), gap, distance: w.d, favored: w.favored, mode: 'DIRECTIONAL',
       tier: pc.rank === 3 ? 'ELITE_QB' : pc.rank === 2 ? 'CORNERSTONE' : 'STANDARD',
-      protectedSide, requiredTarget: target, fairMaximum: ceiling, short: w.short, amount: w.amount });
+      protectedSide, requiredTarget: target, fairMaximum: ceiling, short: w.short, amount: w.amount,
+      correction: correctionText(w, counterSide) });
+  }
+
+  function correctionText(w, side) {
+    if (w.d <= EPS) return 'No correction needed.';
+    return `${w.short ? 'Increase' : 'Reduce'} ${teamName(side)} received package by ${w.amount.toFixed(4)} adjusted-value points.`;
   }
 
   function evaluate(sides, ctx) {
@@ -509,12 +529,16 @@
   // The compact result stored with a trade (trades.shadow) and checked by
   // accept-trade's validateShadow. ctx.curveId names the league curve used.
   const r6 = x => Math.round(x * 1e6) / 1e6;
-  function shadowResult(sides, ctx) {
-    let r = evaluate(sides, ctx);
+  // ruleset 'v4.4' gives the v4.4 result (every change switched off, which is
+  // v4.4 exactly) with the same drivers, for v4.4 in shadow.
+  function shadowResult(sides, ctx, ruleset) {
+    let v44 = ruleset === 'v4.4';
+    let r = evaluate(sides, v44 ? { ...ctx, switches: Object.fromEntries(CHANGES.map(c => [c, false])) } : ctx);
     let v = r.verdict;
     if (v.mode === 'INCOMPLETE') return null;
     return {
-      engine: VERSION,
+      engine: v44 ? 'v4.4' : VERSION,
+      ruleset: v44 ? 'v4.4' : 'v5.0',
       curve_id: (ctx && ctx.curveId) || null,
       A: { raw: r6(r.A.raw), adj: r6(r.A.adj) },
       B: { raw: r6(r.B.raw), adj: r6(r.B.adj) },
@@ -529,7 +553,7 @@
   }
 
   const api = {
-    VERSION, CHANGES, POINT_TOLERANCE, SWAP_WITHIN,
+    VERSION, CHANGES, POINT_TOLERANCE, SWAP_WITHIN, DEFAULT_CURVE,
     erf, pickValue, pickBase: (a, ctx) => pickBase(a, switchesOf(ctx)), geometricPick, tierAverage,
     usualCap, curveGroup, contract: (a, ctx) => contract(a, ctx, switchesOf(ctx)),
     aging: (a, ctx) => aging(a, switchesOf(ctx)), durability: (a, ctx) => durability(a, switchesOf(ctx)),

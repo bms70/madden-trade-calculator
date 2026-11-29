@@ -306,7 +306,8 @@
           id: row.league_id,
           name: row.league_name,
           maddenVersion: row.madden_version,
-          currentDraftYear: typeof row.current_draft_year === 'number' ? row.current_draft_year : null
+          currentDraftYear: typeof row.current_draft_year === 'number' ? row.current_draft_year : null,
+          officialRuleset: row.official_ruleset === 'v4.4' ? 'v4.4' : 'v5.0'
         },
         error: null
       };

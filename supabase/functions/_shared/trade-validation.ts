@@ -6,13 +6,18 @@ import { trimmedString, uuidPattern } from "./http.ts";
 
 // Accepted Web Release / Ruleset pairs. Every accepted pair is a league
 // release (league fields required).
-//   v4.5 / v4.4   current site: assets may carry the injury rating and the
-//                 player picker's source; the submission adds the v5.0 shadow
-// No longer accepted: v4.0 (2026-11-29, v4.5 runbook step 11) and v3.1 and
-// earlier (2026-11-27). A page left open from before an update says
-// "Unsupported Web Release version"; the member reloads and submits again.
-export const SUPPORTED_RELEASES: Record<string, string> = {
-  "v4.5": "v4.4",
+//   v5.0 / v5.0   current site, a league on Ruleset v5.0 (the default)
+//   v5.0 / v4.4   current site, a league switched back to v4.4 in Owner mode,
+//                 and corrections of trades logged under v4.4 (each trade is
+//                 corrected under its own ruleset). The database checks a new
+//                 submission's ruleset against the league's official one.
+//   v4.5 / v4.4   pages open from before v5.0 (dropped at the v5.0 cleanup)
+// No longer accepted: v4.0 (2026-11-29) and v3.1 and earlier (2026-11-27).
+// A page left open from before an update says "Unsupported Web Release
+// version"; the member reloads and submits again.
+export const SUPPORTED_RELEASES: Record<string, string[]> = {
+  "v5.0": ["v5.0", "v4.4"],
+  "v4.5": ["v4.4"],
 };
 
 const allowedVerdicts = new Set(["FAIR", "QUESTIONABLE", "UNFAIR", "LEAGUE-BREAKING"]);
@@ -61,7 +66,7 @@ export type TradeValidation =
 
 export function validateTradePayload(
   value: unknown,
-  supportedReleases: Record<string, string> = SUPPORTED_RELEASES,
+  supportedReleases: Record<string, string[]> = SUPPORTED_RELEASES,
 ): TradeValidation {
   if (!isPlainObject(value)) {
     return { valid: false, message: "Trade payload must be an object." };
@@ -76,7 +81,7 @@ export function validateTradePayload(
     return { valid: false, message: "Unsupported Web Release version." };
   }
 
-  if (trade.ruleset_version !== supportedReleases[trade.web_release]) {
+  if (typeof trade.ruleset_version !== "string" || !supportedReleases[trade.web_release].includes(trade.ruleset_version)) {
     return { valid: false, message: "Unsupported Ruleset version." };
   }
 
@@ -262,7 +267,8 @@ export function assetExtrasProblem(asset: unknown): string | null {
 }
 
 // ---------------------------------------------------------------------------
-// Web v4.5 shadow result (valuation-v5.js, built in calculator-ui.js)
+// Shadow result (Web v4.5: the v5.0 candidate; Web v5.0: whichever ruleset
+// isn't official), built by the page
 // ---------------------------------------------------------------------------
 
 export const SHADOW_DRIVERS = new Set(["posture", "ls", "picks", "durability", "aging", "contract", "verdict"]);
@@ -285,7 +291,8 @@ export function validateShadow(value: unknown): ShadowValidation {
   if (!isPlainObject(value)) return bad;
   const s = value as Record<string, unknown>;
   if (JSON.stringify(s).length > 8000) return bad;
-  if (typeof s.engine !== "string" || !/^v5\.0-candidate\.[0-9]{1,3}$/.test(s.engine)) return bad;
+  if (typeof s.engine !== "string" || !/^(v4\.4|v5\.0|v5\.0-candidate\.[0-9]{1,3})$/.test(s.engine)) return bad;
+  if (s.ruleset !== undefined && s.ruleset !== "v4.4" && s.ruleset !== "v5.0") return bad;
   if (s.curve_id !== null && s.curve_id !== undefined && (typeof s.curve_id !== "string" || !uuidPattern.test(s.curve_id))) return bad;
   if (!packageOk(s.A) || !packageOk(s.B)) return bad;
   if (typeof s.verdict !== "string" || !shadowVerdicts.has(s.verdict)) return bad;
