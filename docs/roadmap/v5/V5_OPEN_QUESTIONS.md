@@ -8,14 +8,6 @@ Last updated: 2026-11-28.
 
 | # | Question | Blocks | Doc |
 |---|---|---|---|
-| 36 | Web v4.1 has a DB and snapshot change, which the numbering rule makes a major release. Keep **v4.1** as an exception (v5.0 is reserved)? Recommended: yes | Web v4.1 release | `V5_WEB_V4.1_SPEC.md` |
-| 37 | Run and store the v5 shadow on **human-vs-human** trades too? Recommended: yes, hidden by default in the Shadow list, not counted for Gate D | Shadow mode | `V5_WEB_V4.1_SPEC.md` |
-| 38 | **Backfill** shadow results for trades logged before v4.1? Recommended: yes, with Recompute in the Shadow panel | Shadow mode | `V5_WEB_V4.1_SPEC.md` |
-| 39 | After a commissioner **correction**, recompute the shadow? Recommended: yes, and clear any call (old result kept in the audit log) | Shadow mode | `V5_WEB_V4.1_SPEC.md` |
-| 40 | Show the **injury rating** field to members? Recommended: yes, League mode only, optional, filled by the picker | Player picker | `V5_WEB_V4.1_SPEC.md` |
-| 41 | Which players can the **picker** list? Recommended: roster, IR and practice squad, each tagged | Player picker | `V5_WEB_V4.1_SPEC.md` |
-| 42 | **Curve refit** at the moment of Draft complete, or on the first export after it? Recommended: the first export after it (rookies included) | Contract curve | `V5_WEB_V4.1_SPEC.md` |
-| 43 | What counts as a **disagreement** in the Shadow list? Recommended: a different verdict, or a distance change of 2%+; plus an "All trades" toggle | Shadow mode | `V5_WEB_V4.1_SPEC.md` |
 
 ## Future enhancements (not scheduled)
 
@@ -45,8 +37,9 @@ Last updated: 2026-11-28.
 
 | Question | Answer |
 |---|---|
+| **Web v4.5 decisions (Q36–Q43)?** (2026-11-28) | **Named Web v4.5** (not v4.1). Shadow runs and is stored on human-vs-human trades too (hidden by default, not counted for Gate D). Older trades get shadow results with **Recompute**. A correction recomputes the shadow and clears the call. The **injury rating** field is shown in League mode (optional). The picker lists **roster, IR and practice squad**. The contract curve refits on the **first export after Draft complete**. The Shadow list shows **different verdicts or a 2%+ distance change** by default, with an All trades toggle (`V5_WEB_V4.5_SPEC.md`) |
 | **Ruleset v5.0 scope?** (2026-11-27) | **6 changes:** posture, long snapper, per-pick 2nd/3rd values, durability, position-specific aging, cap efficiency (`V5_RULESET_V5.0_WORKLIST.md`). **Development trajectory dropped:** v4.4 already rewards youth |
-| **Player picker (Q35)?** (2026-11-28) | **Yes, in Web v4.1** with shadow mode: fills every field from the export (including injury rating); every field stays editable; hand-edited fields are flagged |
+| **Player picker (Q35)?** (2026-11-28) | **Yes, in Web v4.5** (named v4.1 until Q36) with shadow mode: fills every field from the export (including injury rating); every field stays editable; hand-edited fields are flagged |
 | **Ruleset v5.0 values?** (2026-11-28) | Agreed in [`V5_PHASE7_PROPOSAL.md`](V5_PHASE7_PROPOSAL.md): posture (+4π% / −1.5π%), LS ×0.50, picks (1.32 = 56, 2.01–2.32 = 47–31, 3.01–3.32 = 18–13, 4th–7th 8/5/3/1), durability (88+ none → ×0.92 at 75), aging by position (+1 year for 80+), contract S-curve (true rookies vs 1+, ×1.10 ± 5%, last year 11/16, overpay ≤ ¼ of length bonus, refit at Draft complete), verdict rule (same-position swap within 5%; 1.5-point tolerance) |
 | **Calibration and human-to-human trades?** (2026-11-28) | **Left out:** calibration uses human-vs-CPU trades only. Posture protection for human teams applies only against CPU teams; the FYI warnings stay everywhere |
 | **Owner mode?** (2026-11-28) | **In Web v5.0:** new league setup, running leagues, repairs, oversight, feedback inbox. **Sign in with GitHub** (owner's user ID only), stays signed in until sign-out or 30 days unused, typed confirmation for risky actions (`V5_RULESET_V5.0_WORKLIST.md`) |

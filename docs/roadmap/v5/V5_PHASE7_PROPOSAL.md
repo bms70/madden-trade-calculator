@@ -1,6 +1,6 @@
 # V5_PHASE7_PROPOSAL: Ruleset v5.0 candidate
 
-**Status:** Phase 7 proposal, agreed with the site owner on 2026-11-28. Next: **Gate C** (this document), then shadow mode in Web v4.1 (Phase 8) and league approval (Gate D).
+**Status:** Phase 7 proposal, agreed with the site owner on 2026-11-28. Next: **Gate C** (this document), then shadow mode in Web v4.5 (Phase 8) and league approval (Gate D).
 **Baseline:** Ruleset v4.4, which stays official until v5.0 is approved.
 **Scope:** seven changes: six to valuation and one to the verdict rules. Development trajectory was dropped (v4.4 already rewards youth).
 
@@ -8,7 +8,7 @@ Starting values are set by judgment, checked against the league's own data where
 
 ## Ground rules (unchanged)
 
-- Every input can be entered by hand. The player picker (Web v4.1) fills them from the export, and every field stays editable.
+- Every input can be entered by hand. The player picker (Web v4.5) fills them from the export, and every field stays editable.
 - Nothing weakens premium-asset protection (elite young QBs, young stars, rookies, high 1sts).
 - Calibration uses **human-vs-CPU trades only**. Trades between two humans are left out: if one owner gets the better of another, that's part of the game.
 
@@ -154,7 +154,7 @@ All are human vs CPU. Adjusted values are what each team receives.
 | Team posture (record, week, stage) | Already stored with each submission since v4.0 | Now affects value, human vs CPU only |
 | Contract curve | Fitted from the export at Draft complete | New league data, kept per season |
 
-## Shadow mode plan (Phase 8, Web v4.1)
+## Shadow mode plan (Phase 8, Web v4.5)
 
 - **v5.0 candidate engine** in its own file, running next to v4.4 on every League submission. Members still see v4.4 only.
 - **Player picker** in League mode fills every field from the export, including the injury rating. Fields edited by hand are flagged.
