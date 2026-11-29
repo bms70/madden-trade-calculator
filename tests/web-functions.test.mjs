@@ -619,5 +619,23 @@ async function json(response) { return { status: response.status, body: await re
   check('shadow: unknown action 400', r.status === 400);
 }
 
+// ---------------------------------------------------------------------------
+// Web v4.5: release pair, injury rating and the picker's source on assets
+// ---------------------------------------------------------------------------
+{
+  check('v4.5 / v4.4 accepted; v4.0 still accepted until the cleanup', validation.validateTradePayload(snapshot({ web_release: 'v4.5' })).valid && validation.validateTradePayload(snapshot({ web_release: 'v4.0' })).valid);
+  const SOURCE = { roster_id: 555221362, snapshot_id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', season: 2027, week: 9, status: 'ROSTER',
+    filled: { name: 'Jaylen Watson', ovr: '81' }, edited: ['ovr'] };
+  const withAsset = (extra) => snapshot({ web_release: 'v4.5', user_team_assets: [Object.assign({ type: 'Player', name: 'Jaylen Watson', pos: 'CB', ovr: '84' }, extra)] });
+  check('asset with a picker source and injury rating accepted', validation.validateTradePayload(withAsset({ injury: '81', source: SOURCE })).valid);
+  check('blank injury and no source accepted', validation.validateTradePayload(withAsset({ injury: '', source: null })).valid);
+  check('injury rating out of range refused', validation.validateTradePayload(withAsset({ injury: '120' })).message === 'Injury rating must be a whole number from 0 to 99.' && !validation.validateTradePayload(withAsset({ injury: '8.5' })).valid);
+  const bad = (src) => validation.validateTradePayload(withAsset({ source: src })).message === 'The player picker information is invalid.';
+  check('bad picker source refused (roster id, export id, edited field, size)',
+    bad({ ...SOURCE, roster_id: -1 }) && bad({ ...SOURCE, roster_id: '555' }) && bad({ ...SOURCE, snapshot_id: 'x' }) &&
+    bad({ ...SOURCE, edited: ['salary'] }) && bad({ ...SOURCE, filled: 'x' }) && bad({ ...SOURCE, pad: 'x'.repeat(1600) }) && bad([1]));
+  check('the source stays in the stored assets', validation.tradeForStorage(validation.validateTradePayload(withAsset({ injury: '81', source: SOURCE })).trade).user_team_assets[0].source.roster_id === 555221362);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

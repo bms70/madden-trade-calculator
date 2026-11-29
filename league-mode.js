@@ -64,7 +64,8 @@
       loading: false,
       id: null,
       curve: null
-    }
+    },
+    rosters: {}         // Web v4.5 picker: team id -> { leagueId, loading, error, players }
   };
 
   // --------------------------------------------------------------------------
@@ -431,6 +432,80 @@
   }
 
   // --------------------------------------------------------------------------
+  // Web v4.5 player picker (League mode). Each player row can be filled from
+  // the giving team's players in the league's current export: active roster,
+  // IR and practice squad. Roles stay manual; every field stays editable, and
+  // a field changed after the picker filled it is marked and stored in
+  // asset.source.edited for the commissioner. Long snappers are left out
+  // until Ruleset v5.0 values them.
+  // --------------------------------------------------------------------------
+
+  const PICKED_FIELDS = ['name', 'pos', 'ovr', 'age', 'dev', 'cap', 'years', 'league', 'injury'];
+  const STATUS_TAG = { IR: 'IR', 'PRACTICE SQUAD': 'PS' };
+  const POS_ORDER = ['QB', 'HB', 'FB', 'WR', 'TE', 'OT', 'IOL', 'EDGE', 'DT', 'LB', 'CB', 'S', 'K', 'P'];
+
+  async function loadRoster(teamId) {
+    if (!league.entered || !teamId || !window.MaddenStorage?.leagueRosterPlayers) return;
+    let have = league.rosters[teamId];
+    if (have && have.leagueId === league.entered.id && (have.loading || !have.error)) return;
+    let entered = league.entered;
+    league.rosters[teamId] = { leagueId: entered.id, loading: true, error: '', players: [] };
+    let result = await window.MaddenStorage.leagueRosterPlayers(entered.name, teamId);
+    if (league.entered !== entered) return;
+    league.rosters[teamId] = { leagueId: entered.id, loading: false, error: result.ok ? '' : result.error,
+      players: result.ok ? result.players.filter(p => p.calc_position && p.calc_position !== 'LS') : [] };
+    refresh();
+  }
+
+  function playerLabel(p) {
+    let tag = STATUS_TAG[p.roster_status];
+    return `${p.full_name} · ${p.calc_position} ${p.ovr ?? ''}${tag ? ` · ${tag}` : ''}`;
+  }
+
+  // { enabled, loading, error, options: [label], team } for one side's player rows.
+  function pickerFor(side) {
+    if (league.mode !== 'LEAGUE' || !teamsReady()) return { enabled: false };
+    let teamId = givingTeam(side);
+    let roster = league.rosters[teamId];
+    if (!roster || roster.leagueId !== league.entered.id) { loadRoster(teamId); return { enabled: true, loading: true, options: [] }; }
+    let players = [...roster.players].sort((a, b) =>
+      POS_ORDER.indexOf(a.calc_position) - POS_ORDER.indexOf(b.calc_position) || (b.ovr || 0) - (a.ovr || 0) ||
+      String(a.full_name).localeCompare(String(b.full_name)));
+    let team = findTeam(teamId);
+    return { enabled: true, loading: roster.loading, error: roster.error, team: team ? team.abbreviation : '',
+      options: players.map(playerLabel) };
+  }
+
+  // Fills asset a from the player whose label was chosen. true if found.
+  function applyPick(side, a, label) {
+    let roster = league.rosters[givingTeam(side)];
+    let p = roster && roster.players.find(x => playerLabel(x) === String(label || '').trim());
+    if (!p) return false;
+    let filled = {
+      name: p.full_name,
+      pos: p.calc_position,
+      ovr: p.ovr === null || p.ovr === undefined ? '' : String(p.ovr),
+      age: p.age === null || p.age === undefined ? '' : String(p.age),
+      dev: p.dev || 'Normal',
+      cap: p.cap_hit_m === null || p.cap_hit_m === undefined ? '' : String(Number(p.cap_hit_m)),
+      years: p.years_left ? String(p.years_left) : '',
+      league: p.years_pro === null || p.years_pro === undefined ? '' : String(p.years_pro),
+      injury: p.injury_rating === null || p.injury_rating === undefined ? '' : String(p.injury_rating)
+    };
+    Object.assign(a, filled);
+    a.source = { roster_id: Number(p.roster_id), snapshot_id: p.snapshot_id, season: p.season, week: p.week,
+      status: p.roster_status, filled, edited: [] };
+    return true;
+  }
+
+  // After a field changes: which picker-filled fields now differ.
+  function markEdited(a) {
+    if (!a || !a.source || !a.source.filled) return;
+    if (a.type !== 'Player') { a.source = null; return; }
+    a.source.edited = PICKED_FIELDS.filter(k => String(a[k] ?? '') !== String(a.source.filled[k] ?? ''));
+  }
+
+  // --------------------------------------------------------------------------
   // Web v4.5 shadow mode: the Ruleset v5.0 candidate (valuation-v5.js) runs
   // next to v4.4 on every League submission. Members never see it; a missing
   // engine or curve, or any error, just leaves the shadow out.
@@ -790,6 +865,11 @@
     setCorrectionTrade,
     loadCurve,
     buildShadow,
+    pickerFor,
+    applyPick,
+    markEdited,
+    loadRoster,
+    PICKED_FIELDS,
     rememberedSubmitter: () => storageGet(STORE_SUBMITTER) || '',
     rememberSubmitter: name => storageSet(STORE_SUBMITTER, name)
   });

@@ -91,7 +91,8 @@
 
   const CONTROL = { USER: 'Human', CPU: 'CPU' };
 
-  const ASSET_FIELDS = ['type', 'name', 'pick', 'timing', 'ovr', 'age', 'pos', 'dev', 'cap', 'years', 'league', 'current', 'projected', 'pick_id', 'pick_number'];
+  const ASSET_FIELDS = ['type', 'name', 'pick', 'timing', 'ovr', 'age', 'pos', 'dev', 'cap', 'years', 'league', 'current', 'projected', 'pick_id', 'pick_number', 'injury', 'source'];
+  const EDITED_NAMES = { name: 'name', pos: 'position', ovr: 'OVR', age: 'age', dev: 'dev trait', cap: 'cap hit', years: 'years left', league: 'years in league', injury: 'injury rating' };
 
   // --------------------------------------------------------------------------
   // Helpers
@@ -160,6 +161,11 @@
     // v4.0: the posture FYI warned a human owner at submission.
     let warnings = trade.posture && Array.isArray(trade.posture.warnings) ? trade.posture.warnings : [];
     if (warnings.length) flags.push(`Posture warning (${warnings.map(w => w.team).join(', ')})`);
+    // v4.5: players picked from the export and then changed by hand.
+    let edited = [...(trade.user_team_assets || []), ...(trade.cpu_team_assets || [])]
+      .filter(x => x && x.source && Array.isArray(x.source.edited) && x.source.edited.length)
+      .map(x => `${x.name || 'player'}: ${x.source.edited.map(k => EDITED_NAMES[k] || k).join(', ')}`);
+    if (edited.length) flags.push(`Hand-edited (${edited.join('; ')})`);
     // v4.5: the Ruleset v5.0 candidate gave a different verdict (information only).
     let shadowRow = area.shadow && area.shadow.trades.find(t => String(t.tradeId) === String(trade.id));
     if (shadowRow && shadowInfo(shadowRow).verdictDiffers) flags.push(`v5 differs (${shadowRow.shadow.verdict})`);
@@ -1285,7 +1291,7 @@
     let asset = emptyAsset();
     for (let field of ASSET_FIELDS) {
       let value = stored ? stored[field] : undefined;
-      if (value !== undefined && value !== null) asset[field] = typeof value === 'number' ? String(value) : value;
+      if (value !== undefined && value !== null) asset[field] = typeof value === 'number' ? String(value) : typeof value === 'object' ? JSON.parse(JSON.stringify(value)) : value;
     }
     if (asset.type !== 'Draft Pick') asset.type = 'Player';
     return asset;

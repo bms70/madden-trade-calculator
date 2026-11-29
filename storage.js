@@ -125,6 +125,10 @@
         return { ok: false, data: null, error: message, status: null };
       },
 
+      leagueRosterPlayers: async function () {
+        return { ok: false, players: [], error: message };
+      },
+
       leagueContractCurve: async function () {
         return { ok: false, id: null, curve: null };
       },
@@ -390,6 +394,24 @@
     } catch (error) {
       console.error('Posture inputs connection failed:', error);
       return { ok: false, rows: [], error: 'Team records could not be loaded.' };
+    }
+  }
+
+  // Web v4.5 player picker: one team's players in the league's current export.
+  // { ok, players: [{ roster_id, full_name, madden_position, calc_position, ovr, age,
+  // dev, cap_hit_m, years_left, years_pro, injury_rating, roster_status,
+  // snapshot_id, season, week }] }
+  async function leagueRosterPlayers(name, teamId) {
+    try {
+      const { data, error } = await client.rpc('league_roster_players', { p_name: String(name || '').trim(), p_team_id: teamId });
+      if (error) {
+        console.error('Roster load failed:', error);
+        return { ok: false, players: [], error: 'Players could not be loaded.' };
+      }
+      return { ok: true, players: Array.isArray(data) ? data : [], error: null };
+    } catch (error) {
+      console.error('Roster connection failed:', error);
+      return { ok: false, players: [], error: 'Players could not be loaded.' };
     }
   }
 
@@ -702,6 +724,7 @@
     playerCandidates,
     linkTradePlayer,
     leagueContractCurve,
+    leagueRosterPlayers,
     commissionerShadow,
     shadowCall,
     shadowRecompute

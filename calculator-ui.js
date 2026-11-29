@@ -68,7 +68,9 @@ function emptyAsset() {
     current:'',
     projected:'',
     pick_id:'',
-    pick_number:''
+    pick_number:'',
+    injury:'',      // Web v4.5: injury rating (League mode; only the v5.0 shadow uses it)
+    source:null     // Web v4.5: { roster_id, snapshot_id, filled, edited } when chosen with the picker
   }
 }
 
@@ -221,10 +223,30 @@ function pickMeta(side,a) {
   return chosen?` · ${chosen.label.split(' · ')[1]}`:f.choices.length?' · choose whose pick':' · not owned';
 }
 
+// Web v4.5 (League mode): "Pick a player" from the giving team's players,
+// the injury rating, and an "edited" marker on fields changed after a pick.
+function pickerHtml(side,a) {
+  let p=window.LeagueMode?window.LeagueMode.pickerFor(side):{enabled:false};
+  if(!p.enabled)return '';
+  let hint=p.loading?'Loading players...':p.error?p.error:!p.options.length?'No players in the current export':`${p.team} players`;
+  let picked=a.source&&a.source.roster_id?' picked':'';
+  return `<label class="picker${picked}">Pick a player<input data-k="pick_player" list="roster-${a.id}" placeholder="${esc(hint)}" autocomplete="off"${p.loading||!p.options.length?' disabled':''}><datalist id="roster-${a.id}">${p.options.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist></label>`
+}
+
+function fieldLabel(a,k,label) {
+  let edited=a.source&&Array.isArray(a.source.edited)&&a.source.edited.includes(k);
+  return `${label}${edited?' <span class="edited-mark">edited</span>':''}`
+}
+
+function injuryHtml(a) {
+  if(!window.LeagueMode||!window.LeagueMode.isLeague())return '';
+  return `<label title="Optional. Only the Ruleset v5.0 test uses it; it doesn't change this verdict.">${fieldLabel(a,'injury','Injury rating')}<input type="number" min="0" max="99" step="1" inputmode="numeric" data-k="injury" value="${esc(a.injury??'')}"></label>`
+}
+
 function card(a,side,val) {
   let label=a.type==='Draft Pick'?pickTitle(a):(a.name||'Player'),
     meta=a.type==='Draft Pick'?`Draft Pick · ${a.timing}${pickMeta(side,a)}`:`${a.pos} · ${a.ovr||'—'} OVR · ${a.dev}`;
-  return `<div class="asset" data-id="${a.id}" data-side="${side}"><button type="button" class="summary toggle"><div><div class="aname">${esc(label)}</div><div class="meta">${esc(meta)}</div></div><div class="aval">${val?val.toFixed(1):'—'}</div></button><div class="editor"><div class="fields"><label>Asset type<select data-k="type">${opts(['Player','Draft Pick'],a.type)}</select></label>${a.type==='Draft Pick'?`${pickFieldsHtml(a)}${pickFieldHtml(side,a)}`:`<label>Player name<input data-k="name" value="${esc(a.name)}"></label><label>OVR<input type="number" min="0" max="99" data-k="ovr" value="${a.ovr}"></label><label>Age<input type="number" min="18" max="60" data-k="age" value="${a.age}"></label><label>Position<select data-k="pos">${opts(Object.keys(POS),a.pos)}</select></label><label>Dev trait<select data-k="dev">${opts(Object.keys(DEV),a.dev)}</select></label><label>Cap hit $M<input type="number" min="0" data-k="cap" value="${a.cap}"></label><label>Years left<input type="number" min="1" max="10" step="1" inputmode="numeric" data-k="years" value="${a.years}"></label><label>Years in league<input type="number" min="0" max="40" data-k="league" value="${a.league}"></label><label>Current role<select data-k="current"><option value=""></option>${opts(['Starter','Backup'],a.current)}</select></label><label>Projected role<select data-k="projected"><option value=""></option>${opts(['Starter','Backup'],a.projected)}</select></label>`}</div><div class="acts"><button type="button" class="btn remove">Remove</button><button type="button" class="btn done">Done</button></div></div></div>`
+  return `<div class="asset" data-id="${a.id}" data-side="${side}"><button type="button" class="summary toggle"><div><div class="aname">${esc(label)}</div><div class="meta">${esc(meta)}</div></div><div class="aval">${val?val.toFixed(1):'—'}</div></button><div class="editor"><div class="fields"><label>Asset type<select data-k="type">${opts(['Player','Draft Pick'],a.type)}</select></label>${a.type==='Draft Pick'?`${pickFieldsHtml(a)}${pickFieldHtml(side,a)}`:`${pickerHtml(side,a)}<label>${fieldLabel(a,'name','Player name')}<input data-k="name" value="${esc(a.name)}"></label><label>${fieldLabel(a,'ovr','OVR')}<input type="number" min="0" max="99" data-k="ovr" value="${a.ovr}"></label><label>${fieldLabel(a,'age','Age')}<input type="number" min="18" max="60" data-k="age" value="${a.age}"></label><label>${fieldLabel(a,'pos','Position')}<select data-k="pos">${opts(Object.keys(POS),a.pos)}</select></label><label>${fieldLabel(a,'dev','Dev trait')}<select data-k="dev">${opts(Object.keys(DEV),a.dev)}</select></label><label>${fieldLabel(a,'cap','Cap hit $M')}<input type="number" min="0" data-k="cap" value="${a.cap}"></label><label>${fieldLabel(a,'years','Years left')}<input type="number" min="1" max="10" step="1" inputmode="numeric" data-k="years" value="${a.years}"></label><label>${fieldLabel(a,'league','Years in league')}<input type="number" min="0" max="40" data-k="league" value="${a.league}"></label><label>Current role<select data-k="current"><option value=""></option>${opts(['Starter','Backup'],a.current)}</select></label><label>Projected role<select data-k="projected"><option value=""></option>${opts(['Starter','Backup'],a.projected)}</select></label>${injuryHtml(a)}`}</div><div class="acts"><button type="button" class="btn remove">Remove</button><button type="button" class="btn done">Done</button></div></div></div>`
 }
 
 // ----------------------------------------------------------------------------
@@ -249,7 +271,10 @@ function snapshotAsset(asset) {
     projected: asset.projected,
     value: asset.value,
     pick_id: asset.type==='Draft Pick'&&asset.pick_id ? asset.pick_id : null,
-    pick_number: asset.type==='Draft Pick'&&pickTiming(asset)==='Current draft' ? pickParts(asset).number : null
+    pick_number: asset.type==='Draft Pick'&&pickTiming(asset)==='Current draft' ? pickParts(asset).number : null,
+    // Web v4.5: injury rating and the picker's record (players only).
+    injury: asset.type==='Player' ? String(asset.injury??'') : '',
+    source: asset.type==='Player'&&asset.source ? asset.source : null
   };
 }
 
@@ -315,7 +340,7 @@ function buildTradeSnapshot() {
   let requiredTarget= typeof v.requiredTarget==='number' ? v.requiredTarget : null;
   let fairMaximum= typeof v.fairMaximum==='number' ? v.fairMaximum : null;
   return {
-    web_release:'v4.0',
+    web_release:'v4.5',
     ruleset_version:'v4.4',
     user_team_assets:A.arr.map(snapshotAsset),
     cpu_team_assets:B.arr.map(snapshotAsset),
@@ -465,10 +490,14 @@ function bindCards() {
     if(a.type==='Draft Pick'&&['timing','round','pick_number','tier'].includes(k)) {
       // Web v3.1: rebuild the v4.4 pick label from Timing / Round / Pick number / Projected.
       setPickPart(a,k,el.value);
+    } else if(k==='pick_player') {
+      // Web v4.5: fill every field (roles excepted) from the chosen player.
+      if(!(window.LeagueMode&&window.LeagueMode.applyPick(side,a,el.value)))$('#status').textContent='Choose a player from the list.';
     } else {
       a[k]=el.value;
       // A new Draft Pick starts as pick 1.01 in the current draft.
       if(k==='type'&&a.type==='Draft Pick')a.timing=pickTiming(a);
+      if(window.LeagueMode)window.LeagueMode.markEdited(a);
     }
     render();
     requestAnimationFrame(()=> {
