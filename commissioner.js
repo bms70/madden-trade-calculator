@@ -18,6 +18,11 @@
  * handled mark; trades to check, with player linking) and a "Posture
  * warning" flag in the review queue.
  *
+ * Web v4.5: Shadow (Ruleset v5.0 candidate next to v4.4): trades where the
+ * two disagree, what drove it, a call per trade (v4.4 right / v5.0 right /
+ * neither), the Gate D tally, and Recompute (older trades, after a correction
+ * or a refit). A saved correction recomputes its trade's shadow.
+ *
  * Web v3.0: Draft picks (move a pick by hand, Draft complete) and Exports
  * (review each Snallabot export, mark one current). Corrections keep each
  * pick's choice; the picks the trade moved are offered again.
@@ -51,7 +56,14 @@
     snapshotNotice: '',
     activity: null,       // v4.0: { moves, issues }
     activityNotice: '',
-    candidates: {}        // v4.0: trade id -> player list
+    candidates: {},       // v4.0: trade id -> player list
+    shadow: null,         // v4.5: { trades }
+    shadowAll: false,     // Shadow list: every trade, not just disagreements
+    shadowHumans: false,  // Shadow list: include human-vs-human trades
+    shadowOpen: {},       // trade id -> details shown
+    shadowNotice: '',
+    shadowBusy: false,
+    curve: null           // v4.5: { id, curve } for recompute
   };
 
   const ACTIONS = {
@@ -71,7 +83,10 @@
     DRAFT_COMPLETED: 'Draft complete',
     SNAPSHOT_MARKED_CURRENT: 'Export marked current',
     ROSTER_MOVE_HANDLED: 'Roster move handled',
-    TRADE_PLAYER_LINKED: 'Trade player linked'
+    TRADE_PLAYER_LINKED: 'Trade player linked',
+    SHADOW_CALL: 'Shadow call',
+    SHADOW_RECOMPUTED: 'Shadow recomputed',
+    CONTRACT_CURVE_FITTED: 'Contract curve refit'
   };
 
   const CONTROL = { USER: 'Human', CPU: 'CPU' };
@@ -145,6 +160,9 @@
     // v4.0: the posture FYI warned a human owner at submission.
     let warnings = trade.posture && Array.isArray(trade.posture.warnings) ? trade.posture.warnings : [];
     if (warnings.length) flags.push(`Posture warning (${warnings.map(w => w.team).join(', ')})`);
+    // v4.5: the Ruleset v5.0 candidate gave a different verdict (information only).
+    let shadowRow = area.shadow && area.shadow.trades.find(t => String(t.tradeId) === String(trade.id));
+    if (shadowRow && shadowInfo(shadowRow).verdictDiffers) flags.push(`v5 differs (${shadowRow.shadow.verdict})`);
     return flags;
   }
 
@@ -287,6 +305,14 @@
     area.candidates = {};
     for (let id of ['#commActivityCheck', '#commActivityHandled', '#commActivityIssues', '#commActivityOther']) $(id).innerHTML = '';
     text('#commActivityStatus', '');
+    area.shadow = null;
+    area.shadowNotice = '';
+    area.shadowOpen = {};
+    area.curve = null;
+    $('#commShadowList').innerHTML = '';
+    text('#commShadowTally', '');
+    text('#commShadowSummary', '');
+    text('#commShadowStatus', '');
     text('#commStatus', message || '');
     paint();
   }
@@ -354,13 +380,15 @@
     text('#commQueueStatus', 'Loading trades...');
     text('#commAuditStatus', 'Loading the audit log...');
 
-    let [history, audit, teams, picks, snapshots, activity] = await Promise.all([
+    let [history, audit, teams, picks, snapshots, activity, shadow, curve] = await Promise.all([
       window.MaddenStorage.leagueHistory(league.name),
       window.MaddenStorage.commissionerAuditLog(token, league.id),
       window.MaddenStorage.commissionerTeams(token, league.id),
       window.MaddenStorage.commissionerPicks(token, league.id),
       window.MaddenStorage.commissionerSnapshots(token, league.id),
-      window.MaddenStorage.commissionerActivity(token, league.id)
+      window.MaddenStorage.commissionerActivity(token, league.id),
+      window.MaddenStorage.commissionerShadow(token, league.id),
+      window.MaddenStorage.leagueContractCurve(league.name)
     ]);
 
     if (!sessionValid() || entered() !== league) return;
@@ -409,6 +437,220 @@
     } else {
       handleFailure(activity, '#commActivityStatus');
     }
+
+    if (!sessionValid()) return;
+    area.curve = curve && curve.ok ? { id: curve.id, curve: curve.curve } : null;
+    if (shadow.ok) {
+      setShadow(shadow.data);
+    } else {
+      handleFailure(shadow, '#commShadowStatus');
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Shadow (v4.5): Ruleset v5.0 candidate next to v4.4
+  // --------------------------------------------------------------------------
+
+  const CALLS = { V44_RIGHT: 'v4.4 right', V5_RIGHT: 'v5.0 right', NEITHER: 'Neither' };
+  const DRIVER_NAMES = { posture: 'posture', ls: 'long snapper', picks: 'pick values', durability: 'durability',
+    aging: 'aging', contract: 'contract', verdict: 'verdict rule' };
+  const GATE_D_TRADES = 15;
+  const MOVED = 0.02;     // a distance change of 2 points or more counts as a disagreement
+
+  function setShadow(data) {
+    area.shadow = { trades: Array.isArray(data.trades) ? data.trades : [] };
+    renderShadow();
+    if (area.trades.length) renderLists();
+  }
+
+  function shadowControls(t) {
+    let teams = t.posture && Array.isArray(t.posture.teams) ? t.posture.teams : null;
+    let a = teams && teams.find(x => x.side === 'A'), b = teams && teams.find(x => x.side === 'B');
+    return { A: (a && a.control) || t.submittingControl, B: (b && b.control) || t.otherControl };
+  }
+
+  // Signed balance: + when A receives more. Distance-free, so a move inside
+  // the FAIR window shows too.
+  function balance(a, b) {
+    let hi = Math.max(Number(a) || 0, Number(b) || 0);
+    return hi ? ((Number(a) || 0) - (Number(b) || 0)) / hi : 0;
+  }
+
+  function shadowInfo(t) {
+    let c = shadowControls(t);
+    let s = t.shadow;
+    let current = !!s && Number(s.revision) === Number(t.currentRevision);
+    let humanCpu = (c.A === 'USER' && c.B === 'CPU') || (c.A === 'CPU' && c.B === 'USER');
+    let twoHumans = c.A === 'USER' && c.B === 'USER';
+    let verdictDiffers = current && s.verdict !== t.verdict;
+    let moved = current ? Math.abs(balance(s.A.adj, s.B.adj) - balance(t.userAdjustedValue, t.cpuAdjustedValue)) : 0;
+    let outdated = current && ((window.ValuationV5 && s.engine !== window.ValuationV5.VERSION) ||
+      (area.curve && s.curve_id !== area.curve.id));
+    return { controls: c, current, humanCpu, twoHumans, verdictDiffers, moved,
+      disagree: current && (verdictDiffers || moved >= MOVED - 1e-9), outdated };
+  }
+
+  function sideLabel(t, side, c) {
+    let team = side === 'A' ? t.submittingTeam : t.otherTeam;
+    let ctl = c[side] === 'USER' ? 'Human' : c[side] === 'CPU' ? 'CPU' : '';
+    return `${team || '?'}${ctl ? ` (${ctl})` : ''}`;
+  }
+
+  function verdictText(v, distance, favored, t, c) {
+    let bits = [v];
+    if (distance > 0) bits.push(`${(distance * 100).toFixed(1)}% outside`);
+    if (favored) bits.push(`favors ${favored === 'A' ? t.submittingTeam : t.otherTeam}`);
+    return bits.join(', ');
+  }
+
+  function assetName(a) {
+    if (!a) return '';
+    if (a.type === 'Draft Pick') return [a.pick_number && a.timing === 'Current draft' ? `${a.pick} (#${a.pick_number})` : a.pick, a.timing].filter(Boolean).join(', ');
+    return `${a.name || 'Player'} (${[a.pos, a.ovr].filter(Boolean).join(' ')}${a.age ? `, ${a.age}` : ''})`;
+  }
+
+  function shadowDetails(t) {
+    let s = t.shadow;
+    let rows = [];
+    for (let [side, list] of [['A', t.userTeamAssets], ['B', t.cpuTeamAssets]]) {
+      (Array.isArray(list) ? list : []).forEach((a, i) => {
+        let v44 = Number(a.value), v5 = s && s.assets && s.assets[side] ? Number(s.assets[side][i]) : NaN;
+        rows.push(`<tr><td>${esc(side === 'A' ? t.submittingTeam : t.otherTeam)}</td><td>${esc(assetName(a))}</td><td class="num">${Number.isFinite(v44) ? v44.toFixed(2) : ''}</td><td class="num">${Number.isFinite(v5) ? v5.toFixed(2) : ''}</td></tr>`);
+      });
+    }
+    let totals = s ? `<tr class="comm-shadow-total"><td colspan="2">Adjusted: ${esc(t.submittingTeam)} / ${esc(t.otherTeam)} receives</td><td class="num">${Number(t.userAdjustedValue).toFixed(2)} / ${Number(t.cpuAdjustedValue).toFixed(2)}</td><td class="num">${Number(s.A.adj).toFixed(2)} / ${Number(s.B.adj).toFixed(2)}</td></tr>` : '';
+    return `<table class="comm-shadow-table"><thead><tr><th>Receives</th><th>Asset</th><th class="num">v4.4</th><th class="num">v5.0</th></tr></thead><tbody>${rows.join('')}${totals}</tbody></table>`;
+  }
+
+  function shadowLine(t) {
+    let info = shadowInfo(t), s = t.shadow, c = info.controls, id = attr(t.tradeId);
+    let head = `<b>Trade #${esc(t.tradeNumber)}</b> ${esc(sideLabel(t, 'A', c))} ⇄ ${esc(sideLabel(t, 'B', c))}`;
+    let result;
+    if (!info.current) {
+      result = s ? `v4.4 ${esc(t.verdict)} · v5.0 result is for an earlier version of this trade: recompute it.` : `v4.4 ${esc(t.verdict)} · no v5.0 result yet: recompute it.`;
+    } else {
+      let toward = balance(s.A.adj, s.B.adj) > balance(t.userAdjustedValue, t.cpuAdjustedValue) ? t.submittingTeam : t.otherTeam;
+      let moved = !info.verdictDiffers && info.moved >= MOVED ? ` · v5.0 moves the balance ${(info.moved * 100).toFixed(1)}% toward ${esc(toward)}` : '';
+      result = `v4.4 ${esc(t.verdict)} → v5.0 ${esc(verdictText(s.verdict, s.distance, s.favored, t, c))}${moved}`;
+    }
+    let drivers = info.current && Array.isArray(s.drivers) && s.drivers.length
+      ? `<div class="comm-move-meta">What drove it: ${esc(s.drivers.map(d => DRIVER_NAMES[d] || d).join(', '))}</div>` : '';
+    let callLine = t.call
+      ? `<div class="comm-move-handled">Call: <b>${esc(CALLS[t.call] || t.call)}</b> by ${esc(t.calledBy || '')}${t.callNote ? `: ${esc(t.callNote)}` : ''}</div>`
+      : t.staleCall ? `<div class="comm-move-handled">Earlier call (${esc(CALLS[t.staleCall] || t.staleCall)}) was for the trade before its correction.</div>` : '';
+    let buttons = info.current
+      ? `<input type="text" maxlength="300" placeholder="Note (optional)" data-shadow-note="${id}" aria-label="Note for trade ${attr(t.tradeNumber)}">` +
+        Object.entries(CALLS).map(([k, label]) => `<button type="button" class="btn comm-shadow-call${t.call === k ? ' active' : ''}" data-shadow-call="${attr(k)}" data-trade="${id}">${esc(label)}</button>`).join('') +
+        (t.call ? `<button type="button" class="btn comm-shadow-call" data-shadow-call="" data-trade="${id}">Clear</button>` : '')
+      : '';
+    let recompute = !info.current || info.outdated
+      ? `<button type="button" class="btn comm-shadow-recompute" data-trade="${id}">Recompute${info.outdated ? ' (newer engine or curve)' : ''}</button>` : '';
+    let open = !!area.shadowOpen[t.tradeId];
+    return `
+      <div class="comm-move${info.current && info.verdictDiffers && info.humanCpu && !t.call ? ' check' : ''}">
+        <div class="comm-move-main">${head}</div>
+        <div class="comm-move-meta">${result}${info.twoHumans ? ' · two human teams (not counted for Gate D)' : ''}</div>
+        ${drivers}${callLine}
+        <div class="comm-move-actions">${buttons}${recompute}<button type="button" class="btn comm-shadow-details" data-trade="${id}">${open ? 'Hide' : 'Details'}</button></div>
+        ${open ? shadowDetails(t) : ''}
+      </div>`;
+  }
+
+  function renderShadow() {
+    let info = area.shadow;
+    if (!info) return;
+    let rows = info.trades.map(t => ({ t, i: shadowInfo(t) }));
+    let shown = rows.filter(({ t, i }) => (area.shadowHumans || !i.twoHumans) && (area.shadowAll || i.disagree || !i.current));
+    let gate = rows.filter(({ i }) => i.humanCpu && i.current);
+    let differs = gate.filter(({ i }) => i.verdictDiffers);
+    let count = k => differs.filter(({ t }) => t.call === k).length;
+    let missing = rows.filter(({ i }) => !i.current).length;
+    text('#commShadowSummary', differs.length ? `${differs.length} ${differs.length === 1 ? 'disagreement' : 'disagreements'}` : 'no disagreements');
+    text('#commShadowTally', `Gate D: ${gate.length} of ${GATE_D_TRADES} human-vs-CPU trades. Different verdicts: ${differs.length} · v5.0 right ${count('V5_RIGHT')} · v4.4 right ${count('V44_RIGHT')} · neither ${count('NEITHER')} · no call yet ${differs.filter(({ t }) => !t.call).length}.`);
+    $('#commShadowList').innerHTML = shown.map(({ t }) => shadowLine(t)).join('') ||
+      `<p class="comm-empty">${area.shadowAll ? 'No trades yet.' : 'No disagreements. Every trade gets the same verdict from both, within 2 points.'}</p>`;
+    $('#commShadowAll').checked = area.shadowAll;
+    $('#commShadowHumans').checked = area.shadowHumans;
+    let all = $('#commShadowRecomputeAll');
+    all.hidden = !missing;
+    all.disabled = area.shadowBusy;
+    all.textContent = `Recompute ${missing} ${missing === 1 ? 'trade' : 'trades'} without a current result`;
+    text('#commShadowStatus', area.shadowNotice || 'Members only see v4.4. A call says which ruleset got the trade right.');
+    for (let b of document.querySelectorAll('#commShadowList [data-shadow-call]')) b.onclick = () => shadowCall(b.dataset.trade, b.dataset.shadowCall || null);
+    for (let b of document.querySelectorAll('#commShadowList .comm-shadow-recompute')) b.onclick = () => recomputeOne(b.dataset.trade);
+    for (let b of document.querySelectorAll('#commShadowList .comm-shadow-details')) b.onclick = () => {
+      area.shadowOpen[b.dataset.trade] = !area.shadowOpen[b.dataset.trade];
+      renderShadow();
+    };
+  }
+
+  async function reloadShadow() {
+    if (!sessionValid()) return;
+    let result = await window.MaddenStorage.commissionerShadow(area.session.token, area.session.leagueId);
+    if (result.ok) setShadow(result.data);
+    else handleFailure(result, '#commShadowStatus');
+  }
+
+  async function shadowCall(tradeId, call) {
+    let t = area.shadow && area.shadow.trades.find(x => x.tradeId === tradeId);
+    if (!t) return;
+    if (!sessionValid()) { signOut('Your commissioner session ended. Sign in again.'); return; }
+    let name = commissionerName();
+    if (!name) { text('#commShadowStatus', 'Add your name at the top first; it goes in the audit log. Nothing was saved.'); return; }
+    let noteField = document.querySelector(`[data-shadow-note="${tradeId}"]`);
+    let note = call && noteField ? String(noteField.value || '').trim() : '';
+    let result = await window.MaddenStorage.shadowCall({ token: area.session.token, leagueId: area.session.leagueId,
+      tradeId, revision: Number(t.currentRevision), call, note, commissionerName: name });
+    if (!result.ok) { handleFailure(result, '#commShadowStatus'); return; }
+    area.shadowNotice = call ? `Trade #${t.tradeNumber}: ${CALLS[call]}.` : `Trade #${t.tradeNumber}: call cleared.`;
+    await reloadShadow();
+    await loadAudit();
+  }
+
+  // Recomputes one trade in this browser and stores the result.
+  async function recomputeTrade(t, name) {
+    let shadow = window.LeagueMode && window.LeagueMode.buildShadow(
+      { A: t.userTeamAssets, B: t.cpuTeamAssets }, t.posture, area.curve);
+    if (!shadow) return { ok: false, error: 'The v5.0 engine could not value this trade.' };
+    return window.MaddenStorage.shadowRecompute({ token: area.session.token, leagueId: area.session.leagueId,
+      tradeId: t.tradeId, revision: Number(t.currentRevision), shadow, commissionerName: name });
+  }
+
+  async function recomputeOne(tradeId) {
+    let t = area.shadow && area.shadow.trades.find(x => x.tradeId === tradeId);
+    if (!t) return;
+    if (!sessionValid()) { signOut('Your commissioner session ended. Sign in again.'); return; }
+    let name = commissionerName();
+    if (!name) { text('#commShadowStatus', 'Add your name at the top first; it goes in the audit log. Nothing was saved.'); return; }
+    let result = await recomputeTrade(t, name);
+    if (!result.ok) { handleFailure(result, '#commShadowStatus'); return; }
+    area.shadowNotice = `Trade #${t.tradeNumber} recomputed.`;
+    await reloadShadow();
+    await loadAudit();
+  }
+
+  async function recomputeMissing() {
+    if (!area.shadow || area.shadowBusy) return;
+    if (!sessionValid()) { signOut('Your commissioner session ended. Sign in again.'); return; }
+    let name = commissionerName();
+    if (!name) { text('#commShadowStatus', 'Add your name at the top first; it goes in the audit log. Nothing was saved.'); return; }
+    let todo = area.shadow.trades.filter(t => !shadowInfo(t).current);
+    area.shadowBusy = true;
+    let done = 0, failed = 0;
+    try {
+      for (let t of todo) {
+        text('#commShadowStatus', `Recomputing trade #${t.tradeNumber} (${done + failed + 1} of ${todo.length})...`);
+        let result = await recomputeTrade(t, name);
+        if (result.ok) done++;
+        else if (result.status === 401) { handleFailure(result, '#commShadowStatus'); return; }
+        else failed++;
+      }
+    } finally {
+      area.shadowBusy = false;
+    }
+    area.shadowNotice = `Recomputed ${done} ${done === 1 ? 'trade' : 'trades'}${failed ? `; ${failed} failed` : ''}.`;
+    await reloadShadow();
+    await loadAudit();
   }
 
   // --------------------------------------------------------------------------
@@ -1153,6 +1395,16 @@
         }
         return;
       }
+      // v4.5: the corrected trade's shadow result (never blocks the correction).
+      let revision = result.data && result.data.trade ? result.data.trade.currentRevision : null;
+      if (typeof revision === 'number') {
+        try {
+          await recomputeTrade({ tradeId: correction.trade.id, tradeNumber: correction.trade.trade_number, currentRevision: revision,
+            userTeamAssets: snapshot.user_team_assets, cpuTeamAssets: snapshot.cpu_team_assets, posture: correction.trade.posture }, name);
+        } catch (error) {
+          console.error('Shadow recompute after correction failed:', error);
+        }
+      }
       endCorrection(true);
       text('#status', `Trade #${correction.trade.trade_number} corrected (verdict now ${snapshot.verdict}).`);
       if (typeof resetTradeHistory === 'function') resetTradeHistory();
@@ -1189,6 +1441,9 @@
   $('#commSendTo').onchange = () => { area.send.to = $('#commSendTo').value; renderPicks(); };
   $('#commSendButton').onclick = () => sendPick();
   $('#commDraftComplete').onclick = draftComplete;
+  $('#commShadowAll').onchange = () => { area.shadowAll = $('#commShadowAll').checked; renderShadow(); };
+  $('#commShadowHumans').onchange = () => { area.shadowHumans = $('#commShadowHumans').checked; renderShadow(); };
+  $('#commShadowRecomputeAll').onclick = recomputeMissing;
   $('#commDraftCancel').onclick = () => { area.confirmDraft = false; area.pickNotice = ''; renderPicks(); };
   paint();
 
@@ -1218,6 +1473,10 @@
     _markCurrent: markCurrent,
     _markMove: markMove,
     _loadCandidates: loadCandidates,
+    _shadowInfo: shadowInfo,
+    _shadowCall: shadowCall,
+    _recomputeOne: recomputeOne,
+    _recomputeMissing: recomputeMissing,
     _linkPlayer: linkPlayer
   });
 })();

@@ -160,6 +160,7 @@ export type LeagueFields = {
   submitterName: string;
   submitterNote: string | null;
   posture: Record<string, unknown> | null;
+  shadow: Record<string, unknown> | null;
 };
 
 export type LeagueValidation =
@@ -215,8 +216,49 @@ export function validateLeagueFields(body: Record<string, unknown>): LeagueValid
     posture = body.posture;
   }
 
+  // Web v4.5: the Ruleset v5.0 shadow result. Never shown to members, and a
+  // bad one never blocks the trade: it is dropped (stored as null).
+  const shadowCheck = validateShadow(body.shadow);
+  const shadow = shadowCheck.valid ? shadowCheck.shadow : null;
+
   return {
     valid: true,
-    fields: { leagueName, submittingTeamId, otherTeamId, submitterName, submitterNote, posture },
+    fields: { leagueName, submittingTeamId, otherTeamId, submitterName, submitterNote, posture, shadow },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Web v4.5 shadow result (valuation-v5.js, built in calculator-ui.js)
+// ---------------------------------------------------------------------------
+
+export const SHADOW_DRIVERS = new Set(["posture", "ls", "picks", "durability", "aging", "contract", "verdict"]);
+const shadowVerdicts = new Set(["FAIR", "QUESTIONABLE", "UNFAIR", "LEAGUE-BREAKING"]);
+const finite = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+const packageOk = (v: unknown) =>
+  isPlainObject(v) && finite((v as Record<string, unknown>).raw) && finite((v as Record<string, unknown>).adj);
+
+export type ShadowValidation =
+  | { valid: true; shadow: Record<string, unknown> | null }
+  | { valid: false; message: string };
+
+// Absent or null: no shadow. Otherwise the shape calculator-ui.js sends:
+// { engine, curve_id, A: {raw, adj}, B: {raw, adj}, verdict, distance, mode,
+//   favored, drivers: [...], assets: { A: [...], B: [...] } }, at most 8000
+// characters. revision and stored_at are set by the database.
+export function validateShadow(value: unknown): ShadowValidation {
+  if (value === undefined || value === null) return { valid: true, shadow: null };
+  const bad = { valid: false as const, message: "The shadow result is invalid." };
+  if (!isPlainObject(value)) return bad;
+  const s = value as Record<string, unknown>;
+  if (JSON.stringify(s).length > 8000) return bad;
+  if (typeof s.engine !== "string" || !/^v5\.0-candidate\.[0-9]{1,3}$/.test(s.engine)) return bad;
+  if (s.curve_id !== null && s.curve_id !== undefined && (typeof s.curve_id !== "string" || !uuidPattern.test(s.curve_id))) return bad;
+  if (!packageOk(s.A) || !packageOk(s.B)) return bad;
+  if (typeof s.verdict !== "string" || !shadowVerdicts.has(s.verdict)) return bad;
+  if (!finite(s.distance) || (s.distance as number) < 0) return bad;
+  if (typeof s.mode !== "string" || s.mode.length > 40) return bad;
+  if (s.favored !== null && s.favored !== undefined && s.favored !== "A" && s.favored !== "B") return bad;
+  if (!Array.isArray(s.drivers) || !s.drivers.every((d) => typeof d === "string" && SHADOW_DRIVERS.has(d))) return bad;
+  const { revision: _r, stored_at: _t, ...rest } = s;
+  return { valid: true, shadow: rest };
 }

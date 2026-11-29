@@ -545,3 +545,10 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/commissioner-activity/deno.json"
 entrypoint = "./functions/commissioner-activity/index.ts"
+
+[functions.commissioner-shadow]
+enabled = true
+# Web v4.5. The browser sends the publishable key; the commissioner token is checked by the function.
+verify_jwt = false
+import_map = "./functions/commissioner-shadow/deno.json"
+entrypoint = "./functions/commissioner-shadow/index.ts"
