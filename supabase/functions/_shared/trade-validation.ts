@@ -4,14 +4,18 @@
 
 import { trimmedString, uuidPattern } from "./http.ts";
 
-// Accepted Web Release / Ruleset pairs from Web v4.0. Every accepted pair is
-// a league release (league fields required).
-//   v4.0 / v4.4   current site: the submission adds the trade posture FYI
+// Accepted Web Release / Ruleset pairs. Every accepted pair is a league
+// release (league fields required).
+//   v4.5 / v4.4   current site: assets may carry the injury rating and the
+//                 player picker's source; the submission adds the v5.0 shadow
+//   v4.0 / v4.4   pages open from before v4.5 (dropped at the v4.5 runbook's
+//                 cleanup step)
 // No longer accepted (2026-11-27, v4.0 runbook step 8): v3.1 and earlier
 // (pages left open from before an update: the member reloads and submits
 // again).
 export const SUPPORTED_RELEASES: Record<string, string> = {
   "v4.0": "v4.4",
+  "v4.5": "v4.4",
 };
 
 const allowedVerdicts = new Set(["FAIR", "QUESTIONABLE", "UNFAIR", "LEAGUE-BREAKING"]);
@@ -142,6 +146,11 @@ export function validateTradePayload(
     return { valid: false, message: "Suggested Correction is invalid." };
   }
 
+  for (const asset of [...(trade.user_team_assets as unknown[]), ...(trade.cpu_team_assets as unknown[])]) {
+    const problem = assetExtrasProblem(asset);
+    if (problem) return { valid: false, message: problem };
+  }
+
   return { valid: true, trade };
 }
 
@@ -225,6 +234,34 @@ export function validateLeagueFields(body: Record<string, unknown>): LeagueValid
     valid: true,
     fields: { leagueName, submittingTeamId, otherTeamId, submitterName, submitterNote, posture, shadow },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Web v4.5 asset fields: injury rating and the player picker's source
+// ---------------------------------------------------------------------------
+
+export const PICKED_FIELDS = new Set(["name", "pos", "ovr", "age", "dev", "cap", "years", "league", "injury"]);
+
+// null when fine. injury: '' or a whole number 0-99 (number or text).
+// source: null, or { roster_id, snapshot_id?, season?, week?, status?, filled, edited }.
+export function assetExtrasProblem(asset: unknown): string | null {
+  if (!isPlainObject(asset)) return null;
+  const injury = asset.injury;
+  if (injury !== undefined && injury !== null && injury !== "") {
+    const n = typeof injury === "number" ? injury : typeof injury === "string" && /^[0-9]{1,2}$/.test(injury.trim()) ? Number(injury) : NaN;
+    if (!Number.isInteger(n) || n < 0 || n > 99) return "Injury rating must be a whole number from 0 to 99.";
+  }
+  const source = asset.source;
+  if (source === undefined || source === null) return null;
+  const bad = "The player picker information is invalid.";
+  if (!isPlainObject(source) || JSON.stringify(source).length > 1500) return bad;
+  if (typeof source.roster_id !== "number" || !Number.isSafeInteger(source.roster_id) || source.roster_id <= 0) return bad;
+  if (source.snapshot_id !== undefined && source.snapshot_id !== null &&
+      (typeof source.snapshot_id !== "string" || !uuidPattern.test(source.snapshot_id))) return bad;
+  if (!isPlainObject(source.filled)) return bad;
+  if (!Array.isArray(source.edited) || source.edited.length > PICKED_FIELDS.size ||
+      !source.edited.every((k) => typeof k === "string" && PICKED_FIELDS.has(k))) return bad;
+  return null;
 }
 
 // ---------------------------------------------------------------------------

@@ -170,10 +170,11 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
     const { web_release: wa, ...restA } = a;
     const { web_release: wb, ...restB } = b;
     // v3.0 adds pick_id (null outside pick tracking) and v3.1 pick_number to
-    // every asset, last: the number for a current-draft pick, else null.
+    // every asset: the number for a current-draft pick, else null. v4.5 adds
+    // injury ('' unless entered) and source (null unless picked), last.
     const all = [...restA.user_team_assets, ...restA.cpu_team_assets];
     const pickIds = all.map(x => x.pick_id);
-    const lastKeys = all.every(x => Object.keys(x).slice(-2).join(',') === 'pick_id,pick_number');
+    const lastKeys = all.every(x => Object.keys(x).slice(-4).join(',') === 'pick_id,pick_number,injury,source' && x.injury === '' && x.source === null);
     const numbersOk = all.every(x => {
       if (x.type !== 'Draft Pick') return x.pick_number === null;
       const slot = /^1\.(\d{2})$/.exec(x.pick);
@@ -181,15 +182,15 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
       if (/^Future/.test(x.pick) || x.timing !== 'Current draft') return x.pick_number === null;
       return Number.isInteger(x.pick_number);
     });
-    const strip = list => list.map(({ pick_id, pick_number, ...x }) => x);
+    const strip = list => list.map(({ pick_id, pick_number, injury, source, ...x }) => x);
     restA.user_team_assets = strip(restA.user_team_assets);
     restA.cpu_team_assets = strip(restA.cpu_team_assets);
-    if (keysOk && wa === 'v4.0' && wb === 'v1.5.0' && lastKeys && numbersOk && pickIds.every(x => x === null) && JSON.stringify(restA) === JSON.stringify(restB)) same++;
+    if (keysOk && wa === 'v4.5' && wb === 'v1.5.0' && lastKeys && numbersOk && pickIds.every(x => x === null) && JSON.stringify(restA) === JSON.stringify(restB)) same++;
     else mismatch.push(scenario.n);
   }
 
   check(`all ${scenarios.length} parity scenarios produce a snapshot`, compared === scenarios.length, mismatch.join(', '));
-  check('v4.0 snapshot = v1.5.0 snapshot apart from web_release, pick_id: null and pick_number (league without pick tracking)', same === compared && compared > 0, mismatch.join(', '));
+  check('v4.5 snapshot = v1.5.0 snapshot apart from web_release, pick_id: null, pick_number, injury and source (league without pick tracking or picker)', same === compared && compared > 0, mismatch.join(', '));
 
   const w = current();
   setTrade(w, scenarios[0]);
@@ -326,7 +327,7 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   el('#submitterNote').value = 'Deadline deal';
   await el('#acceptConfirm').onsubmit({ preventDefault() {} });
   const submitted = calls.find(c => c[0] === 'submit');
-  check('submitted the v4.0 league submission', submitted && submitted[1].web_release === 'v4.0' && submitted[1].submitter_note === 'Deadline deal' && submitted[1].other_team_id === TEAMS[1].team_id);
+  check('submitted the v4.5 league submission', submitted && submitted[1].web_release === 'v4.5' && submitted[1].submitter_note === 'Deadline deal' && submitted[1].other_team_id === TEAMS[1].team_id);
   check('confirmation message', el('#status').textContent === 'Logged as trade #42, Unreviewed.');
   check('name remembered, note cleared', w.localStore.get('maddenTrade.submitterName') === 'Sam' && el('#submitterNote').value === '');
 
@@ -563,7 +564,7 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   reviewReply = { ok: true, data: { ok: true, trade: { tradeNumber: 70, reviewStatus: 'REVIEWED', currentRevision: 1 } }, error: null, status: 200 };
   await cel('#saveCorrection').onclick();
   const correctCall = ccalls.filter(c => c[0] === 'review')[1];
-  check('correction sends CORRECT with the edited v4.0 snapshot', correctCall && correctCall[1].action === 'CORRECT' && correctCall[1].reason === 'Missing pick' && correctCall[1].trade.web_release === 'v4.0' && correctCall[1].trade.cpu_team_assets.length === snapA.cpu_team_assets.length + 1);
+  check('correction sends CORRECT with the edited v4.5 snapshot', correctCall && correctCall[1].action === 'CORRECT' && correctCall[1].reason === 'Missing pick' && correctCall[1].trade.web_release === 'v4.5' && correctCall[1].trade.cpu_team_assets.length === snapA.cpu_team_assets.length + 1);
   const recomp = ccalls.find(c => c[0] === 'recompute');
   check('correction: the new revision\'s shadow result is recomputed and stored', recomp && recomp[1].revision === 1 && recomp[1].tradeId === correctCall[1].tradeId && recomp[1].shadow.engine === 'v5.0-candidate.1' && recomp[1].shadow.assets.B.length === snapA.cpu_team_assets.length + 1);
   check('correction snapshot keeps engine side names', /User Team|CPU Team/.test(JSON.stringify(correctCall[1].trade.trade_intelligence)));
@@ -696,7 +697,7 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   pel('#submitterName').value = 'Sam';
   await pel('#acceptConfirm').onsubmit({ preventDefault() {} });
   const psub = pcalls.find(c => c[0] === 'submit');
-  check('submission carries each pick_id (players: null)', psub && psub[1].web_release === 'v4.0' && psub[1].user_team_assets.map(a => a.pick_id).join(',') === `${P(4)},${P(2)}` && psub[1].cpu_team_assets[0].pick_id === null);
+  check('submission carries each pick_id (players: null)', psub && psub[1].web_release === 'v4.5' && psub[1].user_team_assets.map(a => a.pick_id).join(',') === `${P(4)},${P(2)}` && psub[1].cpu_team_assets[0].pick_id === null);
   // Hotfix 4.0.5: the picks have moved, but the logged trade keeps its picks
   // (no "Choose whose pick" notice) until it is edited; then the choices reload.
   const choicesBefore = pcalls.filter(c => c[0] === 'choices').length;
@@ -941,6 +942,78 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   check('link sends trade, asset, player and name; list reloads', lk && lk[1].tradeId === 'trade-12' && lk[1].assetRef === 'O1' && lk[1].rosterId === 555223010 && kel('#commActivityIssues').innerHTML.includes('Every traded player is linked'));
   check('queue flag for a posture warning', KCA._tradeFlags({ id: 'p1', verdict: 'FAIR', posture: { warnings: [{ team: 'DAL', code: 'SELLING_WHILE_WINNING' }] } }, []).includes('Posture warning (DAL)'));
 
+
+  // -------------------------------------------------------------------------
+  // 10b. Web v4.5 player picker (League mode)
+  // -------------------------------------------------------------------------
+  {
+    const DALID = TEAMS[0].team_id, OMHID = TEAMS[1].team_id;
+    const SNAPID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    const pl = (rid, name, pos, calc, ovr, status = 'ROSTER', extra = {}) => Object.assign({ roster_id: rid, full_name: name, position: pos, calc_position: calc, ovr, age: 27, dev: 'Star',
+      cap_hit_m: 6.54, years_left: 3, years_pro: 5, injury_rating: 81, roster_status: status, snapshot_id: SNAPID, season: 2027, week: 9 }, extra);
+    const rosters = {
+      [DALID]: [pl(11, 'Jaylen Watson', 'CB', 'CB', 81), pl(12, 'Backup Guy', 'FS', 'S', 70, 'PRACTICE SQUAD'), pl(13, 'Snapper Joe', 'LS', 'LS', 60), pl(14, 'Hurt QB', 'QB', 'QB', 75, 'IR', { years_left: null, years_pro: 0 })],
+      [OMHID]: [pl(21, 'Avonte Maddox', 'FS', 'S', 72)],
+    };
+    const rcalls = [];
+    const rstorage = {
+      isConfigured: true,
+      leagueLookup: async () => ({ ok: true, league: { ...LEAGUE, maddenVersion: '27', currentDraftYear: null } }),
+      leagueTeams: async () => ({ ok: true, teams: TEAMS }),
+      leaguePickChoices: async () => ({ ok: true, picks: [], currentDraftYear: null }),
+      leagueRosterPlayers: async (name, team) => { rcalls.push([name, team]); return { ok: true, players: rosters[team] || [] }; },
+      submitLeagueTrade: async sub => { rcalls.push(['submit', sub]); return { ok: true, trade: { tradeNumber: 80, leagueName: 'Sample League' } }; },
+    };
+    const rw = makeWindow({ storage: rstorage });
+    load(rw, PAGE);
+    const rel = s => rw.document.querySelector(s);
+    const RLM = vm.runInContext('LeagueMode', rw.ctx);
+    const rrun = code => vm.runInContext(code, rw.ctx);
+    const settleR = () => new Promise(r => setTimeout(r, 0));
+    const aCards = () => rel('.side[data-side="A"]').querySelector('.assets').innerHTML;
+
+    rrun("state = { A: [Object.assign(emptyAsset(), { id: 501 })], B: [] }; render();");
+    check('practice mode: no picker, no injury field', !aCards().includes('Pick a player') && !aCards().includes('Injury rating'));
+
+    rrun("LeagueMode.state.mode = 'LEAGUE';");
+    rel('#leagueInput').value = 'Sample League';
+    await rel('#leagueEntry').onsubmit({ preventDefault() {} });
+    rel('#teamA').value = OMHID; rel('#teamA').onchange();
+    rel('#teamB').value = DALID; rel('#teamB').onchange();
+    rrun('render();');
+    await settleR(); await settleR();
+    rrun('render();');
+    const html = aCards();
+    check('picker: side A lists the giving team\'s players (DAL gives what OMH receives)', rcalls.some(c => c[0] === 'Sample League' && c[1] === DALID) && html.includes('Pick a player') && html.includes('Jaylen Watson · CB 81') && !html.includes('Avonte Maddox'));
+    check('picker: IR and practice squad tagged; long snappers left out', html.includes('Hurt QB · QB 75 · IR') && html.includes('Backup Guy · S 70 · PS') && !html.includes('Snapper Joe'));
+    check('picker: sorted by position (QB first)', html.indexOf('Hurt QB') < html.indexOf('Jaylen Watson') && html.indexOf('Jaylen Watson') < html.indexOf('Backup Guy'));
+    check('injury field shown in League mode', html.includes('Injury rating') && html.includes('data-k="injury"'));
+
+    const ok = RLM.applyPick('A', rrun('state.A[0]'), 'Jaylen Watson · CB 81');
+    const a = rrun('state.A[0]');
+    check('pick fills every field but the roles', ok && a.name === 'Jaylen Watson' && a.pos === 'CB' && a.ovr === '81' && a.age === '27' && a.dev === 'Star' && a.cap === '6.54' && a.years === '3' && a.league === '5' && a.injury === '81' && a.current === '' && a.projected === '');
+    check('pick records the source (player, export, filled values, nothing edited)', a.source.roster_id === 11 && a.source.snapshot_id === SNAPID && a.source.filled.ovr === '81' && a.source.edited.length === 0);
+    check('unknown label: nothing filled', RLM.applyPick('A', rrun('Object.assign(emptyAsset(), { id: 777 })'), 'Nobody · QB 99') === false);
+    const ir = rrun('Object.assign(emptyAsset(), { id: 778 })');
+    RLM.applyPick('A', ir, 'Hurt QB · QB 75 · IR');
+    check('pick: no years left -> blank; rookie -> years in league 0', ir.years === '' && ir.league === '0');
+
+    rrun("state.A[0].ovr = '84'; state.A[0].cap = '5'; LeagueMode.markEdited(state.A[0]); render();");
+    check('a changed field is marked edited (on screen and in the source)', JSON.stringify(rrun('state.A[0].source.edited')) === '["ovr","cap"]' && aCards().includes('OVR <span class="edited-mark">edited</span>') && aCards().includes('Cap hit $M <span class="edited-mark">edited</span>'));
+    rrun("state.A[0].ovr = '81'; LeagueMode.markEdited(state.A[0]);");
+    check('changing it back clears the mark', JSON.stringify(rrun('state.A[0].source.edited')) === '["cap"]');
+    const snapA = rrun('buildTradeSnapshot()');
+    rrun("state.B = [Object.assign(emptyAsset(), { id: 502, type: 'Draft Pick', pick: '4th', timing: 'Current draft' })]; render();");
+    const snap = rrun('buildTradeSnapshot()');
+    check('snapshot keeps injury and source for the picked player', snap.user_team_assets[0].injury === '81' && snap.user_team_assets[0].source.roster_id === 11 && JSON.stringify(snap.user_team_assets[0].source.edited) === '["cap"]' && snap.cpu_team_assets[0].source === null);
+    const sh = RLM.buildShadow({ A: rrun("totals('A').arr"), B: rrun("totals('B').arr") }, null);
+    const shNoInj = RLM.buildShadow({ A: rrun("totals('A').arr").map(x => Object.assign({}, x, { injury: '' })), B: rrun("totals('B').arr") }, null);
+    check('the shadow uses the injury rating (durability); v4.4 ignores it', sh.assets.A[0] < shNoInj.assets.A[0] && rrun("totals('A').arr[0].value") === rrun("(() => { let x = state.A[0].injury; state.A[0].injury = ''; let v = totals('A').arr[0].value; state.A[0].injury = x; return v; })()"));
+    rrun("state.A[0].type = 'Draft Pick'; LeagueMode.markEdited(state.A[0]);");
+    check('turning the row into a pick drops the source', rrun('state.A[0].source') === null);
+    check('commissioner flag: Hand-edited (player: fields)', vm.runInContext('CommissionerArea', rw.ctx)._tradeFlags({ id: 'h1', verdict: 'FAIR', user_team_assets: [{ name: 'Jaylen Watson', source: { edited: ['ovr', 'cap'] } }], cpu_team_assets: [] }, []).includes('Hand-edited (Jaylen Watson: OVR, cap hit)'));
+    void snapA;
+  }
 
   // -------------------------------------------------------------------------
   // 11. Web v4.5 commissioner: Shadow (Ruleset v5.0 candidate)

@@ -2194,3 +2194,27 @@ textarea:focus-visible {
 .comm-shadow-total td {
   font-weight: 800;
 }
+
+/* Web v4.5: League-mode player picker */
+.fields .picker {
+  grid-column: 1 / -1;
+}
+
+.fields .picker input {
+  border-color: var(--blue);
+}
+
+.fields .picker.picked input {
+  border-style: dashed;
+}
+
+.edited-mark {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--questionable-bg);
+  color: var(--amber, #b45309);
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+}

@@ -298,7 +298,53 @@ check("owner refit: MANUAL, current, audited as SITE_OWNER",
 failed, err = psql(f"select owner_refit_contract_curve('{LEAGUE}', 1999, 1);", expect_error=True)
 check("owner refit: unknown week refused", failed and "No export for that season and week" in err, err)
 
+# ---------------------------------------------------------------- player picker (members' read)
+LATEST = psql(f"select id from import_snapshots where league_id = '{LEAGUE_ID}' and season is not null order by first_received_at desc limit 1;")
+A_IDX = TEAM_IDS.index(A_EXT)
+A_FIRST = 1000 + A_IDX * 100
+psql(f"update player_history set is_on_ir = true where snapshot_id = '{LATEST}' and roster_id = {A_FIRST};")
+psql(f"update player_history set is_on_practice_squad = true where snapshot_id = '{LATEST}' and roster_id = {A_FIRST + 1};")
+psql(f"update player_history set is_free_agent = true where snapshot_id = '{LATEST}' and roster_id = {A_FIRST + 2};")
+rows = psql(f"select count(*) || ',' || count(distinct snapshot_id) || ',' || bool_and(snapshot_id = '{LATEST}') from league_roster_players('{LEAGUE}', '{TEAM_A}');", role="anon")
+check("picker: a team's players from the newest export, free agents left out (25 - 1)", rows == "24,1,true", rows)
+st = psql(f"select string_agg(roster_status, ',' order by roster_id) from league_roster_players('{LEAGUE}', '{TEAM_A}') where roster_id in ({A_FIRST}, {A_FIRST + 1}, {A_FIRST + 3});", role="anon")
+check("picker: roster status (IR, practice squad, roster)", st == "IR,PRACTICE SQUAD,ROSTER", st)
+one = psql(f"select concat_ws('|', full_name, calc_position, dev, years_pro, injury_rating) from league_roster_players('{LEAGUE}', '{TEAM_A}') where roster_id = {A_FIRST + 3};", role="anon")
+check("picker: fields (name, calculator position, dev, years pro, injury)", one.startswith(f"P {A_FIRST + 3}|") and (one.endswith("|Normal|3|90") or one.endswith("|Normal|0|90")), one)
+ls_row = psql(f"select calc_position from league_roster_players('{LEAGUE}', '{TEAM_A}') where madden_position = 'LS' limit 1;", role="anon")
+check("picker: long snappers come back as LS (the page leaves them out)", ls_row in ("LS", ""), ls_row)
+check("picker: another team's players are not mixed in",
+      psql(f"select count(*) from league_roster_players('{LEAGUE}', '{TEAM_A}') r join player_history h on h.roster_id = r.roster_id and h.snapshot_id = r.snapshot_id where league_team_of(h.league_id, h.team_id) <> '{TEAM_A}';") == "0")
+check("picker: unknown league -> none", psql(f"select count(*) from league_roster_players('Nope', '{TEAM_A}');", role="anon") == "0")
+
+# ---------------------------------------------------------------- picked players link in the ledger
+def player_asset(rid, snapshot=LATEST, edited=()):
+    return {"id": 1, "type": "Player", "name": "Typed Differently", "pick": "1.01", "timing": "Current draft", "ovr": "80", "age": "25",
+            "pos": "CB", "dev": "Normal", "cap": "3", "years": "2", "league": "3", "current": "Starter", "projected": "Starter",
+            "value": 20.0, "injury": "90",
+            "source": {"roster_id": rid, "snapshot_id": snapshot, "filled": {"ovr": "80"}, "edited": list(edited)}}
+
+
+TP_ID, TP = submit(trade([pick("4th")], [player_asset(A_FIRST + 3)]))
+link = psql(f"select concat_ws(',', roster_id, match_status, match_method, set_by, snapshot_id = '{LATEST}') from trade_ledger_links where trade_id = '{TP_ID}';")
+check("a picked player is linked at once (EXACT, PICKER), whatever name was typed", link == f"{A_FIRST + 3},EXACT,PICKER,picker,t", link)
+psql(f"select ledger_refresh('{LEAGUE_ID}');")
+check("ledger refresh keeps the picker's link", psql(f"select match_method from trade_ledger_links where trade_id = '{TP_ID}';") == "PICKER")
+TX_ID, _ = submit(trade([pick("5th")], [player_asset(999999999)]))
+check("a roster id from outside the league is not linked", psql(f"select count(*) from trade_ledger_links where trade_id = '{TX_ID}' and match_method = 'PICKER';") == "0")
+TY_ID, _ = submit(trade([pick("6th")], [player_asset(A_FIRST + 4, snapshot="00000000-0000-4000-8000-000000000000")]))
+check("an unknown export id is dropped, the link kept", psql(f"select coalesce(snapshot_id::text, 'none') || ',' || match_method from trade_ledger_links where trade_id = '{TY_ID}';") == "none,PICKER")
+psql("select 1 from public.review_league_trade("
+     f"'{LEAGUE_ID}', '{TP_ID}', 'CORRECT', 'Commish', 'other player', {q(json.dumps(trade([pick('4th')], [player_asset(A_FIRST + 5)])))}::jsonb);", role="service_role")
+link = psql(f"select concat_ws(',', revision, roster_id, match_method) from trade_ledger_links where trade_id = '{TP_ID}' order by revision desc limit 1;")
+check("a correction links its picked player for the new revision", link == f"1,{A_FIRST + 5},PICKER", link)
+check("the source is stored with the trade (for the hand-edited flag)",
+      psql(f"select user_team_assets -> 0 -> 'source' ->> 'roster_id' from trades where id = '{TX_ID}';") == "" or
+      psql(f"select cpu_team_assets -> 0 -> 'source' ->> 'roster_id' from trades where id = '{TX_ID}';") == "999999999")
+
 # ---------------------------------------------------------------- access
+failed, err = psql("select * from insert_trade_assets(gen_random_uuid(), 0, '{}'::jsonb);", role="anon", expect_error=True)
+check("anon can't insert trade assets", failed and "42501" in err, err)
 for fn in [f"commissioner_shadow_list('{LEAGUE_ID}')",
            f"commissioner_shadow_call('{LEAGUE_ID}', gen_random_uuid(), 0, 'NEITHER', null, 'x')",
            f"commissioner_shadow_recompute('{LEAGUE_ID}', gen_random_uuid(), 0, '{{}}'::jsonb, 'x')",

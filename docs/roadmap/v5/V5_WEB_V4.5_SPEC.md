@@ -84,7 +84,7 @@ Four parts: the v5.0 candidate engine, shadow mode, the player picker and the co
   - `submit_league_trade(..., p_posture, p_shadow)`.
   - `commissioner_shadow_list`, `commissioner_shadow_call`, `commissioner_shadow_recompute`.
   - Audit actions `SHADOW_CALL`, `SHADOW_RECOMPUTED`, `CONTRACT_CURVE_FITTED`.
-- **Migration for the picker** (Session C): a read of the roster for the picker and the hand-edited review flag.
+- **Migration `20261129020000_web_v4_5_player_picker.sql`** (Session C): `league_roster_players(name, team)` (members' read) and `insert_trade_assets` linking picked players in the ledger (`PICKER`). The hand-edited flag is worked out in the commissioner's page from `source.edited`.
 - **Edge Functions:**
   - `accept-trade` validates `shadow` (dropped if malformed) and, in Session C, each asset's `source`.
   - New `commissioner-shadow` (LIST, CALL, RECOMPUTE).
@@ -101,7 +101,7 @@ Four parts: the v5.0 candidate engine, shadow mode, the player picker and the co
 
 1. **Engine and its tests.** No DB, no deploy. **Done 2026-11-29:** `valuation-v5.js`, `tests/ruleset-v5.0-candidate.test.js`.
 2. **Shadow mode and the curve.** Migration, functions, the Shadow panel. **Done 2026-11-29** (on `release/web-v4.5`, not deployed).
-3. **Picker.** Then release bumps, runbook, docs and wiki.
+3. **Picker.** Then release bumps, runbook, docs and wiki. **Done 2026-11-29** (`20261129020000_web_v4_5_player_picker.sql`; runbook `V5_WEB_V4.5_RUNBOOK.md`). Long snappers are left out of the picker until Ruleset v5.0.
 
 ## Decisions (Q36–Q43, 2026-11-28)
 
