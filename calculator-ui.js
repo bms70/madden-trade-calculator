@@ -41,6 +41,11 @@ let uid=0,
 let loggingTrade=false;
 
 let lastLoggedSnapshotKey=null;
+// After a submit the traded picks have moved owner. The "Whose pick" lists
+// are refreshed once the trade is edited, not straight away, so the logged
+// trade keeps showing what was submitted (no "Choose whose pick" notice and
+// no pick swapped for another).
+let picksStale=false;
 
 // ----------------------------------------------------------------------------
 // Asset model and HTML helpers
@@ -364,6 +369,10 @@ function render() {
   closeAcceptConfirmation();
   // The outcome line belongs to the trade it was for: editing the trade clears it.
   if(tradeResultKey!==null&&!loggingTrade&&currentSubmissionKey()!==tradeResultKey)showTradeResult('','');
+  if(picksStale&&!loggingTrade&&currentSubmissionKey()!==lastLoggedSnapshotKey) {
+    picksStale=false;
+    if(window.LeagueMode)window.LeagueMode.reloadPicks();
+  }
   if(window.LeagueMode)window.LeagueMode.resolvePicks(state);
   let leagueMode=!!window.LeagueMode?.isLeague();
   // Correction mode (commissioner.js) saves through its own bar, not Submit.
@@ -636,8 +645,9 @@ async function logAcceptedTrade(name,note) {
     $('#status').textContent= `Logged as trade #${tradeNumber}, Unreviewed.`;
     showTradeResult('ok',`✓ Trade #${tradeNumber} went through. It's logged as Unreviewed and shows in Trade History.`);
     if(typeof resetTradeHistory==='function')resetTradeHistory();
-    // The traded picks have moved: refresh the "Whose pick" choices.
-    if(window.LeagueMode)await window.LeagueMode.reloadPicks();
+    // The traded picks have moved: the "Whose pick" choices refresh when the
+    // trade is next edited (picksStale, render()).
+    picksStale=true;
   };
   let failed=async (error,uncertain)=> {
     let message=error||'Trade could not be logged.';

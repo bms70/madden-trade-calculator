@@ -53,3 +53,8 @@ See `docs/roadmap/v5/V5_WEB_V4.0_RUNBOOK.md`.
 - **Commissioner Draft picks: Send a pick.** A row at the top of the panel: choose the draft, the round and whose pick it is (**Pick of**); it shows who owns it **now**; choose the **New owner** and select **Send**. Same audited save as the per-pick owner lists below.
 - **Last updated:** under *Full guide & rules*, the date and time GitHub Pages last published the site (its `Last-Modified`), in the visitor's local time. Automatic; hidden if unavailable.
 - Cache tags `?v=4.0.4`.
+
+## Hotfix (2026-11-28, after a submit)
+
+- **No false "Choose whose pick" after a trade goes through.** Submitting moves the traded picks to their new owners; the page used to refresh the "Whose pick" lists straight away, so the just-logged trade showed "Choose whose pick…" (and could show a different pick) under the green "went through" line. The lists now refresh when the trade is next edited. The trades and pick moves were always correct.
+- Cache tags `?v=4.0.5`.

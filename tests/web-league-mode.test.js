@@ -688,7 +688,16 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   await pel('#acceptConfirm').onsubmit({ preventDefault() {} });
   const psub = pcalls.find(c => c[0] === 'submit');
   check('submission carries each pick_id (players: null)', psub && psub[1].web_release === 'v4.0' && psub[1].user_team_assets.map(a => a.pick_id).join(',') === `${P(4)},${P(2)}` && psub[1].cpu_team_assets[0].pick_id === null);
-  check('after submit the pick choices reload', pcalls.filter(c => c[0] === 'choices').length >= 2 && pcalls.at(-1)[0] === 'choices');
+  // Hotfix 4.0.5: the picks have moved, but the logged trade keeps its picks
+  // (no "Choose whose pick" notice) until it is edited; then the choices reload.
+  const choicesBefore = pcalls.filter(c => c[0] === 'choices').length;
+  prun('render();');
+  check('after submit: no reload yet, picks kept, no pick notice', pcalls.filter(c => c[0] === 'choices').length === choicesBefore && prun('state.A.map(a => a.pick_id).join()') === `${P(4)},${P(2)}` && pel('#pickNotice').hidden === true && pel('#tradeResult').hidden === false);
+  prun("state.B[0].ovr = '83'; render();");
+  await settle();
+  check('after submit: editing the trade reloads the pick choices', pcalls.filter(c => c[0] === 'choices').length === choicesBefore + 1 && pcalls.at(-1)[0] === 'choices' && pel('#tradeResult').hidden === true);
+  prun('render();');
+  check('after the reload: no second reload', pcalls.filter(c => c[0] === 'choices').length === choicesBefore + 1);
 
   // Practice mode: no pick tracking, pick_id null.
   prun("LeagueMode.state.mode = 'PRACTICE'; render();");
