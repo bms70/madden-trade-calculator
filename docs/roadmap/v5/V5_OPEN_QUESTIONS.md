@@ -8,7 +8,6 @@ Last updated: 2026-11-27.
 
 | # | Question | Blocks | Doc |
 |---|---|---|---|
-| 35 | **Player picker for v5.0:** bring it back with shadow mode (Web v4.1), so choosing a player fills in the new v5 field (injury rating) from the export? Or keep it on hold and type it in | How the new v5 fields are entered (Web v4.1) | `V5_RULESET_V5.0_WORKLIST.md` |
 
 ## Future enhancements (not scheduled)
 
@@ -39,6 +38,8 @@ Last updated: 2026-11-27.
 | Question | Answer |
 |---|---|
 | **Ruleset v5.0 scope?** (2026-11-27) | **6 changes:** posture, long snapper, per-pick 2nd/3rd values, durability, position-specific aging, cap efficiency (`V5_RULESET_V5.0_WORKLIST.md`). **Development trajectory dropped:** v4.4 already rewards youth |
+| **Player picker (Q35)?** (2026-11-28) | **Yes, in Web v4.1** with shadow mode: fills every field from the export (including injury rating); every field stays editable; hand-edited fields are flagged |
+| **Ruleset v5.0 values?** (2026-11-28) | Agreed in [`V5_PHASE7_PROPOSAL.md`](V5_PHASE7_PROPOSAL.md): posture (+4π% / −1.5π%), LS ×0.50, picks (1.32 = 56, 2.01–2.32 = 47–31, 3.01–3.32 = 18–13, 4th–7th 8/5/3/1), durability (88+ none → ×0.92 at 75), aging by position (+1 year for 80+), contract S-curve (true rookies vs 1+, ×1.10 ± 5%, last year 11/16, overpay ≤ ¼ of length bonus, refit at Draft complete), verdict rule (same-position swap within 5%; 1.5-point tolerance) |
 | **Calibration and human-to-human trades?** (2026-11-28) | **Left out:** calibration uses human-vs-CPU trades only. Posture protection for human teams applies only against CPU teams; the FYI warnings stay everywhere |
 | **Owner mode?** (2026-11-28) | **In Web v5.0:** new league setup, running leagues, repairs, oversight, feedback inbox. **Sign in with GitHub** (owner's user ID only), stays signed in until sign-out or 30 days unused, typed confirmation for risky actions (`V5_RULESET_V5.0_WORKLIST.md`) |
 | **Feedback?** (2026-11-28) | **In Web v5.0**, owner-only, built but shown as **"Coming soon"** until turned on |

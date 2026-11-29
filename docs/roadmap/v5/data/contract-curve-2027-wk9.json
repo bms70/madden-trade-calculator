@@ -1,0 +1,166 @@
+{
+  "description": "Ruleset v5.0 candidate contract curve (Phase 7). Fitted 2026-11-28 from the league's current export (season 2027, week 9): 1,698 rostered players. 'usual' cap hit ($M) = exp(L + (U - L) / (1 + exp(-k * (OVR - m))) + offset[position|group]); 'spread' is the typical distance in log terms. Group: rookie = 0 years pro, veteran = 1+. Groups with fewer than 10 players use their position's combined offset and spread. Refit at Draft complete each season.",
+  "fitted_from": {
+    "season": 2027,
+    "week": 9,
+    "players": 1698
+  },
+  "shape": {
+    "L": -0.02317,
+    "U": 3.46316,
+    "k": 0.15105,
+    "m": 82.85135
+  },
+  "groups": {
+    "CB|rookie": {
+      "offset": -0.1459,
+      "spread": 0.3,
+      "n": 18
+    },
+    "CB|veteran": {
+      "offset": -0.1468,
+      "spread": 0.5757,
+      "n": 144
+    },
+    "DT|rookie": {
+      "offset": -0.1038,
+      "spread": 0.4191,
+      "n": 15
+    },
+    "DT|veteran": {
+      "offset": -0.2234,
+      "spread": 0.5685,
+      "n": 114
+    },
+    "EDGE|rookie": {
+      "offset": 0.1376,
+      "spread": 0.4706,
+      "n": 26
+    },
+    "EDGE|veteran": {
+      "offset": -0.1507,
+      "spread": 0.7055,
+      "n": 127
+    },
+    "FB|rookie": {
+      "offset": 0.239,
+      "spread": 0.4982,
+      "n": 7
+    },
+    "FB|veteran": {
+      "offset": -0.3632,
+      "spread": 0.3691,
+      "n": 22
+    },
+    "HB|rookie": {
+      "offset": -0.2141,
+      "spread": 0.3117,
+      "n": 22
+    },
+    "HB|veteran": {
+      "offset": -0.3329,
+      "spread": 0.4893,
+      "n": 80
+    },
+    "IOL|rookie": {
+      "offset": -0.0691,
+      "spread": 0.3763,
+      "n": 38
+    },
+    "IOL|veteran": {
+      "offset": -0.072,
+      "spread": 0.5614,
+      "n": 172
+    },
+    "K|rookie": {
+      "offset": 0.9485,
+      "spread": 0.3,
+      "n": 1
+    },
+    "K|veteran": {
+      "offset": -0.1045,
+      "spread": 0.451,
+      "n": 32
+    },
+    "LB|rookie": {
+      "offset": 0.194,
+      "spread": 0.4953,
+      "n": 35
+    },
+    "LB|veteran": {
+      "offset": -0.2505,
+      "spread": 0.5069,
+      "n": 148
+    },
+    "LS|rookie": {
+      "offset": 0.1412,
+      "spread": 0.365,
+      "n": 12
+    },
+    "LS|veteran": {
+      "offset": 0.4158,
+      "spread": 0.6184,
+      "n": 23
+    },
+    "OT|rookie": {
+      "offset": 0.0983,
+      "spread": 0.4481,
+      "n": 28
+    },
+    "OT|veteran": {
+      "offset": 0.1597,
+      "spread": 0.6653,
+      "n": 121
+    },
+    "P|rookie": {
+      "offset": -0.1444,
+      "spread": 0.3,
+      "n": 3
+    },
+    "P|veteran": {
+      "offset": -0.1005,
+      "spread": 0.6051,
+      "n": 31
+    },
+    "QB|rookie": {
+      "offset": 0.1031,
+      "spread": 0.3182,
+      "n": 18
+    },
+    "QB|veteran": {
+      "offset": 0.4754,
+      "spread": 0.6172,
+      "n": 64
+    },
+    "S|rookie": {
+      "offset": 0.2033,
+      "spread": 0.4805,
+      "n": 12
+    },
+    "S|veteran": {
+      "offset": -0.4981,
+      "spread": 0.4183,
+      "n": 125
+    },
+    "TE|rookie": {
+      "offset": 0.0615,
+      "spread": 0.4869,
+      "n": 13
+    },
+    "TE|veteran": {
+      "offset": 0.0396,
+      "spread": 0.5034,
+      "n": 80
+    },
+    "WR|rookie": {
+      "offset": -0.0063,
+      "spread": 0.5444,
+      "n": 22
+    },
+    "WR|veteran": {
+      "offset": -0.291,
+      "spread": 0.5988,
+      "n": 145
+    }
+  }
+}

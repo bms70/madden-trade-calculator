@@ -6,7 +6,7 @@ The v5.0 work list: what goes into Ruleset v5.0 and Web v5.0, and the order. Dec
 
 | Decision | Answer |
 |---|---|
-| Scope | **6 changes** in Ruleset v5.0. Development trajectory was dropped (2026-11-27): v4.4 already rewards youth through dev trait × age, the early-career bonus and cornerstone scarcity |
+| Scope | **6 value changes + 1 verdict change** in Ruleset v5.0 (the verdict change added 2026-11-28). Development trajectory was dropped (2026-11-27): v4.4 already rewards youth through dev trait × age, the early-career bonus and cornerstone scarcity. **Exact rules and values: [`V5_PHASE7_PROPOSAL.md`](V5_PHASE7_PROPOSAL.md)** |
 | How values are set | **Judgment first, checked by shadow mode** (the sample is about 10–30 trades a season). Phase 6 confirms or adjusts where its evidence allows |
 | When v5.0 takes over | **As soon as it passes the gates**, mid-season if need be |
 | Human-to-human trades (2026-11-28) | **Left out of calibration**: if one human gets the better of another, that's part of the game. Calibration uses human-vs-CPU trades, judged by who controlled each team at the time |
@@ -30,9 +30,9 @@ Starting values are proposed in Phase 7 and tuned in shadow mode. Guardrails: ev
 
 | Step | Phase | Release | Work | Status |
 |---|---|---|---|---|
-| 1 | 6, part 1 | — | Replay every logged trade under v4.4; look for gaps by position, premium status, pick timing, quantity-for-quality, corrections and posture. **Human-vs-CPU trades only.** SQL: `sql/v5-phase6-trade-export.sql` | **Now** |
-| 2 | 7 | docs | Proposal: exact rule and starting value for each change, worked examples, impact vs v4.4, regression spec | Next |
-| 3 | 8 | **Web v4.1** | Shadow mode: the v5 candidate (its own engine file) runs next to v4.4 on every trade; members still see v4.4; the commissioner sees where v5 differs and why. New input field: injury rating, optional until v5.0 | After step 2 |
+| 1 | 6, part 1 | — | Replay every logged trade under v4.4; look for gaps by position, premium status, pick timing, quantity-for-quality, corrections and posture. **Human-vs-CPU trades only.** SQL: `sql/v5-phase6-trade-export.sql` | **Done 2026-11-28:** five trades (#12, #15, #16, #18, #19), all reproduced exactly, all FAIR, no v4.4 errors; cap-tier cliff confirmed |
+| 2 | 7 | docs | Proposal: exact rule and starting value for each change, worked examples, impact vs v4.4, shadow plan | **Done 2026-11-28:** [`V5_PHASE7_PROPOSAL.md`](V5_PHASE7_PROPOSAL.md) (Gate C) |
+| 3 | 8 | **Web v4.1** | Shadow mode: the v5 candidate (its own engine file) runs next to v4.4 on every trade; members still see v4.4; the commissioner sees where v5 differs and why. **Player picker** in League mode fills every field from the export (including the new injury rating); hand-edited fields are flagged | **Next** |
 | 4 | 6, part 2 | — | League-wide calibration from player history (aging by position, durability, picks) | After the first offseason export |
 | 5 | 8 | — | Tune from shadow results; league approval (Gate D) | — |
 | 6 | 9 | **Web v5.0 + Ruleset v5.0** | v5 official; "gives" layout (Q32); **Owner mode** and **feedback** (below); `CANONICAL_RULESET_v5.0.md`, regression, How to Use, wiki, Excel workbook; `accept-trade` takes only v5.0 / v5.0; v4.4 archived. Owner mode can be built while the ruleset is in shadow mode | — |
@@ -66,5 +66,5 @@ Not duplicated: team control, moving a pick, linking a player and roster moves s
 ## Open
 
 - **Next update (any release or hotfix):** a **"Last updated"** date and time under *Full guide & rules*, read automatically from the GitHub Pages publish time, shown in the visitor's local time.
-- **Player picker (Q35):** bring it back with shadow mode (Web v4.1) so choosing a player fills in the injury rating from the export, or keep it on hold and type it in. With development trajectory dropped and aging by position only, injury rating is the only new field.
+- **Player picker (Q35): decided 2026-11-28:** built with shadow mode in **Web v4.1**.
 - Set in the Phase 7 proposal: posture effect sizes, durability multipliers and floor, aging decay rates by group, the cap-efficiency curve, and the 2nd/3rd per-pick values.

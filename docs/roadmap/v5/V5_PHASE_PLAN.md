@@ -102,6 +102,7 @@ The finish line is **Web v5.0 + Ruleset v5.0**. Releases before that follow thes
 - **Exit:** repeatable evidence for what to keep, retune, add or reject.
 
 ### Phase 7 — v5.0 model proposal · docs
+- **Done 2026-11-28:** [`V5_PHASE7_PROPOSAL.md`](V5_PHASE7_PROPOSAL.md): six value changes plus a verdict-rule change, checked against the five logged trades and the league's contract and injury data.
 - **Scope (2026-11-27): the candidates below plus per-pick 2nd/3rd values (Q34), except development trajectory (dropped)**, with starting values set by judgment and checked in shadow mode. Aging is by position only (QB from 31, K/P/LS from 33).
 Each candidate factor is classified Keep / Retune / Add / Reject, with evidence:
 
