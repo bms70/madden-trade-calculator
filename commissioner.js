@@ -36,6 +36,8 @@
   'use strict';
 
   const STORE_NAME = 'maddenTrade.commissionerName';
+  // Owner mode (Web v5.0): the name an owner-opened session acts under.
+  const OWNER_NAME = 'Site owner';
 
   const area = {
     session: null,        // { token, expiresAt, leagueId, leagueName }
@@ -273,8 +275,13 @@
     $('#commUnlocked').hidden = !league || !valid;
     if (league) text('#commLeagueName', league.name);
     if (valid) {
-      text('#commSessionStatus', `Signed in to ${area.session.leagueName} until ${new Date(area.session.expiresAt).toLocaleTimeString()}.`);
+      let until = new Date(area.session.expiresAt).toLocaleTimeString();
+      text('#commSessionStatus', area.session.owner
+        ? `Opened ${area.session.leagueName} as the site owner (Owner mode) until ${until}. Actions are recorded as the site owner.`
+        : `Signed in to ${area.session.leagueName} until ${until}.`);
     }
+    let name = $('#commName');
+    if (name) name.readOnly = !!(valid && area.session.owner);
   }
 
   // --------------------------------------------------------------------------
@@ -282,7 +289,10 @@
   // --------------------------------------------------------------------------
 
   function signOut(message) {
+    let wasOwner = !!area.session?.owner;
     area.session = null;
+    let nameField = $('#commName');
+    if (wasOwner && nameField && nameField.value === OWNER_NAME) nameField.value = storageGet(STORE_NAME) || '';
     area.trades = [];
     area.pending = null;
     area.notice = '';
@@ -323,10 +333,38 @@
     paint();
   }
 
+  // Owner mode (Web v5.0): signed in as the site owner, the Commissioner area
+  // opens in any league without the password. Actions are recorded as the site
+  // owner (the function sets the name; the database gives it the owner role).
+  async function openAsOwner() {
+    let league = entered();
+    if (!league || area.signingIn || !window.OwnerMode?.signedIn()) return false;
+    area.signingIn = true;
+    text('#commStatus', 'Opening as the site owner...');
+    try {
+      let session = await window.OwnerMode.commissionerSession(league.id);
+      if (!session || session.leagueId !== league.id || entered()?.id !== league.id) {
+        text('#commStatus', '');
+        return false;
+      }
+      area.session = session;
+      text('#commStatus', '');
+      let name = $('#commName');
+      if (name) name.value = OWNER_NAME;
+      paint();
+      await loadAll();
+      return true;
+    } finally {
+      area.signingIn = false;
+    }
+  }
+
   // 401 from any function = the session is over.
   function handleFailure(result, statusId) {
     if (result.status === 401) {
+      let wasOwner = !!area.session?.owner;
       signOut('Your commissioner session ended. Sign in again.');
+      if (wasOwner) openAsOwner();
       return;
     }
     text(statusId, result.error);
@@ -1226,6 +1264,7 @@
   // --------------------------------------------------------------------------
 
   function commissionerName() {
+    if (area.session?.owner) return OWNER_NAME;
     let input = $('#commName');
     let name = input ? input.value.trim() : '';
     if (name.length < 1 || name.length > 60) {
@@ -1479,10 +1518,18 @@
 
   window.CommissionerArea = Object.freeze({
     // Commissioner tab opened.
-    show() {
+    async show() {
       paint();
       if (sessionValid()) return loadAll();
       if (area.session) signOut('Your commissioner session ended. Sign in again.');
+      if (window.OwnerMode) {
+        await window.OwnerMode.ready;
+        await openAsOwner();
+      }
+    },
+    // Owner signed out: an owner-opened session ends with it.
+    ownerSignedOut() {
+      if (area.session?.owner) signOut('');
     },
     // League entered, left, or mode changed: a session only works for its league.
     leagueChanged() {
