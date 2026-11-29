@@ -2150,3 +2150,47 @@ textarea:focus-visible {
   font-size: 11px;
   color: var(--muted);
 }
+
+/* Web v4.5: Shadow (Ruleset v5.0 candidate) */
+.comm-shadow-tally {
+  margin: 4px 0 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.comm-shadow-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+
+.comm-shadow-call.active {
+  border-color: var(--blue);
+  color: var(--blue);
+  font-weight: 800;
+}
+
+.comm-shadow-table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.comm-shadow-table th,
+.comm-shadow-table td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.comm-shadow-table .num {
+  text-align: right;
+}
+
+.comm-shadow-total td {
+  font-weight: 800;
+}

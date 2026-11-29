@@ -36,16 +36,17 @@ Four parts: the v5.0 candidate engine, shadow mode, the player picker and the co
 
 **Drivers** are computed in the browser at submission. A change counts as a driver when switching it off moves the gap by at least 0.5 points or changes the verdict. Possible drivers: contract, picks, aging, durability, posture, LS, verdict rule.
 
-**Stored** in `trades.shadow` (jsonb, at most 8000 characters). `accept-trade` checks its shape but doesn't recompute it. Like the v4.4 numbers, it's the browser's work, audited by the commissioner.
+**Stored** in `trades.shadow` (jsonb, at most 8000 characters), with the trade revision it is for. `accept-trade` checks its shape but doesn't recompute it. Like the v4.4 numbers, it's the browser's work, audited by the commissioner. **It never blocks a trade:** a missing engine or curve leaves it out, and a malformed one is dropped (stored as null). Members' reads (`league_trade_history`) never return it.
 
 **Commissioner → Shadow (new collapsible panel):**
-- By default, trades where v5.0 and v4.4 **disagree**: a different verdict, or v5 moved the distance by **2% or more** (Q43). An **All trades** toggle shows the rest. Human-vs-human trades are hidden unless toggled on (Q37). For each trade: v4.4 verdict → v5.0 verdict, distance, the drivers, and the two teams with their human/CPU control.
+- By default, trades where v5.0 and v4.4 **disagree**: a different verdict, or v5.0 moves the **balance** by **2 points or more** (Q43). Balance = (A − B) ÷ the larger package, so a move inside the FAIR window counts too; the line says which team it moves toward. An **All trades** toggle shows the rest. Human-vs-human trades are hidden unless toggled on (Q37). For each trade: v4.4 verdict → v5.0 verdict, distance, the drivers, and the two teams with their human/CPU control.
 - Expand a trade to see a per-asset table (v4.4 vs v5.0 values).
 - **Call:** *v4.4 right* / *v5.0 right* / *neither*, with an optional note (audited `SHADOW_CALL`). The call can be changed later.
 - A **tally** for Gate D: human-vs-CPU disagreements, the calls, and how many trades are left of the 15.
-- **Recompute** (Q38) reruns v5 in the commissioner's browser against the trade as stored now. It's used for trades from before v4.5, after a correction, and after a curve refit.
+- **Recompute** (Q38) reruns v5 in the commissioner's browser against the trade as stored now, with its stored posture and the league's current curve. One button per trade, plus **Recompute N trades without a current result**. It's used for trades from before v4.5, after a correction (done automatically when the correction is saved), and when a newer engine or curve is available.
+- **Calls are tied to a revision.** A correction makes the trade's call stale: it's shown as "earlier call", doesn't count, and the trade needs a recompute before a new call (Q39). Every call and recompute is audited (`SHADOW_CALL`, `SHADOW_RECOMPUTED`, with the result it replaced).
 
-**Review queue:** a trade whose v5.0 verdict differs from v4.4 is flagged **v5 differs**. This is information only; it never blocks anything.
+**Review queue:** a trade whose v5.0 verdict differs from v4.4 is flagged **v5 differs (verdict)**. Commissioner only, information only; it never blocks anything.
 
 ## 3. Player picker (League mode)
 
@@ -69,24 +70,25 @@ Four parts: the v5.0 candidate engine, shadow mode, the player picker and the co
 ## 4. Contract curve as league data
 
 - **New table `contract_curves`:** league, season, source export, fitted-at time, method (`seed` / `auto` / `manual`), and the curve JSON in the same shape as [`data/contract-curve-2027-wk9.json`](data/contract-curve-2027-wk9.json). One row is **current** per league, and older rows are kept so any trade can be re-checked against the curve it used.
-- **Seed:** the migration loads the week 9 file as the main league's first curve (method `seed`). The league is named in the release step, not in the repo.
-- **Automatic refit:** this runs on the **first export after Draft complete** (Q42), so that the rookies' contracts are in it. The S-curve **shape is held** and only each group's offset and spread are refit, which is closed-form and runs in SQL. The refit method has to reproduce the seed file's offsets and spreads from the week 9 export (a build check).
-- **Manual refit:** Owner mode (Web v5.0) adds this, including refitting the shape. Until then the owner can run it as an SQL command.
-- **Browser access:** the page reads the current curve with the league data it already loads.
+- **Seed:** the migration loads the week 9 file, unchanged, as the first curve of every active league that has an export (today, the main league; method `SEED`). No league name in the repo.
+- **Automatic refit:** on the **first complete export after Draft complete** (Q42), once its burst has closed (10 minutes quiet), so that the rookies' contracts are in it. Checked when the curve is read; once per Draft complete. The S-curve **shape is held** and each position/group is refit from that export's rostered players: offset = mean residual of ln(cap hit) against the shape, spread = root-mean-square around it, at least 0.3. Groups under 10 players still pool their position at read time. Audited `CONTRACT_CURVE_FITTED` (SYSTEM).
+- **Build check (owner SQL, at release):** `owner_contract_curve_check(name, 2027, 9)` refits the week 9 export and lists each group's n, offset and spread next to the seed. They should match; if n differs, the roster statuses can be varied (a fourth argument).
+- **Manual refit:** `owner_refit_contract_curve(name, season, week)` (owner SQL, audited as SITE_OWNER). Owner mode (Web v5.0) adds a button, and refitting the shape itself.
+- **Browser access:** `league_contract_curve(name)` (members' read): the page loads it with the league; the Shadow panel loads it for recompute. A failed refit never blocks the read.
 
 ## Backend
 
-- **Migration `2026120xxxxxxx_web_v4_5_shadow_and_picker.sql`:**
-  - `trades.shadow`, `shadow_calls`, `contract_curves` and the refit function. The refit is hooked into the receiver when Draft complete is pending.
-  - `submit_league_trade(..., p_shadow)`.
-  - `commissioner_shadow_list`, `commissioner_shadow_call`, `commissioner_shadow_recompute` (store a recomputed shadow).
-  - A read of the roster for the picker.
-  - A review flag for hand-edited fields.
-  - New audit actions `SHADOW_CALL` and `SHADOW_RECOMPUTED`.
+- **Migration `20261129010000_web_v4_5_shadow_and_curve.sql`** (Session B, done):
+  - `trades.shadow`, `shadow_calls` (one call per trade, with its revision), `contract_curves` (+ seed).
+  - `v5_position`, `contract_curve_fit`, `refit_contract_curve`, `maybe_refit_contract_curve`, `league_contract_curve` (members' read), `owner_contract_curve_check`, `owner_refit_contract_curve`.
+  - `submit_league_trade(..., p_posture, p_shadow)`.
+  - `commissioner_shadow_list`, `commissioner_shadow_call`, `commissioner_shadow_recompute`.
+  - Audit actions `SHADOW_CALL`, `SHADOW_RECOMPUTED`, `CONTRACT_CURVE_FITTED`.
+- **Migration for the picker** (Session C): a read of the roster for the picker and the hand-edited review flag.
 - **Edge Functions:**
-  - `accept-trade` validates `shadow` and each asset's `source`.
+  - `accept-trade` validates `shadow` (dropped if malformed) and, in Session C, each asset's `source`.
   - New `commissioner-shadow` (LIST, CALL, RECOMPUTE).
-  - `review-trade`: a correction recomputes the shadow and clears any call; the old result and call stay in the audit log (Q39).
+  - `review-trade` is unchanged: the correction screen recomputes the shadow right after saving (a stale shadow shows "recompute" if that step fails).
 - **Release:** the header becomes Web v4.5 and `web_release` becomes v4.5, with new cache tags. `SUPPORTED_RELEASES` gets `"v4.5": "v4.4"`, and v4.0 stays accepted until the runbook cleanup. Deploy the functions before the merge.
 - **Tests:**
   - the new engine test
@@ -98,7 +100,7 @@ Four parts: the v5.0 candidate engine, shadow mode, the player picker and the co
 ## Build order (separate sessions)
 
 1. **Engine and its tests.** No DB, no deploy. **Done 2026-11-29:** `valuation-v5.js`, `tests/ruleset-v5.0-candidate.test.js`.
-2. **Shadow mode and the curve.** Migration, functions, the Shadow panel.
+2. **Shadow mode and the curve.** Migration, functions, the Shadow panel. **Done 2026-11-29** (on `release/web-v4.5`, not deployed).
 3. **Picker.** Then release bumps, runbook, docs and wiki.
 
 ## Decisions (Q36–Q43, 2026-11-28)

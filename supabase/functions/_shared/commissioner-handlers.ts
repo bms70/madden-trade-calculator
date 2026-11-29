@@ -2,7 +2,7 @@
 //   commissioner-login, commissioner-session-check, review-trade,
 //   commissioner-audit-log, commissioner-teams (v2.1),
 //   commissioner-picks and commissioner-snapshots (v3.0),
-//   commissioner-activity (v4.0)
+//   commissioner-activity (v4.0), commissioner-shadow (v4.5)
 // Each function's index.ts wires in Supabase and the secret; this file has no
 // Deno or Supabase APIs, so it is tested in Node.
 
@@ -23,6 +23,7 @@ import {
 import {
   SUPPORTED_RELEASES,
   tradeForStorage,
+  validateShadow,
   validateTradePayload,
 } from "./trade-validation.ts";
 
@@ -701,4 +702,116 @@ export async function handleCommissionerActivity(request: Request, deps: Commiss
   }
 
   return failure("Unknown activity action.", 400);
+}
+
+// ---------------------------------------------------------------------------
+// commissioner-shadow (Web v4.5): Ruleset v5.0 shadow mode
+//   LIST:      every non-reversed trade with its v4.4 result, shadow result
+//              and call (the browser compares and filters)
+//   CALL:      { trade_id, revision, call: V44_RIGHT | V5_RIGHT | NEITHER | null, note? }
+//   RECOMPUTE: { trade_id, revision, shadow } computed in the commissioner's browser
+// ---------------------------------------------------------------------------
+const shadowCalls = new Set(["V44_RIGHT", "V5_RIGHT", "NEITHER"]);
+
+export async function handleCommissionerShadow(request: Request, deps: CommissionerDeps): Promise<Response> {
+  const start = await begin(request, deps);
+  if ("response" in start) return start.response;
+  const { body, secret } = start;
+
+  const session = await requireSession(body, secret, deps);
+  if ("response" in session) return session.response;
+
+  const action = typeof body.action === "string" ? body.action.trim().toUpperCase() : "LIST";
+  const fail = (error: { code?: string; message: string }, fallback: string, what: string) => {
+    const status = statusForDatabaseError(error.code);
+    logger(deps)(what, error);
+    return failure(status === 500 ? fallback : error.message, status);
+  };
+
+  if (action === "LIST") {
+    const { data, error } = await deps.rpc("commissioner_shadow_list", { p_league_id: session.leagueId });
+    if (error) return fail(error, "The Shadow list could not be loaded.", "Shadow list failed:");
+    const rows = Array.isArray(data) ? data as Record<string, unknown>[] : [];
+    return jsonResponse({
+      ok: true,
+      trades: rows.map((r) => ({
+        tradeId: r.trade_id,
+        tradeNumber: r.trade_number,
+        acceptedAt: r.accepted_at,
+        reviewStatus: r.review_status,
+        currentRevision: r.current_revision,
+        submittingTeam: r.submitting_team,
+        submittingControl: r.submitting_control,
+        otherTeam: r.other_team,
+        otherControl: r.other_control,
+        userTeamAssets: r.user_team_assets,
+        cpuTeamAssets: r.cpu_team_assets,
+        userAdjustedValue: r.user_adjusted_value,
+        cpuAdjustedValue: r.cpu_adjusted_value,
+        verdict: r.verdict,
+        evaluationMode: r.evaluation_mode,
+        posture: r.posture,
+        shadow: r.shadow,
+        call: r.call,
+        callNote: r.call_note,
+        calledBy: r.called_by,
+        calledAt: r.called_at,
+        staleCall: r.stale_call,
+      })),
+    });
+  }
+
+  const tradeId = typeof body.trade_id === "string" ? body.trade_id.trim() : "";
+  if (!uuidPattern.test(tradeId)) return failure("A valid trade is required.", 400);
+  const revision = body.revision;
+  if (typeof revision !== "number" || !Number.isInteger(revision) || revision < 0) {
+    return failure("A valid revision is required.", 400);
+  }
+  const commissionerName = trimmedString(body.commissioner_name, 60);
+  if (!commissionerName) return failure("Commissioner name must be 1 to 60 characters.", 400);
+
+  if (action === "CALL") {
+    let call: string | null = null;
+    if (body.call !== null && body.call !== undefined) {
+      call = typeof body.call === "string" ? body.call.trim().toUpperCase() : "";
+      if (!shadowCalls.has(call)) return failure("Unknown call.", 400);
+    }
+    let note: string | null = null;
+    if (body.note !== undefined && body.note !== null) {
+      if (typeof body.note !== "string") return failure("The note must be text.", 400);
+      const trimmed = body.note.trim();
+      if (trimmed.length > 300) return failure("The note must be 300 characters or fewer.", 400);
+      note = trimmed.length ? trimmed : null;
+    }
+    const { data, error } = await deps.rpc("commissioner_shadow_call", {
+      p_league_id: session.leagueId,
+      p_trade_id: tradeId,
+      p_revision: revision,
+      p_call: call,
+      p_note: note,
+      p_commissioner_name: commissionerName,
+    });
+    if (error) return fail(error, "The call could not be saved.", "Shadow call failed:");
+    const row = firstRow(data);
+    if (!row) return failure("The call could not be saved.", 500);
+    return jsonResponse({ ok: true, call: { call: row.call ?? null, revision: row.revision } });
+  }
+
+  if (action === "RECOMPUTE") {
+    const check = validateShadow(body.shadow);
+    if (!check.valid || !check.shadow) return failure("The shadow result is invalid.", 400);
+    const { data, error } = await deps.rpc("commissioner_shadow_recompute", {
+      p_league_id: session.leagueId,
+      p_trade_id: tradeId,
+      p_revision: revision,
+      p_shadow: check.shadow,
+      p_commissioner_name: commissionerName,
+    });
+    if (error) return fail(error, "The trade could not be recomputed.", "Shadow recompute failed:");
+    const row = firstRow(data);
+    if (!row) return failure("The trade could not be recomputed.", 500);
+    return jsonResponse({ ok: true, shadow: { revision: row.revision, verdict: row.verdict } });
+  }
+
+  return failure("Unknown Shadow action.", 400);
 }

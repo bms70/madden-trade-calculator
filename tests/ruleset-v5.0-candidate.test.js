@@ -159,6 +159,13 @@ check('drivers name the changes that move a trade', (() => {
   return Array.isArray(d) && d.includes('picks') && !d.includes('durability');
 })());
 
+check('shadowResult: the stored shape', (() => {
+  let r = V5.shadowResult({ A: [pick('Mid 2nd', 'Current draft', 14)], B: [pick('Late 2nd', 'Current draft', 30)] }, { curve, curveId: 'c-1' });
+  return r.engine === V5.VERSION && r.curve_id === 'c-1' && typeof r.A.adj === 'number' && r.verdict && r.mode === 'DRAFT_ONLY' &&
+    Array.isArray(r.drivers) && r.assets.A.length === 1 && JSON.stringify(r).length < 8000;
+})());
+check('shadowResult: incomplete trade -> null', V5.shadowResult({ A: [pick('4th')], B: [] }, ctx) === null);
+
 // ---------------------------------------------------------------------------
 // 2. Every switch off = valuation.js (v4.4), exactly
 // ---------------------------------------------------------------------------

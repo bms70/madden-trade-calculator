@@ -108,7 +108,8 @@ const historySrc = read('trade-history.js');
 const commSrc = read('commissioner.js');
 const baselineUiSrc = execFileSync('git', ['show', 'ruleset-v4.4-baseline:calculator-ui.js'], { cwd: root, encoding: 'utf8' });
 
-const PAGE = [['valuation.js', valuationSrc], ['league-mode.js', leagueSrc], ['calculator-ui.js', uiSrc], ['trade-history.js', historySrc], ['commissioner.js', commSrc]];
+const valuationV5Src = read('valuation-v5.js');
+const PAGE = [['valuation.js', valuationSrc], ['valuation-v5.js', valuationV5Src], ['league-mode.js', leagueSrc], ['calculator-ui.js', uiSrc], ['trade-history.js', historySrc], ['commissioner.js', commSrc]];
 const current = () => { const w = makeWindow(); load(w, PAGE); return w; };
 const baseline = () => { const w = makeWindow(); load(w, [['valuation.js', valuationSrc], ['calculator-ui.js', baselineUiSrc]]); return w; };
 const run = (w, code) => vm.runInContext(code, w.ctx);
@@ -267,6 +268,9 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   check('submission keeps every snapshot field', Object.keys(snap).every(k => JSON.stringify(sub[k]) === JSON.stringify(snap[k])));
   check('name over 60 refused', LM.buildSubmission(snap, 'x'.repeat(61), '') === null && !LM.checkSubmitter('', '').ok);
   check('note over 500 refused', !LM.checkSubmitter('Sam', 'x'.repeat(501)).ok);
+  const withSides = LM.buildSubmission(snap, 'Sam', '', run(w, "({ A: totals('A').arr, B: totals('B').arr })"));
+  check('no sides: no shadow', sub.shadow === null);
+  check('submission adds the v5.0 shadow result (members never see it)', (s => s && s.engine === 'v5.0-candidate.1' && typeof s.A.adj === 'number' && Array.isArray(s.drivers) && !Object.keys(snap).includes('shadow'))(withSides.shadow));
 
   const key = run(w, 'tradeSnapshotKey(buildTradeSnapshot())');
   const k1 = LM.submissionKey(key);
@@ -472,6 +476,9 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
     commissionerSnapshots: async (token, id) => { ccalls.push(['snapshots', token, id]); return { ok: true, data: { ok: true, snapshots: [] }, error: null, status: 200 }; },
     leaguePickChoices: async () => ({ ok: true, picks: [], currentDraftYear: null }),
     commissionerActivity: async (token, id) => { ccalls.push(['activity', token, id]); return { ok: true, data: { ok: true, moves: [], issues: [] }, error: null, status: 200 }; },
+    commissionerShadow: async (token, id) => { ccalls.push(['shadow', token, id]); return { ok: true, data: { ok: true, trades: [] }, error: null, status: 200 }; },
+    leagueContractCurve: async () => ({ ok: false, id: null, curve: null }),
+    shadowRecompute: async args => { ccalls.push(['recompute', args]); return { ok: true, data: { ok: true, shadow: { revision: args.revision, verdict: args.shadow.verdict } }, error: null, status: 200 }; },
   });
   const cw = makeWindow({ storage: cstorage });
   load(cw, PAGE);
@@ -557,6 +564,8 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   await cel('#saveCorrection').onclick();
   const correctCall = ccalls.filter(c => c[0] === 'review')[1];
   check('correction sends CORRECT with the edited v4.0 snapshot', correctCall && correctCall[1].action === 'CORRECT' && correctCall[1].reason === 'Missing pick' && correctCall[1].trade.web_release === 'v4.0' && correctCall[1].trade.cpu_team_assets.length === snapA.cpu_team_assets.length + 1);
+  const recomp = ccalls.find(c => c[0] === 'recompute');
+  check('correction: the new revision\'s shadow result is recomputed and stored', recomp && recomp[1].revision === 1 && recomp[1].tradeId === correctCall[1].tradeId && recomp[1].shadow.engine === 'v5.0-candidate.1' && recomp[1].shadow.assets.B.length === snapA.cpu_team_assets.length + 1);
   check('correction snapshot keeps engine side names', /User Team|CPU Team/.test(JSON.stringify(correctCall[1].trade.trade_intelligence)));
   check('after save: bar hidden, teams restored, trade cleared', !CA.isCorrecting() && cel('#correctionBar').hidden === true && CLM.state.teamA === TEAMS[1].team_id && CLM.state.teamB === '' && vm.runInContext('state.A.length + state.B.length', cw.ctx) === 0);
 
@@ -931,6 +940,74 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   const lk = kcalls.find(c => c[0] === 'link');
   check('link sends trade, asset, player and name; list reloads', lk && lk[1].tradeId === 'trade-12' && lk[1].assetRef === 'O1' && lk[1].rosterId === 555223010 && kel('#commActivityIssues').innerHTML.includes('Every traded player is linked'));
   check('queue flag for a posture warning', KCA._tradeFlags({ id: 'p1', verdict: 'FAIR', posture: { warnings: [{ team: 'DAL', code: 'SELLING_WHILE_WINNING' }] } }, []).includes('Posture warning (DAL)'));
+
+
+  // -------------------------------------------------------------------------
+  // 11. Web v4.5 commissioner: Shadow (Ruleset v5.0 candidate)
+  // -------------------------------------------------------------------------
+  {
+    const curveJson = JSON.parse(read('docs/roadmap/v5/data/contract-curve-2027-wk9.json'));
+    const fixtures = JSON.parse(read('tests/fixtures/v5-worked-trades.json'));
+    const f12 = fixtures.find(f => f.trade === 12), f19 = fixtures.find(f => f.trade === 19);
+    const V5 = require('../valuation-v5.js');
+    const asStored = list => list.map(a => Object.assign({ value: 1 }, a));
+    const shadowOf = (f, rev) => Object.assign(V5.shadowResult({ A: f.A, B: f.B }, { curve: curveJson, curveId: 'curve-1', posture: f.posture }), { revision: rev });
+    const row = (o) => Object.assign({ reviewStatus: 'REVIEWED', currentRevision: 0, submittingControl: 'CPU', otherControl: 'USER', posture: null, call: null, callNote: null, calledBy: null, staleCall: null }, o);
+    let shadowTrades = [
+      row({ tradeId: 's-12', tradeNumber: 12, submittingTeam: 'DAL', otherTeam: 'PHI', userTeamAssets: asStored(f12.A), cpuTeamAssets: asStored(f12.B), userAdjustedValue: 46.75, cpuAdjustedValue: 40.94, verdict: 'FAIR', shadow: shadowOf(f12, 0) }),
+      row({ tradeId: 's-19', tradeNumber: 19, submittingTeam: 'DEN', otherTeam: 'OMH', userTeamAssets: asStored(f19.A), cpuTeamAssets: asStored(f19.B), userAdjustedValue: 7.72, cpuAdjustedValue: 8.88, verdict: 'FAIR', posture: f19.posture, shadow: shadowOf(f19, 0) }),
+      row({ tradeId: 's-20', tradeNumber: 20, submittingTeam: 'PHI', otherTeam: 'AZ', userTeamAssets: asStored(f12.B), cpuTeamAssets: asStored(f12.B), userAdjustedValue: 3, cpuAdjustedValue: 3, verdict: 'FAIR', shadow: null }),
+      row({ tradeId: 's-21', tradeNumber: 21, submittingTeam: 'OMH', otherTeam: 'SEA', submittingControl: 'USER', otherControl: 'USER', userTeamAssets: asStored(f12.A), cpuTeamAssets: asStored(f12.B), userAdjustedValue: 46.75, cpuAdjustedValue: 40.94, verdict: 'FAIR', shadow: shadowOf(f12, 0) }),
+      row({ tradeId: 's-15', tradeNumber: 15, currentRevision: 1, submittingTeam: 'SEA', otherTeam: 'SF', userTeamAssets: asStored(f12.A), cpuTeamAssets: asStored(f12.B), userAdjustedValue: 46.75, cpuAdjustedValue: 40.94, verdict: 'FAIR', shadow: shadowOf(f12, 0), staleCall: 'V5_RIGHT' }),
+    ];
+    const scalls = [];
+    const sstorage = Object.assign({}, kstorage, {
+      commissionerShadow: async (t, id) => { scalls.push(['list', t, id]); return { ok: true, data: { ok: true, trades: shadowTrades }, error: null, status: 200 }; },
+      leagueContractCurve: async name => { scalls.push(['curve', name]); return { ok: true, id: 'curve-1', curve: curveJson }; },
+      shadowCall: async args => { scalls.push(['call', args]); shadowTrades = shadowTrades.map(t => t.tradeId === args.tradeId ? Object.assign({}, t, { call: args.call, calledBy: args.commissionerName, callNote: args.note || null }) : t); return { ok: true, data: { ok: true, call: { call: args.call, revision: args.revision } }, error: null, status: 200 }; },
+      shadowRecompute: async args => { scalls.push(['recompute', args]); shadowTrades = shadowTrades.map(t => t.tradeId === args.tradeId ? Object.assign({}, t, { shadow: Object.assign({}, args.shadow, { revision: args.revision }) }) : t); return { ok: true, data: { ok: true, shadow: { revision: args.revision, verdict: args.shadow.verdict } }, error: null, status: 200 }; },
+    });
+    const sw = makeWindow({ storage: sstorage });
+    load(sw, PAGE);
+    const sel = s => sw.document.querySelector(s);
+    const SCA = vm.runInContext('CommissionerArea', sw.ctx);
+    vm.runInContext("LeagueMode.state.mode = 'LEAGUE';", sw.ctx);
+    sel('#leagueInput').value = 'Sample League';
+    await sel('#leagueEntry').onsubmit({ preventDefault() {} });
+    sel('#commPassword').value = 'right';
+    loginReply = { ok: true, data: { ok: true, session }, error: null, status: 200 };
+    await sel('#commLoginForm').onsubmit({ preventDefault() {} });
+    const listHtml = () => sel('#commShadowList').innerHTML;
+
+    check('shadow: list and curve loaded with the commissioner area', scalls.some(c => c[0] === 'list') && scalls.some(c => c[0] === 'curve' && c[1] === 'Sample League'));
+    check('shadow: #12 shown (FAIR -> QUESTIONABLE), with what drove it', listHtml().includes('Trade #12') && listHtml().includes('v4.4 FAIR → v5.0 QUESTIONABLE, 0.5% outside, favors DAL') && listHtml().includes('What drove it:') && listHtml().includes('contract'));
+    check('shadow: #19 shown: same verdict but the balance moved 2+ points', listHtml().includes('Trade #19') && listHtml().includes('v5.0 moves the balance') && listHtml().includes('toward OMH'));
+    check('shadow: a trade with no result asks for a recompute', listHtml().includes('Trade #20') && listHtml().includes('no v5.0 result yet'));
+    check('shadow: two human teams hidden by default', !listHtml().includes('Trade #21'));
+    check('shadow: a corrected trade shows its stale call and asks for a recompute', listHtml().includes('Trade #15') && listHtml().includes('was for the trade before its correction') && listHtml().includes('earlier version of this trade'));
+    check('shadow: Gate D tally counts human-vs-CPU trades with a current result', sel('#commShadowTally').textContent.startsWith('Gate D: 2 of 15 human-vs-CPU trades. Different verdicts: 1 ·') && sel('#commShadowSummary').textContent === '1 disagreement');
+    const info21 = SCA._shadowInfo(shadowTrades.find(t => t.tradeId === 's-21'));
+    check('shadow: human-vs-human detected (not Gate D)', info21.twoHumans && !info21.humanCpu);
+    sel('#commShadowHumans').checked = true; sel('#commShadowHumans').onchange();
+    check('shadow: include two human teams', listHtml().includes('Trade #21') && listHtml().includes('not counted for Gate D'));
+    sel('#commShadowHumans').checked = false; sel('#commShadowHumans').onchange();
+
+    sel('#commName').value = 'Commish';
+    await SCA._shadowCall('s-12', 'V5_RIGHT');
+    const cl = scalls.find(c => c[0] === 'call');
+    check('shadow: call sends trade, revision, call and name; list reloads', cl && cl[1].tradeId === 's-12' && cl[1].revision === 0 && cl[1].call === 'V5_RIGHT' && cl[1].commissionerName === 'Commish' && listHtml().includes('Call: <b>v5.0 right</b> by Commish'));
+    check('shadow: tally counts the call', sel('#commShadowTally').textContent.includes('v5.0 right 1') && sel('#commShadowTally').textContent.includes('no call yet 0'));
+
+    await SCA._recomputeOne('s-20');
+    const rc = scalls.find(c => c[0] === 'recompute');
+    check('shadow: recompute values the stored trade in the browser with the league curve', rc && rc[1].tradeId === 's-20' && rc[1].revision === 0 && rc[1].shadow.engine === 'v5.0-candidate.1' && rc[1].shadow.curve_id === 'curve-1');
+    await SCA._recomputeMissing();
+    const rcs = scalls.filter(c => c[0] === 'recompute');
+    check('shadow: recompute all does the trades without a current result (the corrected one)', rcs.length === 2 && rcs[1][1].tradeId === 's-15' && rcs[1][1].revision === 1);
+    check('shadow: worked trade #19 recomputes with its stored posture (FAIR)', V5.shadowResult({ A: f19.A, B: f19.B }, { curve: curveJson, posture: f19.posture }).verdict === 'FAIR');
+    check('shadow: review queue flag "v5 differs" (commissioner only)', SCA._tradeFlags({ id: 's-12', verdict: 'FAIR' }, []).includes('v5 differs (QUESTIONABLE)') && !SCA._tradeFlags({ id: 's-19', verdict: 'FAIR' }, []).some(f => f.startsWith('v5 differs')));
+    check('shadow: audit labels', vm.runInContext('CommissionerArea', sw.ctx) && read('commissioner.js').includes("SHADOW_CALL: 'Shadow call'"));
+  }
 
   console.log(`\n${pass} / ${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);
   process.exit(fail ? 1 : 0);

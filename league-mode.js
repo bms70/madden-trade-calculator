@@ -58,6 +58,12 @@
       rows: [],         // rows from league_posture_inputs
       edits: { A: null, B: null },  // { wins, losses, ties } typed by the member
       week: null        // week typed by the member (null = the export's)
+    },
+    curve: {            // Web v4.5: the league's contract curve (Ruleset v5.0 shadow)
+      leagueId: '',
+      loading: false,
+      id: null,
+      curve: null
     }
   };
 
@@ -424,6 +430,37 @@
     return String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   }
 
+  // --------------------------------------------------------------------------
+  // Web v4.5 shadow mode: the Ruleset v5.0 candidate (valuation-v5.js) runs
+  // next to v4.4 on every League submission. Members never see it; a missing
+  // engine or curve, or any error, just leaves the shadow out.
+  // --------------------------------------------------------------------------
+
+  async function loadCurve() {
+    if (!league.entered || !window.MaddenStorage?.leagueContractCurve) return;
+    if (league.curve.leagueId === league.entered.id) return;
+    let entered = league.entered;
+    league.curve = { leagueId: entered.id, loading: true, id: null, curve: null };
+    let result = await window.MaddenStorage.leagueContractCurve(entered.name);
+    if (league.entered !== entered) return;
+    league.curve = { leagueId: entered.id, loading: false, id: result.ok ? result.id : null, curve: result.ok ? result.curve : null };
+  }
+
+  // The compact v5 result for a trade. sides = { A, B }: the calculator's
+  // assets; posture = the FYI snapshot shown (or stored) with the trade.
+  function buildShadow(sides, posture, curve) {
+    try {
+      if (!window.ValuationV5) return null;
+      let c = curve || league.curve;
+      let clean = list => (list || []).map(a => Object.assign({}, a, { injury: a.injury ?? '' }));
+      return window.ValuationV5.shadowResult({ A: clean(sides && sides.A), B: clean(sides && sides.B) },
+        { curve: c && c.curve, curveId: (c && c.id) || null, posture: posture || null });
+    } catch (error) {
+      console.error('Shadow result failed:', error);
+      return null;
+    }
+  }
+
   // Draws the FYI panel (#posturePanel). sides: assets with value.
   function paintPosture(sides) {
     let panel = q('#posturePanel');
@@ -434,6 +471,7 @@
     if (league.posture.leagueId !== league.entered.id || (!league.posture.loaded && !league.posture.loading)) {
       loadPosture();
     }
+    loadCurve();
     if (league.posture.loading) { panel.innerHTML = '<div class="posture-head"><b>League context (FYI)</b></div><p class="posture-note">Loading team records...</p>'; return; }
     if (!postureReady()) {
       panel.innerHTML = `<div class="posture-head"><b>League context (FYI)</b></div><p class="posture-note">${escHtml(league.posture.error || 'No team records yet. They come from the league\'s Snallabot exports.')}</p>`;
@@ -492,8 +530,12 @@
       other_team_id: league.teamB,
       submitter_name: who.name,
       submitter_note: who.note,
-      posture: postureSnapshot(sides)
-    });
+      posture: postureSnapshot(sides),
+      shadow: null
+    }, (() => {
+      let posture = postureSnapshot(sides);
+      return { posture, shadow: buildShadow(sides, posture) };
+    })());
   }
 
   // Duplicate guard: the same trade between the same two teams.
@@ -746,6 +788,8 @@
     setPostureRecord,
     setPostureWeek,
     setCorrectionTrade,
+    loadCurve,
+    buildShadow,
     rememberedSubmitter: () => storageGet(STORE_SUBMITTER) || '',
     rememberSubmitter: name => storageSet(STORE_SUBMITTER, name)
   });

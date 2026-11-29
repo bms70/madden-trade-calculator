@@ -434,6 +434,21 @@
               </details>
             </div>
           </details>
+          <details class="admin-section comm-teams comm-shadow" id="commShadowPanel">
+            <summary class="comm-teams-summary">
+              <span class="comm-teams-title">Shadow</span>
+              <span class="comm-teams-count" id="commShadowSummary"></span>
+              <span class="comm-teams-hint">Ruleset v5.0 candidate next to v4.4</span>
+            </summary>
+            <div class="admin-status" id="commShadowStatus" aria-live="polite"></div>
+            <p class="comm-shadow-tally" id="commShadowTally"></p>
+            <div class="comm-shadow-controls">
+              <label><input type="checkbox" id="commShadowAll"> All trades</label>
+              <label><input type="checkbox" id="commShadowHumans"> Include trades between two human teams</label>
+              <button type="button" class="btn" id="commShadowRecomputeAll" hidden></button>
+            </div>
+            <div class="comm-move-list" id="commShadowList"></div>
+          </details>
           <details class="admin-section comm-teams comm-picks" id="commPicksPanel">
             <summary class="comm-teams-summary">
               <span class="comm-teams-title">Draft picks</span>
@@ -519,6 +534,7 @@
     <script src="./storage.js?v=4.0.5"></script>
     <script src="./theme.js?v=4.0.5"></script>
     <script src="./valuation.js?v=4.0.5"></script>
+    <script src="./valuation-v5.js?v=4.0.5"></script>
     <script src="./league-mode.js?v=4.0.5"></script>
     <script src="./calculator-ui.js?v=4.0.5"></script>
     <script src="./trade-history.js?v=4.0.5"></script>
