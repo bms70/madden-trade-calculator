@@ -1221,6 +1221,123 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     check('owner: Sign in with GitHub goes to Supabase Auth and back to this page', w4.assigned === 'https://auth.test/authorize?redirect_to=' + encodeURIComponent('https://site.test/calc/'));
   }
 
+  // -------------------------------------------------------------------------
+  // 13. Web v5.0 Owner mode part 2 and feedback
+  // -------------------------------------------------------------------------
+  {
+    const OWN = 'D'.repeat(43);
+    const acts = [];
+    let feedbackOn = false;
+    const sent = [];
+    let leagues = [{ id: LEAGUE.id, name: 'Sample League', status: 'ACTIVE', officialRuleset: 'v5.0', teams: 0, humanTeams: 0, activeTrades: 0, unreviewed: 0, snallabotConnected: true, latestExport: null, passwordSet: false }];
+    const reply = (result) => ({ ok: true, data: { ok: true, result }, error: null, status: 200 });
+    const pstorage = Object.assign({}, kstorage, {
+      ownerAuthorizeUrl: () => 'x',
+      siteFlags: async () => ({ ok: true, feedbackEnabled: feedbackOn, error: null }),
+      submitFeedback: async args => { sent.push(args); return { ok: true, status: 'OK', error: null }; },
+      ownerCall: async b => {
+        if (b.action === 'CHECK') return { ok: true, data: { ok: true, signedIn: true, login: 'o', openSessions: 1 }, error: null, status: 200 };
+        if (b.action === 'LEAGUES') return { ok: true, data: { ok: true, leagues }, error: null, status: 200 };
+        acts.push(b);
+        switch (b.action) {
+          case 'SETTINGS': return reply({ feedback_enabled: feedbackOn, feedback_new: 2 });
+          case 'CURVES': return reply({ curves: [{ id: 'c1', method: 'SEED', season: 2027, week: 9, players: 1698, fitted_at: '2026-11-28T00:00:00Z', fitted_by: 'Seed', is_current: true, curve: { shape: { L: -0.02317, U: 3.46316, k: 0.15105, m: 82.85135 } } }], exports: [{ season: 2027, week: 10 }] });
+          case 'CREATE_LEAGUE': leagues = leagues.concat([{ id: 'new-league', name: b.args.name, status: 'ACTIVE', officialRuleset: 'v5.0', snallabotConnected: true }]); return reply({ league_name: b.args.name, import_secret: 'f'.repeat(48), league_id: 'new-league' });
+          case 'SET_PASSWORD': return reply([{ league_name: 'Sample League', result: 'Password set.' }]);
+          case 'ROTATE_SECRET': return b.args.confirm_name === 'Sample League' ? reply([{ league_name: 'Sample League', import_secret: 'a'.repeat(48) }]) : { ok: false, data: null, error: 'Type the league name exactly to confirm.', status: 400 };
+          case 'SET_STATUS': return reply([{ league_name: 'Sample League', status: b.args.status }]);
+          case 'REPLAY_PICKS': return reply([{ trade_number: 3, asset: 'x', pick: '2028 1st', result: 'moved' }]);
+          case 'REFIT_CURVE': return reply({ curve_id: 'c2', season: b.args.season, week: b.args.week, players: 900, shape: { L: 0, U: 3.4, k: 0.15, m: 83 }, shape_fit: b.args.shape ? { rms: 0.1 } : null });
+          case 'CURVE_CHECK': return reply([{ grp: 'QB|veteran', n_now: 60, n_fit: 61 }]);
+          case 'AUDIT': return reply([{ occurred_at: '2026-11-29T10:00:00Z', league_name: 'Sample League', action: 'RULESET_CHANGED', actor_role: 'SITE_OWNER', administrator_name: 'Site owner', trade_number: null, reason: null, details: { from: 'v5.0', to: 'v4.4' } }]);
+          case 'FEEDBACK_LIST': return reply([{ id: 'f1', created_at: '2026-11-29T10:00:00Z', league_name: 'Sample League', kind: 'IDEA', message: '<b>More</b> charts', name: 'Pat', page_version: 'v5.0', trade: null, status: 'NEW', owner_note: null }]);
+          case 'FEEDBACK_SET': return reply({ id: b.args.feedback_id, status: b.args.status });
+          case 'FEEDBACK_ENABLE': feedbackOn = b.args.enabled; return reply({ feedback_enabled: feedbackOn });
+          default: return reply([]);
+        }
+      },
+    });
+    const w = makeWindow({ storage: pstorage, localStore: new Map([['madden-owner-token', OWN]]) });
+    Object.assign(w.ctx, { location: { hash: '', origin: 'https://site.test', pathname: '/', search: '', assign() {} }, history: { replaceState() {} }, navigator: { userAgent: 'x' }, CSS: { escape: x => x }, URLSearchParams,
+      crypto: { getRandomValues: a => a.fill(7) }, MADDEN_SUPABASE_CONFIG: { url: 'https://proj.supabase.co' } });
+    load(w, [...PAGE, ['owner.js', read('owner.js')], ['feedback.js', read('feedback.js')]]);
+    const OM = vm.runInContext('OwnerMode', w.ctx);
+    const FB = vm.runInContext('FeedbackForm', w.ctx);
+    await OM.ready; await FB.ready;
+    const el = s => w.document.querySelector(s);
+    const html = () => el('#ownerLeagues').innerHTML;
+
+    check('feedback: ships off, the button says Coming soon and is disabled', el('#feedbackButton').disabled === true && el('#feedbackButton').textContent === 'Feedback · Coming soon');
+    check('owner settings loaded with the league list (2 new feedback)', el('#ownerFeedbackCount').textContent === '2 new' && el('#ownerFeedbackToggle').textContent === 'Turn on');
+
+    // Manage a league: setup checklist, curve
+    await OM._toggleManage(LEAGUE.id);
+    check('manage: setup checklist for a new league', html().includes('owner-checklist') && html().includes('Commissioner password set') && html().includes('First export received'));
+    check('manage: current curve and the exports to refit from', html().includes('Current: <b>SEED</b> from 2027 week 9') && html().includes('2027 week 10') && html().includes('Fit the shape too'));
+    await OM._leagueAction(LEAGUE.id, 'SET_PASSWORD', { password: 'short' });
+    check('password: under 8 characters is caught before sending', !acts.some(a => a.action === 'SET_PASSWORD') && html().includes('8 to 200 characters'));
+    await OM._leagueAction(LEAGUE.id, 'SET_PASSWORD', { password: 'a-long-password' });
+    const pw = acts.find(a => a.action === 'SET_PASSWORD');
+    check('password: sent with the owner token for that league', pw.owner_token === OWN && pw.league_id === LEAGUE.id && pw.args.password === 'a-long-password' && html().includes('Password set.'));
+
+    // Risky action: typed name
+    OM._startRisky(LEAGUE.id, 'ROTATE_SECRET');
+    check('risky: asks for the league name first', html().includes('Type the league name to confirm') && html().includes('New import secret'));
+    await OM._confirmRisky('Wrong');
+    check('risky: the wrong name is refused', html().includes('Type the league name exactly'));
+    OM._startRisky(LEAGUE.id, 'ROTATE_SECRET');
+    await OM._confirmRisky('Sample League');
+    check('rotate: the new Snallabot URL is shown once', html().includes('https://proj.supabase.co/functions/v1/snallabot-import/' + 'a'.repeat(48)) && html().includes("isn't shown again"));
+    OM._startRisky(LEAGUE.id, 'SET_STATUS');
+    await OM._confirmRisky('Sample League');
+    check('archive: sends ARCHIVED with the typed name', acts.some(a => a.action === 'SET_STATUS' && a.args.status === 'ARCHIVED' && a.args.confirm_name === 'Sample League'));
+    OM._startRisky(LEAGUE.id, 'REPLAY_PICKS');
+    await OM._confirmRisky('Sample League');
+    check('repair: result rows shown', html().includes('Replay pick trades') && html().includes('2028 1st') && html().includes('<th>trade number</th>'));
+
+    // Contract curve
+    await OM._checkCurve(LEAGUE.id, { season: 2027, week: 10 });
+    check('curve: compare shows the group table', html().includes('QB|veteran'));
+    await OM._refitCurve(LEAGUE.id, { season: 2027, week: 10, shape: true });
+    const refit = acts.find(a => a.action === 'REFIT_CURVE');
+    check('curve: refit with the shape too', refit.args.shape === true && refit.args.week === 10 && html().includes('shape L 0, U 3.4, k 0.15, m 83'));
+
+    // New league
+    await OM._createLeague('  Brand New League ');
+    check('new league: created, Manage opens with its Snallabot URL', acts.some(a => a.action === 'CREATE_LEAGUE' && a.args.name === 'Brand New League')
+      && OM._owner.manage === 'new-league' && html().includes('f'.repeat(48)) && el('#ownerNewStatus').textContent.includes('created'));
+
+    // Oversight
+    el('#ownerAuditAction').value = 'RULESET_CHANGED';
+    await OM._loadAudit();
+    check('audit: every league, filtered, shown with who did it', acts.some(a => a.action === 'AUDIT' && a.args.action === 'RULESET_CHANGED' && a.league_id === null)
+      && el('#ownerAudit').innerHTML.includes('Site owner (site owner)') && el('#ownerAuditStatus').textContent.startsWith('1 event'));
+
+    // Feedback inbox and the switch
+    await OM._loadFeedback();
+    check('feedback inbox: listed, escaped', el('#ownerFeedback').innerHTML.includes('&lt;b&gt;More&lt;/b&gt; charts') && el('#ownerFeedback').innerHTML.includes('Pat'));
+    await OM._setFeedback('f1', 'DONE', 'Planned');
+    check('feedback inbox: status and note saved', acts.some(a => a.action === 'FEEDBACK_SET' && a.args.status === 'DONE' && a.args.note === 'Planned'));
+    await OM._toggleFeedback();
+    await FB.ready;
+    await new Promise(r => setTimeout(r, 0));
+    check('feedback switched on: the calculator button works', feedbackOn === true && el('#feedbackButton').disabled === false && el('#feedbackButton').textContent === 'Feedback');
+
+    // Sending feedback
+    el('#feedbackKind').value = 'BUG';
+    el('#feedbackMessage').value = '  The pick list is empty  ';
+    el('#feedbackName').value = '';
+    el('#feedbackTrade').checked = true;
+    run(w, "state = { A: [Object.assign(emptyAsset(), { id: 1, type: 'Draft Pick', pick: '4th' })], B: [Object.assign(emptyAsset(), { id: 2, type: 'Draft Pick', pick: '5th' })] }; render();");
+    await FB.send();
+    check('feedback: sent trimmed, with the trade, page version and a browser ID', sent.length === 1 && sent[0].kind === 'BUG' && sent[0].message === 'The pick list is empty'
+      && sent[0].name === null && sent[0].pageVersion === 'v5.0' && sent[0].trade && Array.isArray(sent[0].trade.user_team_assets) && /^[0-9a-f]{32}$/.test(sent[0].client));
+    check('feedback: thanks shown, form closed', el('#status').textContent.startsWith('Thanks') && el('#feedbackForm').hidden === true);
+    el('#feedbackMessage').value = '   ';
+    await FB.send();
+    check('feedback: an empty message is not sent', sent.length === 1 && el('#feedbackError').textContent.includes('1,000'));
+  }
+
   console.log(`\n${pass} / ${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);
   process.exit(fail ? 1 : 0);
 })();

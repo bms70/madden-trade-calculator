@@ -2473,3 +2473,184 @@ textarea:focus-visible {
     font-size: 14px;
   }
 }
+
+/* Owner mode part 2 and feedback (Web v5.0) */
+.owner-manage {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.owner-manage h3 {
+  margin: 14px 0 6px;
+  color: var(--navy);
+  font-size: 13px;
+}
+.owner-manage-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.owner-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 8px;
+  margin-top: 8px;
+}
+.owner-form label,
+.owner-label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--muted);
+}
+.owner-form label.owner-check {
+  flex-direction: row;
+  align-items: center;
+}
+.owner-form input[type="text"],
+.owner-form input[type="password"],
+.owner-form input[type="number"],
+.owner-form select {
+  min-width: 160px;
+  padding: 7px;
+  border: 1px solid var(--input-border);
+  border-radius: 7px;
+  background: var(--input-bg);
+  color: inherit;
+}
+.owner-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.owner-hint,
+.owner-status {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.owner-status:empty {
+  display: none;
+}
+.owner-checklist {
+  margin: 0 0 6px;
+  padding-left: 20px;
+}
+.owner-checklist li.owner-step-ok {
+  color: var(--green);
+}
+.owner-secret {
+  margin: 8px 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--questionable-bg);
+  border: 1px solid var(--line);
+}
+.owner-secret p {
+  margin: 0 0 6px;
+}
+.owner-code {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--surface-soft);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 11px;
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+.owner-list {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+.owner-table-wrap {
+  overflow-x: auto;
+  margin-top: 6px;
+}
+.owner-table {
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.owner-table th,
+.owner-table td {
+  border: 1px solid var(--line);
+  padding: 3px 6px;
+  text-align: left;
+  white-space: nowrap;
+}
+.owner-filters {
+  margin-bottom: 8px;
+}
+.owner-feedback-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.owner-feedback-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 8px;
+}
+.owner-feedback-message {
+  margin: 6px 0;
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+.feedback-bar {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+.feedback-button {
+  background: var(--secondary-bg);
+  color: var(--secondary-text);
+}
+.feedback-button:disabled {
+  opacity: .7;
+  cursor: not-allowed;
+}
+.feedback-include {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 700px) {
+  .owner-manage-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 701px) {
+  .owner-manage,
+  .owner-feedback-switch {
+    font-size: 14px;
+  }
+  .owner-manage h3 {
+    font-size: 16px;
+  }
+  .owner-form label,
+  .owner-label,
+  .owner-hint,
+  .owner-status,
+  .owner-table {
+    font-size: 13px;
+  }
+  .owner-form input[type="text"],
+  .owner-form input[type="password"],
+  .owner-form input[type="number"],
+  .owner-form select {
+    font-size: 15px;
+  }
+  .feedback-button {
+    font-size: 14px;
+  }
+}

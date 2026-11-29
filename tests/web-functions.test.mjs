@@ -752,5 +752,34 @@ async function json(response) { return { status: response.status, body: await re
   check('session check reports the owner flag', r.status === 200 && r.body.session.owner === true);
 }
 
+// Web v5.0 Owner mode part 2: actions passed to owner_web_action
+{
+  const TOKEN = 'C'.repeat(43);
+  const HASH = await owner.sha256Hex(TOKEN);
+  const logged = [];
+  const mk = (reply) => { const db = fakeRpc({ owner_web_action: reply }); return { db, d: { rpc: db.rpc, secret: SECRET, log: (m, x) => logged.push([m, x]), getSignIn: async () => null } }; };
+  let { db, d } = mk({ data: [{ result: 'Password set.' }], error: null });
+  let r = await json(await owner.handleOwner(post({ action: 'set_password', owner_token: TOKEN, league_id: LEAGUE, args: { password: 'a-long-password' } }), d));
+  check('owner part 2: league action passed through with the token hash', r.status === 200 && r.body.result[0].result === 'Password set.'
+    && db.calls[0].args.p_token_sha256 === HASH && db.calls[0].args.p_action === 'SET_PASSWORD' && db.calls[0].args.p_league_id === LEAGUE);
+  r = await json(await owner.handleOwner(post({ action: 'AUDIT', owner_token: TOKEN, args: { action: 'RULESET_CHANGED' } }), d));
+  check('owner part 2: oversight needs no league', r.status === 200 && db.calls[1].args.p_league_id === null && db.calls[1].args.p_args.action === 'RULESET_CHANGED');
+  const before = db.calls.length;
+  r = await json(await owner.handleOwner(post({ action: 'RENAME', owner_token: TOKEN, args: { new_name: 'x' } }), d));
+  check('owner part 2: a league action without a league -> 400, no database call', r.status === 400 && db.calls.length === before);
+  r = await json(await owner.handleOwner(post({ action: 'RENAME', owner_token: TOKEN, league_id: 'nope' }), d));
+  check('owner part 2: a malformed league -> 400', r.status === 400);
+  r = await json(await owner.handleOwner(post({ action: 'AUDIT', owner_token: TOKEN, args: ['x'] }), d));
+  check('owner part 2: args must be an object', r.status === 400);
+  r = await json(await owner.handleOwner(post({ action: 'AUDIT', owner_token: TOKEN, args: { x: 'y'.repeat(5000) } }), d));
+  check('owner part 2: oversized args -> 413', r.status === 413);
+  ({ d } = mk({ data: null, error: { code: '23505', message: "A league named 'L' already exists." } }));
+  r = await json(await owner.handleOwner(post({ action: 'CREATE_LEAGUE', owner_token: TOKEN, args: { name: 'L' } }), d));
+  check('owner part 2: a name in use -> 409 with the reason', r.status === 409 && r.body.error.includes('already exists'));
+  ({ d } = mk({ data: null, error: { code: 'XX000', message: 'boom' } }));
+  r = await json(await owner.handleOwner(post({ action: 'SET_PASSWORD', owner_token: TOKEN, league_id: LEAGUE, args: { password: 'secret-pass-123' } }), d));
+  check('owner part 2: a server error never logs the password', r.status === 500 && !JSON.stringify(logged).includes('secret-pass-123'));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

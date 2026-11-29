@@ -151,6 +151,14 @@
 
       ownerAuthorizeUrl: function () {
         return null;
+      },
+
+      siteFlags: async function () {
+        return { ok: false, feedbackEnabled: false, error: message };
+      },
+
+      submitFeedback: async function () {
+        return { ok: false, status: null, error: message };
       }
     });
 
@@ -719,6 +727,40 @@
     return `${config.url}/auth/v1/authorize?provider=github&redirect_to=${encodeURIComponent(redirectTo)}`;
   }
 
+  // Web v5.0 feedback: is the button on, and send one.
+  async function siteFlags() {
+    try {
+      const { data, error } = await client.rpc('site_flags');
+      if (error) return { ok: false, feedbackEnabled: false, error: error.message };
+      const row = Array.isArray(data) ? data[0] : data;
+      return { ok: true, feedbackEnabled: !!(row && row.feedback_enabled === true), error: null };
+    } catch (error) {
+      console.error('Site flags connection failed:', error);
+      return { ok: false, feedbackEnabled: false, error: 'Unavailable.' };
+    }
+  }
+
+  // Returns status 'OK', 'OFF' (switched off) or 'LIMIT' (too many today).
+  async function submitFeedback({ kind, message, name, leagueName, pageVersion, trade, client: clientId }) {
+    const fallback = 'Feedback could not be sent. Try again later.';
+    try {
+      const { data, error } = await client.rpc('submit_feedback', {
+        p_kind: kind, p_message: message, p_name: name || null, p_league_name: leagueName || null,
+        p_page_version: pageVersion || null, p_trade: trade || null, p_client: clientId
+      });
+      if (error) {
+        console.error('Feedback failed:', error);
+        return { ok: false, status: null, error: error.code === '22023' ? error.message : fallback };
+      }
+      const row = Array.isArray(data) ? data[0] : data;
+      const status = row && row.status;
+      return { ok: status === 'OK', status: status || null, error: status === 'OK' ? null : fallback };
+    } catch (error) {
+      console.error('Feedback connection failed:', error);
+      return { ok: false, status: null, error: fallback };
+    }
+  }
+
   window.MaddenStorage = Object.freeze({
     isConfigured: true,
     acceptTrade,
@@ -750,6 +792,8 @@
     shadowCall,
     shadowRecompute,
     ownerCall,
-    ownerAuthorizeUrl
+    ownerAuthorizeUrl,
+    siteFlags,
+    submitFeedback
   });
 })();
