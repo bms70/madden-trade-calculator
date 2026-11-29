@@ -62,14 +62,16 @@
           <div class="correction-status" id="correctionStatus"></div>
         </section>
         <section class="result">
-          <div class="score"><small id="alabel">USER TEAM ADJUSTED</small><strong id="atotal">0.0</strong></div>
+          <div class="score"><small id="alabel">USER TEAM GIVES</small><strong id="atotal">0.0</strong></div>
           <div class="verdict" id="vbox"><strong id="verdict">ADD ASSETS</strong><small id="gap"></small></div>
-          <div class="score"><small id="blabel">CPU TEAM ADJUSTED</small><strong id="btotal">0.0</strong></div>
+          <div class="score"><small id="blabel">CPU TEAM GIVES</small><strong id="btotal">0.0</strong></div>
         </section>
         <div class="trade">
-          <section class="side" data-side="A">
+          <!-- Each box shows what one team gives, so it holds the other side's assets:
+               the left box (your team) lists engine side B, the right box side A. -->
+          <section class="side" data-side="B">
             <div class="sidehead">
-              <h2 id="aheading">USER TEAM RECEIVES</h2>
+              <h2 id="aheading">USER TEAM GIVES</h2>
               <span class="count">0 / 6</span>
             </div>
             <label class="team-pick" hidden>Your team
@@ -78,9 +80,9 @@
             <div class="assets"></div>
             <button type="button" class="add">+ Add asset</button>
           </section>
-          <section class="side" data-side="B">
+          <section class="side" data-side="A">
             <div class="sidehead">
-              <h2 id="bheading">CPU TEAM RECEIVES</h2>
+              <h2 id="bheading">CPU TEAM GIVES</h2>
               <span class="count">0 / 6</span>
             </div>
             <label class="team-pick" hidden>Other team
@@ -120,14 +122,14 @@
       </section>
       <section id="howto" class="panel" hidden>
         <div class="rulesintro"><strong>How to use the calculator.</strong> Enter what each team
-          <em>receives</em>, complete the required fields, and use Adjusted Value, the verdict, and Trade
+          <em>gives</em>, complete the required fields, and use Adjusted Value, the verdict, and Trade
           Analysis to understand the deal. Want more detail? See the
           <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Using-the-Calculator" target="_blank" rel="noopener">full guide on the wiki</a>.</div>
         <div class="rulesgrid">
           <div class="rulecard">
             <h2>Quick Start</h2>
             <ol>
-              <li>Add assets under the team that receives them.</li>
+              <li>Add assets under the team that gives them up.</li>
               <li>Choose Player or Draft Pick for each asset.</li>
               <li>Complete the fields for that asset.</li>
               <li>Review the adjusted values and verdict.</li>
@@ -154,10 +156,11 @@
           </div>
           <div class="rulecard">
             <h2>Build the Trade</h2>
-            <p>Read each side as “What does this team get?” Example: if the User Team sends a quarterback to
-              the CPU Team for two picks, put both picks under User Team Receives and the quarterback under
-              CPU Team Receives.</p>
-            <p>Each side supports up to six assets in Ruleset v4.4.</p>
+            <p>Read each box as “What does this team give up?” Example: if the User Team sends a quarterback to
+              the CPU Team for two picks, put the quarterback under User Team Gives and both picks under
+              CPU Team Gives.</p>
+            <p>The number above each box is the adjusted value of what that team gives. Each side supports up
+              to six assets.</p>
           </div>
           <div class="rulecard">
             <h2>Adding a Player</h2>
@@ -172,8 +175,11 @@
               the list: it shows the team giving the player, from the league's latest export (IR and practice
               squad players are tagged). It fills every field except the two roles, which you still choose. You
               can change any field; a changed field is marked <b>edited</b> and the commissioner sees it.</p>
-            <p><b>Injury rating</b> (League mode, optional) is filled by the picker. It doesn't change today's
-              verdict: it's being tested for the next ruleset.</p>
+            <p><b>Injury rating</b> (optional) is filled by the picker in League mode. Under Ruleset v5.0 a
+              rating below 88 lowers the player's value a little (down to 8% at 75 or below); blank means no
+              change.</p>
+            <p><b>Current role / Projected role:</b> a <b>starter</b> is first on the depth chart at his spot. See
+              <b>Who Counts as a Starter</b> below.</p>
           </div>
           <div class="rulecard">
             <h2>Adding a Draft Pick</h2>
@@ -182,8 +188,9 @@
               <li><b>Timing:</b> Current draft, Next year, or Two years away.</li>
               <li><b>Round:</b> 1 to 7.</li>
               <li><b>Current draft:</b> choose the <b>Pick number</b> (1–32), as Madden shows it. A 1st-round pick is
-                valued at its exact slot. 2nd and 3rd-round picks count as Early (picks 1–10), Mid (11–21) or Late
-                (22–32). Rounds 4–7 have one value per round.</li>
+                valued at its exact slot. Under Ruleset v5.0, 2nd and 3rd-round picks are too; under v4.4 they
+                count as Early (picks 1–10), Mid (11–21) or Late (22–32). Rounds 4–7 have one value per
+                round.</li>
               <li><b>Next year or Two years away:</b> choose where the pick is <b>Projected</b>: Early, Mid or Late
                 (1st round also Unknown). Rounds 4–7 need only the round.</li>
             </ul>
@@ -197,11 +204,21 @@
             <h2>Optional Fields & Defaults</h2>
             <ul>
               <li>Blank Years in League is neutral and is not Year 0.</li>
-              <li>Blank Years Remaining uses neutral contract control.</li>
+              <li>Blank Years Remaining counts as a contract in its final year (no control premium).</li>
               <li>Either blank role means no role adjustment.</li>
               <li>Blank Draft Timing means Current draft, except a Future 1st, which means Next year.</li>
-              <li>Blank cap hit is $0M for valuation.</li>
+              <li>Blank cap hit: under Ruleset v5.0 it counts as the usual price for that player (so does $0);
+                under v4.4 it counts as $0M.</li>
+              <li>Blank injury rating means no durability change.</li>
             </ul>
+          </div>
+          <div class="rulecard" id="starters">
+            <h2>Who Counts as a Starter</h2>
+            <p>A <b>starter</b> is the player listed first at his depth-chart spot:</p>
+            <p class="starter-list">QB1, RB1, FB1, WR1, WR2, TE1, LT1, LG1, C1, RG1, RT1, LEDG1, REDG1, DT1, DT2,
+              WILL1, MIKE1, SAM1, CB1, CB2, FS1, SS1, K1, P1, LS1</p>
+            <p>Everyone else is a <b>backup</b>. Use the depth chart as it is now for <b>Current role</b>, and where
+              he'll play on the new team for <b>Projected role</b>.</p>
           </div>
           <div class="rulecard">
             <h2>Understanding the Results</h2>
@@ -217,14 +234,17 @@
             <p>The verdict tells you what the calculator decided; Trade Analysis helps explain why.</p>
           </div>
           <div class="rulecard">
-            <h2>League Context (FYI)</h2>
+            <h2>League Context</h2>
             <p>In League mode, a <b>League context</b> box below the trade shows each team's situation:
               <b>Win-now</b> (winning .600 or better), <b>Bubble</b>, or <b>Rebuilding</b> (.400 or worse), with
               how strong it is. It counts for nothing in weeks 1–3 and grows to full strength by week 9.</p>
             <p>Records come from the league's latest Snallabot export. If it's behind, correct the record or the
               week in the box. A human team trading against its situation (selling players for picks while
               winning, or buying veterans while rebuilding) gets a warning, and the commissioner sees it too.</p>
-            <p><b>Information only:</b> it never changes a value or the verdict. It's saved with the trade.</p>
+            <p><b>Under Ruleset v5.0</b>, in a trade between a human team and a CPU team, a Win-now CPU team's
+              starters cost more (up to about 13%), and what a warned human team receives counts a little less (up to
+              about 5%). Between two human teams, and under Ruleset v4.4, it's information only. It's saved with
+              the trade.</p>
           </div>
           <div class="rulecard">
             <h2>Common Trade Types</h2>
@@ -232,6 +252,8 @@
               acquisition side. Standard, Cornerstone, or Elite QB protection sets the directional target.</p>
             <p><b>Exact Player-value tie:</b> protection tier does not break a cross-package tie; the 5%
               Adjusted Gap path applies.</p>
+            <p><b>Like-for-like swap</b> (Ruleset v5.0): the two best players play the same position and are
+              within 5% of each other, so it's treated as a straight swap and the 5% window applies.</p>
             <p><b>Draft-only:</b> the stronger pick can trigger 1.15x, 1.08x, 1.04x, or 1.00x protection with
               the 5% acceptance window.</p>
           </div>

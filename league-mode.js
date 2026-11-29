@@ -121,16 +121,20 @@
     return s.replace(/User Team|CPU Team/g, m => esc(names[m]));
   }
 
+  // "Gives" layout (Web v5.0): each box shows what one team gives. Side A's assets
+  // are what team A receives, so team B gives them: the box is headed by team B.
   function sideHeading(side) {
-    if (!teamsReady()) return side === 'A' ? 'USER TEAM RECEIVES' : 'CPU TEAM RECEIVES';
-    let team = findTeam(side === 'A' ? league.teamA : league.teamB);
-    return `${teamFullName(team).toUpperCase()} RECEIVES`;
+    let giver = side === 'A' ? 'B' : 'A';
+    if (!teamsReady()) return giver === 'A' ? 'USER TEAM GIVES' : 'CPU TEAM GIVES';
+    let team = findTeam(giver === 'A' ? league.teamA : league.teamB);
+    return `${teamFullName(team).toUpperCase()} GIVES`;
   }
 
-  function scoreLabel(side) {
-    if (!teamsReady()) return side === 'A' ? 'USER TEAM ADJUSTED' : 'CPU TEAM ADJUSTED';
-    let team = findTeam(side === 'A' ? league.teamA : league.teamB);
-    return `${team.abbreviation} ADJUSTED`;
+  // Team 'A' or 'B': the label over the value of what that team gives.
+  function scoreLabel(team) {
+    if (!teamsReady()) return team === 'A' ? 'USER TEAM GIVES' : 'CPU TEAM GIVES';
+    let t = findTeam(team === 'A' ? league.teamA : league.teamB);
+    return `${t.abbreviation} GIVES`;
   }
 
   // --------------------------------------------------------------------------

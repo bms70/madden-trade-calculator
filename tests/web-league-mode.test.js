@@ -209,12 +209,28 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   const w = current();
   const el = s => w.document.querySelector(s);
   setTrade(w, scenarios[0]);
-  check('practice: engine names on screen', el('#aheading').textContent === 'USER TEAM RECEIVES' && el('#alabel').textContent === 'USER TEAM ADJUSTED');
+  check('practice: engine names on screen', el('#aheading').textContent === 'USER TEAM GIVES' && el('#alabel').textContent === 'USER TEAM GIVES');
   check('practice: reads unchanged', el('#reads').innerHTML.includes('User Team') || el('#reads').innerHTML.includes('CPU Team'));
 
+  // "Gives" layout (Web v5.0): team A's box (left) holds side B, and each score is what that team gives.
+  const html = read('index.html');
+  check('gives: left box holds side B under team A, right box side A under team B',
+    html.indexOf('data-side="B"') < html.indexOf('data-side="A"') &&
+    html.indexOf('id="aheading"') < html.indexOf('data-side="A"') && html.indexOf('id="teamA"') < html.indexOf('data-side="A"'));
+  const tot = run(w, "({ a: document.querySelector('#atotal').textContent, b: document.querySelector('#btotal').textContent, A: totals('A').adj.toFixed(1), B: totals('B').adj.toFixed(1) })");
+  check('gives: team A score is what side B receives, and the reverse', tot.a === tot.B && tot.b === tot.A);
+  check('gives: How to Use explains the boxes', html.includes('under the team that gives them up') && html.includes('put the quarterback under User Team Gives'));
+  check('starters: How to Use lists the starter spots', html.includes('id="starters"') && html.includes('WILL1, MIKE1, SAM1, CB1, CB2, FS1, SS1, K1, P1, LS1'));
+  setTrade(w, { A: [{ name: 'Klubnik', ovr: 69, age: 24, pos: 'QB', dev: 'Normal', cap: 1, years: 3, league: 1, current: 'Backup', projected: 'Backup' }],
+                B: [{ name: 'King', ovr: 69, age: 24, pos: 'QB', dev: 'Normal', cap: 1.3, years: 3, league: 1, current: 'Backup', projected: 'Backup' }] });
+  check('starters: player card has the "Who counts as a starter?" hint', el('.side[data-side="A"]').querySelector('.assets').innerHTML.includes('Who counts as a starter?')
+    || run(w, "card(state.A[0],'A',1)").includes('Who counts as a starter?'));
+check('primary read: like-for-like swap has its own text', run(w, "verdict(totals('A'),totals('B')).mode") === 'LIKE_FOR_LIKE_SWAP' && el('#primary').innerHTML.includes('Like-for-like swap'));
+  setTrade(w, scenarios[0]);
+
   enterLeague(w);
-  check('league: side headings use team names', el('#aheading').textContent === 'DALLAS COWBOYS RECEIVES' && el('#bheading').textContent === 'OMAHA <STEAKS> & CO RECEIVES');
-  check('league: score labels use abbreviations', el('#alabel').textContent === 'DAL ADJUSTED' && el('#blabel').textContent === 'OMH ADJUSTED');
+  check('league: side headings use team names', el('#aheading').textContent === 'DALLAS COWBOYS GIVES' && el('#bheading').textContent === 'OMAHA <STEAKS> & CO GIVES');
+  check('league: score labels use abbreviations', el('#alabel').textContent === 'DAL GIVES' && el('#blabel').textContent === 'OMH GIVES');
   const reads = el('#reads').innerHTML + el('#primary').innerHTML;
   check('league: reads show team names, not side names', !/User Team|CPU Team/.test(reads) && (reads.includes('Dallas Cowboys') || reads.includes('Omaha')));
   check('league: team names are HTML-escaped in reads', !reads.includes('<Steaks>') && (reads.includes('&lt;Steaks&gt; &amp; Co') || !reads.includes('Omaha')));
@@ -230,7 +246,7 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   })());
 
   enterLeague(w, TEAMS[0].team_id, TEAMS[0].team_id);
-  check('same team twice: not ready, engine names shown', !LM.teamsReady() && el('#aheading').textContent === 'USER TEAM RECEIVES');
+  check('same team twice: not ready, engine names shown', !LM.teamsReady() && el('#aheading').textContent === 'USER TEAM GIVES');
 }
 
 // ---------------------------------------------------------------------------
@@ -434,8 +450,8 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   const list = hel('#historyList').innerHTML;
   check('history: reads the entered league by name', hcalls[0] && hcalls[0][1] === 'Sample League');
   check('history: four badges', ['unreviewed">Unreviewed', 'corrected">Corrected', 'reviewed">Reviewed', 'pre-league">Pre-league'].every(b => list.includes(b)));
-  check('history: team headings, escaped', list.includes('DALLAS COWBOYS RECEIVES') && list.includes('&lt;OMAHA&gt; &amp; CO RECEIVES') && !list.includes('<OMAHA>'));
-  check('history: pre-league keeps side names', list.includes('USER TEAM RECEIVES') && list.includes('CPU TEAM RECEIVES'));
+  check('history: team headings, escaped', list.includes('DALLAS COWBOYS GIVES') && list.includes('&lt;OMAHA&gt; &amp; CO GIVES') && !list.includes('<OMAHA>'));
+  check('history: pre-league keeps side names', list.includes('USER TEAM GIVES') && list.includes('CPU TEAM GIVES'));
   check('history: submitter escaped on the card', list.includes('Submitted by Sam &lt;b&gt;'));
   check('history: Fairness on v4.4 cards', /Fairness \d+ \/ 100/.test(list));
 
@@ -570,7 +586,7 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   vm.runInContext(`LeagueMode.state.teamA = '${TEAMS[1].team_id}'; LeagueMode.state.teamB = '';`, cw.ctx);
   button('CORRECT', 'c-new').onclick();
   check('correction: bar shown, submit hidden', CA.isCorrecting() && cel('#correctionBar').hidden === false && cel('#acceptTrade').hidden === true && cel('#correctionTitle').textContent === 'Correcting trade #70');
-  check('correction: trade teams shown', CLM.state.teamA === TEAMS[0].team_id && CLM.state.teamB === TEAMS3[2].team_id && cel('#aheading').textContent === 'DALLAS COWBOYS RECEIVES');
+  check('correction: trade teams shown', CLM.state.teamA === TEAMS[0].team_id && CLM.state.teamB === TEAMS3[2].team_id && cel('#aheading').textContent === 'DALLAS COWBOYS GIVES');
   const loaded = vm.runInContext('JSON.stringify(state)', cw.ctx);
   const loadedState = JSON.parse(loaded);
   check('correction: assets loaded into the calculator', loadedState.A.length === snapA.user_team_assets.length && loadedState.B.length === snapA.cpu_team_assets.length && loadedState.A[0].type === snapA.user_team_assets[0].type);
@@ -1106,6 +1122,10 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
     check('shadow: recompute all does the trades without a current result (the corrected one)', rcs.length === 2 && rcs[1][1].tradeId === 's-15' && rcs[1][1].revision === 1);
     check('shadow: worked trade #19 recomputes with its stored posture (FAIR)', V5.shadowResult({ A: f19.A, B: f19.B }, { curve: curveJson, posture: f19.posture }).verdict === 'FAIR');
     check('shadow: review queue flag "v5.0 differs" (commissioner only)', SCA._tradeFlags({ id: 's-12', verdict: 'FAIR' }, []).includes('v5.0 differs (QUESTIONABLE)') && !SCA._tradeFlags({ id: 's-19', verdict: 'FAIR' }, []).some(f => f.includes('differs')));
+    const det = SCA._shadowDetails({ submittingTeam: 'DAL', otherTeam: 'OMH', rulesetVersion: 'v5.0', userAdjustedValue: 10, cpuAdjustedValue: 20,
+      userTeamAssets: [{ type: 'Draft Pick', pick: '4th', timing: 'Current draft', value: 8 }], cpuTeamAssets: [{ type: 'Player', name: 'X', pos: 'QB', ovr: 70, value: 20 }],
+      shadow: { A: { adj: 9 }, B: { adj: 19 }, assets: { A: [7], B: [19] } } });
+    check('gives: shadow table lists the submitting team\'s gives first, by giver', det.includes('<th>Given by</th>') && det.indexOf('<td>DAL</td><td>X (QB 70)') < det.indexOf('<td>OMH</td><td>4th') && det.includes('DAL / OMH gives') && det.includes('19.00 / 9.00') && det.includes('20.00 / 10.00'));
     check('shadow: audit labels', vm.runInContext('CommissionerArea', sw.ctx) && read('commissioner.js').includes("SHADOW_CALL: 'Shadow call'"));
   }
 
