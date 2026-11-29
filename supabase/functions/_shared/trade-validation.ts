@@ -8,13 +8,10 @@ import { trimmedString, uuidPattern } from "./http.ts";
 // release (league fields required).
 //   v4.5 / v4.4   current site: assets may carry the injury rating and the
 //                 player picker's source; the submission adds the v5.0 shadow
-//   v4.0 / v4.4   pages open from before v4.5 (dropped at the v4.5 runbook's
-//                 cleanup step)
-// No longer accepted (2026-11-27, v4.0 runbook step 8): v3.1 and earlier
-// (pages left open from before an update: the member reloads and submits
-// again).
+// No longer accepted: v4.0 (2026-11-29, v4.5 runbook step 11) and v3.1 and
+// earlier (2026-11-27). A page left open from before an update says
+// "Unsupported Web Release version"; the member reloads and submits again.
 export const SUPPORTED_RELEASES: Record<string, string> = {
-  "v4.0": "v4.4",
   "v4.5": "v4.4",
 };
 
