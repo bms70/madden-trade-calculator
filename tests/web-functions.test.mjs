@@ -32,7 +32,7 @@ const NOW = 1_800_000_000;
 
 function snapshot(overrides = {}) {
   return {
-    web_release: 'v5.0',
+    web_release: 'v5.1',
     ruleset_version: 'v4.4',
     user_team_assets: [{ type: 'PLAYER', name: 'Player A', pos: 'QB', ovr: 80 }],
     cpu_team_assets: [{ type: 'PICK', round: 1 }],
@@ -485,10 +485,10 @@ async function json(response) { return { status: response.status, body: await re
     league_lookup: { data: [{ league_id: LEAGUE, league_name: 'Sample League', madden_version: '27' }], error: null },
     submit_league_trade: { data: [{ trade_id: TRADE_ID, trade_number: 50, accepted_at: '2026-11-27T12:00:00Z' }], error: null },
   });
-  let r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.0', posture: POSTURE })), { rpc: db.rpc, log: quiet }));
+  let r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.1', posture: POSTURE })), { rpc: db.rpc, log: quiet }));
   check('accept-trade passes the posture to the database', r.status === 200 && db.calls[1].args.p_posture.teams[0].team === 'DAL');
   check('posture stays out of the frozen trade', !('posture' in db.calls[1].args.p_trade) && Object.keys(db.calls[1].args.p_trade).length === 16);
-  r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.0', posture: 'strong' })), { rpc: db.rpc, log: quiet }));
+  r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.1', posture: 'strong' })), { rpc: db.rpc, log: quiet }));
   check('bad posture 400, nothing logged', r.status === 400 && db.calls.length === 2);
 
   const base = { secret: SECRET, nowSeconds: () => NOW, log: quiet };
@@ -564,10 +564,10 @@ async function json(response) { return { status: response.status, body: await re
     league_lookup: { data: [{ league_id: LEAGUE, league_name: 'Sample League', madden_version: '27' }], error: null },
     submit_league_trade: { data: [{ trade_id: TRADE_ID, trade_number: 51, accepted_at: '2026-11-29T12:00:00Z' }], error: null },
   });
-  let r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.0', shadow: SHADOW })), { rpc: db.rpc, log: quiet }));
+  let r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.1', shadow: SHADOW })), { rpc: db.rpc, log: quiet }));
   check('accept-trade passes the shadow to the database', r.status === 200 && db.calls[1].args.p_shadow.mode === 'DIRECTIONAL');
   check('shadow stays out of the frozen trade', !('shadow' in db.calls[1].args.p_trade));
-  r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.0' })), { rpc: db.rpc, log: quiet }));
+  r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.1' })), { rpc: db.rpc, log: quiet }));
   check('no shadow (engine or curve missing): p_shadow null', r.status === 200 && db.calls[3].args.p_shadow === null);
 
   const base = { secret: SECRET, nowSeconds: () => NOW, log: quiet };
@@ -627,7 +627,7 @@ async function json(response) { return { status: response.status, body: await re
   check('v4.5 and v4.0 no longer accepted (v5.0 cleanup)', validation.validateTradePayload(snapshot({ web_release: 'v4.5' })).message === 'Unsupported Web Release version.' && !validation.validateTradePayload(snapshot({ web_release: 'v4.0' })).valid);
   const SOURCE = { roster_id: 555221362, snapshot_id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', season: 2027, week: 9, status: 'ROSTER',
     filled: { name: 'Jaylen Watson', ovr: '81' }, edited: ['ovr'] };
-  const withAsset = (extra) => snapshot({ web_release: 'v5.0', user_team_assets: [Object.assign({ type: 'Player', name: 'Jaylen Watson', pos: 'CB', ovr: '84' }, extra)] });
+  const withAsset = (extra) => snapshot({ web_release: 'v5.1', user_team_assets: [Object.assign({ type: 'Player', name: 'Jaylen Watson', pos: 'CB', ovr: '84' }, extra)] });
   check('asset with a picker source and injury rating accepted', validation.validateTradePayload(withAsset({ injury: '81', source: SOURCE })).valid);
   check('blank injury and no source accepted', validation.validateTradePayload(withAsset({ injury: '', source: null })).valid);
   check('injury rating out of range refused', validation.validateTradePayload(withAsset({ injury: '120' })).message === 'Injury rating must be a whole number from 0 to 99.' && !validation.validateTradePayload(withAsset({ injury: '8.5' })).valid);
@@ -643,9 +643,9 @@ async function json(response) { return { status: response.status, body: await re
 // ---------------------------------------------------------------------------
 {
   const v = validation.validateTradePayload;
-  check('v5.0 / v5.0 accepted', v(snapshot({ web_release: 'v5.0', ruleset_version: 'v5.0' })).valid);
-  check('v5.0 / v4.4 accepted (a league switched back, or a v4.4 trade corrected)', v(snapshot({ web_release: 'v5.0', ruleset_version: 'v4.4' })).valid);
-  check('v5.0 / v4.2 refused', v(snapshot({ web_release: 'v5.0', ruleset_version: 'v4.2' })).message === 'Unsupported Ruleset version.');
+  check('v5.0 / v5.0 refused (v5.0 retired at the v5.1 cleanup)', !v(snapshot({ web_release: 'v5.0', ruleset_version: 'v5.0' })).valid);
+  check('v5.0 / v4.4 refused (v5.0 retired)', !v(snapshot({ web_release: 'v5.0', ruleset_version: 'v4.4' })).valid);
+  check('v5.1 / v4.2 refused: ruleset message', v(snapshot({ web_release: 'v5.1', ruleset_version: 'v4.2' })).message === 'Unsupported Ruleset version.');
   check('v4.5 / v5.0 refused (v4.5 retired)', !v(snapshot({ web_release: 'v4.5', ruleset_version: 'v5.0' })).valid);
   const SH = { engine: 'v4.4', ruleset: 'v4.4', curve_id: null, A: { raw: 1, adj: 1 }, B: { raw: 1, adj: 1 }, verdict: 'FAIR', distance: 0, mode: 'DRAFT_ONLY', favored: null, drivers: [] };
   check('shadow from v4.4 accepted', validation.validateShadow(SH).valid && validation.validateShadow({ ...SH, engine: 'v5.0', ruleset: 'v5.0' }).valid);
