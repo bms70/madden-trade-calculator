@@ -17,7 +17,6 @@ import { trimmedString, uuidPattern } from "./http.ts";
 // version"; the member reloads and submits again.
 export const SUPPORTED_RELEASES: Record<string, string[]> = {
   "v5.0": ["v5.0", "v4.4"],
-  "v4.5": ["v4.4"],
 };
 
 const allowedVerdicts = new Set(["FAIR", "QUESTIONABLE", "UNFAIR", "LEAGUE-BREAKING"]);
