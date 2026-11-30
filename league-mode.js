@@ -549,11 +549,21 @@
   }
 
   // Ruleset v5.0 counts posture in trades between a human and a CPU team.
-  function postureNote() {
+  function postureCounts() {
     let v5 = !window.Ruleset || window.Ruleset.official() === 'v5.0';
     let teams = [findTeam(league.teamA), findTeam(league.teamB)];
     let humanCpu = teams.every(Boolean) && teams.some(t => t.controlled_by === 'USER') && teams.some(t => t.controlled_by === 'CPU');
-    if (v5 && humanCpu) return 'This counts in a trade with a CPU team: a Win-now CPU team asks more for the starters it gives up, and a warned human team needs a little more to reach FAIR.';
+    return v5 && humanCpu;
+  }
+
+  // The panel heading: "(FYI)" only when posture is information only.
+  function postureHeading() {
+    return postureCounts() ? 'League context' : 'League context (FYI)';
+  }
+
+  function postureNote() {
+    let v5 = !window.Ruleset || window.Ruleset.official() === 'v5.0';
+    if (postureCounts()) return 'This counts in a trade with a CPU team: a Win-now CPU team asks more for the starters it gives up, and a warned human team needs a little more to reach FAIR.';
     if (v5) return 'Information only between two human teams: it doesn\'t change any value or the verdict.';
     return 'Information only. It doesn\'t change any value or the verdict.';
   }
@@ -569,9 +579,9 @@
       loadPosture();
     }
     loadCurve();
-    if (league.posture.loading) { panel.innerHTML = '<div class="posture-head"><b>League context (FYI)</b></div><p class="posture-note">Loading team records...</p>'; return; }
+    if (league.posture.loading) { panel.innerHTML = `<div class="posture-head"><b>${escHtml(postureHeading())}</b></div><p class="posture-note">Loading team records...</p>`; return; }
     if (!postureReady()) {
-      panel.innerHTML = `<div class="posture-head"><b>League context (FYI)</b></div><p class="posture-note">${escHtml(league.posture.error || 'No team records yet. They come from the league\'s Snallabot exports.')}</p>`;
+      panel.innerHTML = `<div class="posture-head"><b>${escHtml(postureHeading())}</b></div><p class="posture-note">${escHtml(league.posture.error || 'No team records yet. They come from the league\'s Snallabot exports.')}</p>`;
       return;
     }
     let asOf = postureAsOf();
@@ -589,7 +599,7 @@
     let warnings = postureWarnings(sides);
     let source = asOf.season ? `${asOf.season} season, ${asOf.stage_index === 1 ? 'week' : `stage ${asOf.stage_index}, week`}` : 'Week';
     panel.innerHTML = `
-      <div class="posture-head"><b>League context (FYI)</b>
+      <div class="posture-head"><b>${escHtml(postureHeading())}</b>
         <label class="posture-week">${escHtml(source)} <input type="number" min="0" max="30" data-posture-week value="${asOf.week ?? ''}" aria-label="Week"></label>
       </div>
       ${rows}

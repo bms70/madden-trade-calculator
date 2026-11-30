@@ -475,7 +475,7 @@ function render() {
     ['SUGGESTED CORRECTION',v.correction]
   ];
   $('#reads').innerHTML=reads.map(r=>`<div class="read"><b>${r[0]}</b><span>${shown(r[1],true)}</span></div>`).join('');
-  // Web v4.0: League context (posture FYI), information only.
+  // Web v4.0: League context (posture). Ruleset v5.0 counts it in human-vs-CPU trades.
   // Warnings are judged on values before posture effects (Ruleset v5.0).
   if(window.LeagueMode)window.LeagueMode.paintPosture(window.Ruleset?window.Ruleset.preSides():{A:A.arr,B:B.arr});
   // Web v5.0: the header names the ruleset in use (a league can be on v4.4).
