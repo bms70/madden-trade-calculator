@@ -20,7 +20,8 @@ export const SUPPORTED_RELEASES: Record<string, string[]> = {
 };
 
 const allowedVerdicts = new Set(["FAIR", "QUESTIONABLE", "UNFAIR", "LEAGUE-BREAKING"]);
-const allowedModes = new Set(["DRAFT_ONLY", "POSITIVE_PLAYER_TIE", "NO_ELIGIBLE_PLAYER", "DIRECTIONAL"]);
+// LIKE_FOR_LIKE_SWAP: the Ruleset v5.0 even path for a same-position swap within 5%.
+const allowedModes = new Set(["DRAFT_ONLY", "POSITIVE_PLAYER_TIE", "NO_ELIGIBLE_PLAYER", "DIRECTIONAL", "LIKE_FOR_LIKE_SWAP"]);
 const allowedProtectionTiers = new Set(["STANDARD", "CORNERSTONE", "ELITE_QB"]);
 
 // The fields stored for every trade (the accept-trade v1.5.0 insert list).

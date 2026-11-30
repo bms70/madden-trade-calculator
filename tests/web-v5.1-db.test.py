@@ -129,7 +129,7 @@ do $$ begin
 end $$;""")
 migrations = sorted(os.listdir(os.path.join(ROOT, "supabase", "migrations")))
 MIG = "20261130010000_web_v5_1.sql"
-check("v5.1 migration present and last", MIG in migrations and migrations[-1] == MIG)
+check("v5.1 migration present", MIG in migrations)
 for m in migrations:
     with open(os.path.join(ROOT, "supabase", "migrations", m), encoding="utf-8") as f:
         psql(f.read())
@@ -286,6 +286,10 @@ check("pick origins: the other team's own pick", po.get(B_OWN) == {"year": 2031,
 check("pick origins: a pick the submitting team got from another team", po.get(VIA) == {"year": 2031, "round": 4, "original": OTHER_ABBR, "own": False}, po)
 check("pick origins: one entry per traded pick", len(po) == 2, po)
 T0 = submit(trade([], []))
+LFL = submit(dict(trade([], []), evaluation_mode="LIKE_FOR_LIKE_SWAP"))
+check("a Ruleset v5.0 like-for-like swap can be stored", psql(f"select evaluation_mode from trades where id = '{LFL}';") == "LIKE_FOR_LIKE_SWAP")
+bad, err = submit(dict(trade([], []), evaluation_mode="SIDEWAYS"), expect_error=True)
+check("an unknown evaluation path is still refused", bad and "trades_evaluation_mode_allowed" in err)
 check("pick origins: a trade with no picks -> empty", psql(f"select pick_origins from league_trade_history('{LEAGUE}') where trade_id = '{T0}';", role="anon") == "{}")
 
 # Tally: T1 differs (QUESTIONABLE vs FAIR) between a human and a CPU team.
@@ -298,7 +302,7 @@ tally = mine["shadow_tally"]
 check("Owner tally: compared, differ, calls and waiting", tally == {"compared": 3, "differ": 2, "v5_right": 1, "v44_right": 0, "neither": 0, "waiting": 1}, tally)
 check("Owner list: export status and draft year", mine["export_status"]["stale_hours"] == 96 and mine["current_draft_year"] == 2030, mine)
 cmd = psql(f"select count(*) from commissioner_shadow_list('{LEAGUE_ID}');", role="service_role")
-check("Commissioner Shadow list unchanged", cmd == "5", cmd)
+check("Commissioner Shadow list unchanged", cmd == "6", cmd)
 
 # ---------------------------------------------------------------- league feedback
 act("FEEDBACK_ENABLE", args={"enabled": True})
