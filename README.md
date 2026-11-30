@@ -2,8 +2,8 @@
 
 A responsive web calculator for evaluating Player and Draft Pick trades in a Madden league. League mode logs each league's trades for commissioner review, and a practice mode is available for trying trades freely.
 
-**Current Web Release:** v4.5  
-**Current Ruleset:** v4.4
+**Current Web Release:** v5.0  
+**Current Ruleset:** v5.0 (Ruleset v4.4 runs in shadow)
 
 ---
 
@@ -11,11 +11,13 @@ A responsive web calculator for evaluating Player and Draft Pick trades in a Mad
 
 The current production mapping is:
 
-**Web Release v4.5 | Ruleset v4.4**
+**Web Release v5.0 | Ruleset v5.0**
 
 Web Releases and Rulesets are versioned independently.
 
-Web Release v4.5 adds the League-mode **player picker** (fill a player from the league's latest export; every field stays editable and edits are flagged) and the optional **injury rating**, and runs the **Ruleset v5.0 candidate in shadow mode**: the commissioner's **Shadow** panel shows where it disagrees with v4.4, for calls before v5.0 is adopted. Values members see are unchanged.
+Web Release v5.0 makes **Ruleset v5.0 official**: contract value against the league's usual pay, aging by position, durability, per-pick 2nd and 3rd values, long snappers, posture in trades with a CPU team, like-for-like swaps and a 1.5-point tolerance. Ruleset v4.4 runs beside it in **shadow** on every trade, permanently, and each league can be switched back without a deploy. The trade boxes now show what each team **gives**, the desktop page is bigger, and the site owner gets **Owner mode** (sign in with GitHub). A **Feedback** button ships switched off. The Excel workbook is retired. Notes: `docs/releases/RELEASE_NOTES_v5.0.md`.
+
+Web Release v4.5 added the League-mode **player picker** (fill a player from the league's latest export; every field stays editable and edits are flagged) and the optional **injury rating**, and ran the **Ruleset v5.0 candidate in shadow mode** before v5.0 was adopted.
 
 Web Release v4.0 added the **League context (FYI)** box (each team's Win-now / Bubble / Rebuilding situation, with warnings, saved with the trade) and the commissioner's **League activity** panel (unlogged moves, trades to check, player linking).
 
@@ -32,7 +34,7 @@ Web Release v2.0 added **League mode**:
 - **Practice mode** keeps the calculator for trying trades and no longer logs them.
 - The shared Admin password is retired, and earlier history moves into the main league as **Pre-league**.
 
-Valuation is unchanged: every verdict and value is Ruleset v4.4, as in Web Release v1.5.0.
+In Web v2.0 valuation was unchanged: every verdict and value was Ruleset v4.4, as in Web Release v1.5.0.
 
 ---
 
@@ -60,6 +62,7 @@ The application includes:
 - Rules
 - Trade History
 - Commissioner
+- Owner (site owner only, after GitHub sign-in)
 - Light and Dark appearance modes
 - Links to the wiki's **Using the Calculator** guide (page footer and How to Use tab)
 
@@ -77,6 +80,7 @@ The Calculator supports:
 - Suggested Correction
 - Eight Trade Intelligence reads
 - Submit to league (League mode)
+- Feedback button (ships switched off: "Coming soon")
 
 Calculations use full internal precision. Display rounding does not determine the verdict.
 
@@ -145,11 +149,13 @@ The Commissioner area includes:
 - **Review queue:** Unreviewed trades, oldest first, flagged when the verdict isn't FAIR, when the trade is between two human teams, or when it looks like a duplicate (same teams and assets within 24 hours).
 - **All trades:** every active trade. Reviewed trades can still be corrected or reversed.
 - **Mark reviewed:** with an optional comment.
-- **Correct:** opens the trade in the calculator. The commissioner edits it, v4.4 re-runs, and **Save correction** (with a required reason) adds a revision.
+- **Correct:** opens the trade in the calculator. The commissioner edits it, the trade's own ruleset re-runs, and **Save correction** (with a required reason) adds a revision.
 - **Reverse:** with a required reason. The trade leaves Trade History but nothing is erased.
 - **Teams** (v2.1): set each team to Human or CPU and give it an owner label (visible only to commissioners). Changes update the team pickers right away and are audited.
 - **Draft picks** (v3.0): who owns each pick, by year and round. Move a pick by hand for a trade made outside the calculator, and select **Draft complete** after the draft. Audited.
 - **Exports** (v3.0): the newest Snallabot exports with their health; **Mark current** records which one the league is on.
+- **League activity** (v4.0): roster moves between exports, trades to check, player linking.
+- **Shadow** (v4.5; both rulesets from v5.0): where the official ruleset and the one in shadow disagree, what drove it, and a call per trade.
 - **Audit log:** the league's actions, newest first.
 
 The commissioner's name is self-reported audit metadata, not a verified identity. Every action is authorized server-side for the token's league.
@@ -158,15 +164,15 @@ The commissioner's name is self-reported audit metadata, not a verified identity
 
 ## Site Owner
 
-Only the site owner creates and manages leagues. There's no owner screen on the website. The owner runs one-line SQL functions in the Supabase dashboard:
+Only the site owner creates and manages leagues. From Web v5.0 this is **Owner mode** on the website: sign in with GitHub (the owner's account only) from the **Site owner** link at the bottom of the page.
 
-- Load teams from the latest Snallabot export.
-- Set or reset a commissioner password.
-- Create, rename or archive a league.
-- Rotate the Snallabot import secret.
-- Move pre-league history.
+- Every league with its official ruleset and health. **Switch a league to v4.4 or back** (type the league name).
+- **Open Commissioner** in any league with no password. Actions are recorded as the site owner.
+- New league setup (with the Snallabot URL), rename, commissioner password, import secret, archive, teams and draft picks.
+- Contract curve: compare, refit, or fit the shape too.
+- Repairs, an audit log across leagues, and the feedback inbox and switch.
 
-Guide: `docs/roadmap/v5/V5_OWNER_TOOLKIT.md`. Every owner change is written to the league's audit log.
+Setup: `docs/roadmap/v5/V5_OWNER_MODE_SETUP.md`. The SQL functions still work in the Supabase dashboard as a fallback (`docs/roadmap/v5/V5_OWNER_TOOLKIT.md`). Every owner change is written to the league's audit log.
 
 ---
 
@@ -193,9 +199,23 @@ Changing appearance does not change:
 
 ---
 
-## Ruleset v4.4
+## Ruleset v5.0
 
-Ruleset v4.4 is the governing valuation framework.
+Ruleset v5.0 is the governing valuation framework from Web Release v5.0. The canonical specification is `docs/rules/CANONICAL_RULESET_v5.0.md` (impact: `docs/validation/REGRESSION_REPORT_v5.0.md`; reasoning and worked trades: `docs/roadmap/v5/V5_PHASE7_PROPOSAL.md`).
+
+- **Contract:** cap hit against the league's usual pay for that position, OVR and experience (an S-curve refit from the league's export after each draft). Bargains are worth up to about 5% more and overpays up to about 5% less, with no tiers. An overpay keeps at least three quarters of the control premium.
+- **Aging by position:** HB from 28; WR, CB, S, LB, EDGE and FB from 30; OT, IOL, TE, DT and QB from 31; K, P and LS from 33. One year later for 80+ OVR.
+- **Durability:** an injury rating below 88 lowers value, down to ×0.92 at 75.
+- **Picks:** 1.17–1.32 drop 1.5 per slot (80 to 56). 2nds and 3rds are valued per pick (47 to 31, 18 to 13), with Early/Mid/Late averages when there's no number. 4th–7th are 8/5/3/1.
+- **LS** is valued at 0.50.
+- **Posture** (human vs CPU only): a Win-now CPU team's starters cost up to +12.6%, and a warned human team's receipts count up to −4.7%.
+- **Verdict:** a like-for-like swap (same position, within 5%) uses the even path, and there's a 1.5-point tolerance on the FAIR window.
+
+Everything else carries forward from v4.4.
+
+Ruleset v4.4 (below) keeps running in shadow on every trade, and a league can be switched back to it in Owner mode. Each trade keeps the ruleset it was submitted under.
+
+## Ruleset v4.4
 
 The canonical specification is:
 
@@ -275,17 +295,21 @@ Canonical and member-facing Ruleset documentation.
 
 Current governed Ruleset files include:
 
+- `CANONICAL_RULESET_v5.0.md`: the official ruleset from Web v5.0
 - `CANONICAL_RULESET_v4.4.md`
 - `RULESET_v4.4_COMPLETE_REFERENCE.md`: every v4.4 rule, constant and formula in one place (the pre-v5.0 baseline record; it adds no new rules)
 - `Madden League Trade Calculator - Ruleset v4.4 Complete Reference.docx`: Word version of the complete reference, for easier reading
 - `Madden League Trade Rules and Valuation Guide - Ruleset v4.4.docx`
 
+The Excel workbook is retired from Web v5.0. The v4.4 workbook was the last one.
+
 ### `docs/releases/`
 
 Release notes and governed release records.
 
-- `RELEASE_NOTES_v4.0.md`
+- `RELEASE_NOTES_v5.0.md`
 - `RELEASE_NOTES_v4.5.md`
+- `RELEASE_NOTES_v4.0.md`
 - `RELEASE_NOTES_v3.1.md`
 - `RELEASE_NOTES_v3.0.md`
 - `RELEASE_NOTES_v2.1.md`
@@ -412,6 +436,17 @@ A Ruleset version identifies the governed trade-valuation framework.
 ---
 
 ## Release Validation
+
+### Web Release v5.0 / Ruleset v5.0
+
+Full record: `docs/validation/VALIDATION_v5.0.md`.
+
+- Ruleset v4.4 regression: **64 / 64 PASS**. `valuation.js` matches its baseline hash.
+- Ruleset v5.0: **89 / 89 PASS**
+- Browser scripts: **281 / 281 PASS**
+- Edge Function logic: **219 / 219 PASS**
+- Owner mode database (`tests/web-v5.0-owner-db.test.py`, `tests/web-v5.0-owner2-db.test.py`): **51 / 51** and **54 / 54 PASS**
+- Live check: **PENDING release-owner sign-off**
 
 ### Web Release v4.5 / Ruleset v4.4
 

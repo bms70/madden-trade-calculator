@@ -14,6 +14,8 @@ export type CommissionerSessionPayload = {
   leagueId: string;
   issuedAt: number;
   expiresAt: number;
+  // Web v5.0: opened by the site owner (Owner mode), not with the password.
+  owner?: true;
 };
 
 export type CommissionerSessionValidation =
@@ -49,6 +51,7 @@ export async function createCommissionerSession(
   leagueId: string,
   nowSeconds: number = Math.floor(Date.now() / 1000),
   minutes: number = SESSION_MINUTES,
+  owner = false,
 ): Promise<{ token: string; expiresAt: string }> {
   const payload: CommissionerSessionPayload = {
     version: 2,
@@ -56,6 +59,7 @@ export async function createCommissionerSession(
     leagueId,
     issuedAt: nowSeconds,
     expiresAt: nowSeconds + minutes * 60,
+    ...(owner ? { owner: true as const } : {}),
   };
 
   const encodedPayload = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
@@ -139,7 +143,8 @@ export async function verifyCommissionerSession(
     typeof session.issuedAt !== "number" ||
     !Number.isFinite(session.issuedAt) ||
     typeof session.expiresAt !== "number" ||
-    !Number.isFinite(session.expiresAt)
+    !Number.isFinite(session.expiresAt) ||
+    (session.owner !== undefined && session.owner !== true)
   ) {
     return { valid: false, reason: "malformed" };
   }
@@ -160,6 +165,7 @@ export async function verifyCommissionerSession(
       leagueId: session.leagueId,
       issuedAt: session.issuedAt,
       expiresAt: session.expiresAt,
+      ...(session.owner === true ? { owner: true as const } : {}),
     },
   };
 }

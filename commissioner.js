@@ -36,6 +36,8 @@
   'use strict';
 
   const STORE_NAME = 'maddenTrade.commissionerName';
+  // Owner mode (Web v5.0): the name an owner-opened session acts under.
+  const OWNER_NAME = 'Site owner';
 
   const area = {
     session: null,        // { token, expiresAt, leagueId, leagueName }
@@ -166,9 +168,9 @@
       .filter(x => x && x.source && Array.isArray(x.source.edited) && x.source.edited.length)
       .map(x => `${x.name || 'player'}: ${x.source.edited.map(k => EDITED_NAMES[k] || k).join(', ')}`);
     if (edited.length) flags.push(`Hand-edited (${edited.join('; ')})`);
-    // v4.5: the Ruleset v5.0 candidate gave a different verdict (information only).
+    // v4.5: the shadow ruleset gave a different verdict (information only).
     let shadowRow = area.shadow && area.shadow.trades.find(t => String(t.tradeId) === String(trade.id));
-    if (shadowRow && shadowInfo(shadowRow).verdictDiffers) flags.push(`v5 differs (${shadowRow.shadow.verdict})`);
+    if (shadowRow && shadowInfo(shadowRow).verdictDiffers) flags.push(`${shadowRow.shadow.ruleset || 'v5.0'} differs (${shadowRow.shadow.verdict})`);
     return flags;
   }
 
@@ -200,8 +202,8 @@
         </div>
         ${flags.length ? `<div class="comm-flags">${flags.map(f => `<span class="comm-flag">${esc(f)}</span>`).join('')}</div>` : ''}
         <div class="admin-trade-packages">
-          <div><b>${esc(historySideHeading(trade, 'A'))}</b><span>${esc(historyPackageSummary(trade.user_team_assets))}</span></div>
           <div><b>${esc(historySideHeading(trade, 'B'))}</b><span>${esc(historyPackageSummary(trade.cpu_team_assets))}</span></div>
+          <div><b>${esc(historySideHeading(trade, 'A'))}</b><span>${esc(historyPackageSummary(trade.user_team_assets))}</span></div>
         </div>
         ${trade.submitter_note ? `<p class="comm-note">${esc(trade.submitter_note)}</p>` : ''}
         <div class="admin-trade-meta">
@@ -273,8 +275,13 @@
     $('#commUnlocked').hidden = !league || !valid;
     if (league) text('#commLeagueName', league.name);
     if (valid) {
-      text('#commSessionStatus', `Signed in to ${area.session.leagueName} until ${new Date(area.session.expiresAt).toLocaleTimeString()}.`);
+      let until = new Date(area.session.expiresAt).toLocaleTimeString();
+      text('#commSessionStatus', area.session.owner
+        ? `Opened ${area.session.leagueName} as the site owner (Owner mode) until ${until}. Actions are recorded as the site owner.`
+        : `Signed in to ${area.session.leagueName} until ${until}.`);
     }
+    let name = $('#commName');
+    if (name) name.readOnly = !!(valid && area.session.owner);
   }
 
   // --------------------------------------------------------------------------
@@ -282,7 +289,10 @@
   // --------------------------------------------------------------------------
 
   function signOut(message) {
+    let wasOwner = !!area.session?.owner;
     area.session = null;
+    let nameField = $('#commName');
+    if (wasOwner && nameField && nameField.value === OWNER_NAME) nameField.value = storageGet(STORE_NAME) || '';
     area.trades = [];
     area.pending = null;
     area.notice = '';
@@ -323,10 +333,38 @@
     paint();
   }
 
+  // Owner mode (Web v5.0): signed in as the site owner, the Commissioner area
+  // opens in any league without the password. Actions are recorded as the site
+  // owner (the function sets the name; the database gives it the owner role).
+  async function openAsOwner() {
+    let league = entered();
+    if (!league || area.signingIn || !window.OwnerMode?.signedIn()) return false;
+    area.signingIn = true;
+    text('#commStatus', 'Opening as the site owner...');
+    try {
+      let session = await window.OwnerMode.commissionerSession(league.id);
+      if (!session || session.leagueId !== league.id || entered()?.id !== league.id) {
+        text('#commStatus', '');
+        return false;
+      }
+      area.session = session;
+      text('#commStatus', '');
+      let name = $('#commName');
+      if (name) name.value = OWNER_NAME;
+      paint();
+      await loadAll();
+      return true;
+    } finally {
+      area.signingIn = false;
+    }
+  }
+
   // 401 from any function = the session is over.
   function handleFailure(result, statusId) {
     if (result.status === 401) {
+      let wasOwner = !!area.session?.owner;
       signOut('Your commissioner session ended. Sign in again.');
+      if (wasOwner) openAsOwner();
       return;
     }
     text(statusId, result.error);
@@ -460,7 +498,6 @@
   const CALLS = { V44_RIGHT: 'v4.4 right', V5_RIGHT: 'v5.0 right', NEITHER: 'Neither' };
   const DRIVER_NAMES = { posture: 'posture', ls: 'long snapper', picks: 'pick values', durability: 'durability',
     aging: 'aging', contract: 'contract', verdict: 'verdict rule' };
-  const GATE_D_TRADES = 15;
   const MOVED = 0.02;     // a distance change of 2 points or more counts as a disagreement
 
   function setShadow(data) {
@@ -490,8 +527,10 @@
     let twoHumans = c.A === 'USER' && c.B === 'USER';
     let verdictDiffers = current && s.verdict !== t.verdict;
     let moved = current ? Math.abs(balance(s.A.adj, s.B.adj) - balance(t.userAdjustedValue, t.cpuAdjustedValue)) : 0;
-    let outdated = current && ((window.ValuationV5 && s.engine !== window.ValuationV5.VERSION) ||
-      (area.curve && s.curve_id !== area.curve.id));
+    let want = shadowRulesetOf(t);
+    let wantEngine = want === 'v4.4' ? 'v4.4' : (window.ValuationV5 ? window.ValuationV5.VERSION : s && s.engine);
+    let outdated = current && ((s.ruleset || 'v5.0') !== want || s.engine !== wantEngine ||
+      (want === 'v5.0' && area.curve && s.curve_id !== area.curve.id));
     return { controls: c, current, humanCpu, twoHumans, verdictDiffers, moved,
       disagree: current && (verdictDiffers || moved >= MOVED - 1e-9), outdated };
   }
@@ -518,14 +557,20 @@
   function shadowDetails(t) {
     let s = t.shadow;
     let rows = [];
-    for (let [side, list] of [['A', t.userTeamAssets], ['B', t.cpuTeamAssets]]) {
+    // "Gives" layout: the submitting team's side first, listing what it gives (side B).
+    for (let [side, list] of [['B', t.cpuTeamAssets], ['A', t.userTeamAssets]]) {
       (Array.isArray(list) ? list : []).forEach((a, i) => {
-        let v44 = Number(a.value), v5 = s && s.assets && s.assets[side] ? Number(s.assets[side][i]) : NaN;
-        rows.push(`<tr><td>${esc(side === 'A' ? t.submittingTeam : t.otherTeam)}</td><td>${esc(assetName(a))}</td><td class="num">${Number.isFinite(v44) ? v44.toFixed(2) : ''}</td><td class="num">${Number.isFinite(v5) ? v5.toFixed(2) : ''}</td></tr>`);
+        let own = Number(a.value), other = s && s.assets && s.assets[side] ? Number(s.assets[side][i]) : NaN;
+        let v5Official = t.rulesetVersion === 'v5.0';
+        let v44 = v5Official ? other : own, v5 = v5Official ? own : other;
+        rows.push(`<tr><td>${esc(side === 'A' ? t.otherTeam : t.submittingTeam)}</td><td>${esc(assetName(a))}</td><td class="num">${Number.isFinite(v44) ? v44.toFixed(2) : ''}</td><td class="num">${Number.isFinite(v5) ? v5.toFixed(2) : ''}</td></tr>`);
       });
     }
-    let totals = s ? `<tr class="comm-shadow-total"><td colspan="2">Adjusted: ${esc(t.submittingTeam)} / ${esc(t.otherTeam)} receives</td><td class="num">${Number(t.userAdjustedValue).toFixed(2)} / ${Number(t.cpuAdjustedValue).toFixed(2)}</td><td class="num">${Number(s.A.adj).toFixed(2)} / ${Number(s.B.adj).toFixed(2)}</td></tr>` : '';
-    return `<table class="comm-shadow-table"><thead><tr><th>Receives</th><th>Asset</th><th class="num">v4.4</th><th class="num">v5.0</th></tr></thead><tbody>${rows.join('')}${totals}</tbody></table>`;
+    let pair = (a, b) => `${Number(a).toFixed(2)} / ${Number(b).toFixed(2)}`;
+    let own = pair(t.cpuAdjustedValue, t.userAdjustedValue), other = s ? pair(s.B.adj, s.A.adj) : '';
+    let v5Official = t.rulesetVersion === 'v5.0';
+    let totals = s ? `<tr class="comm-shadow-total"><td colspan="2">Adjusted: ${esc(t.submittingTeam)} / ${esc(t.otherTeam)} gives</td><td class="num">${v5Official ? other : own}</td><td class="num">${v5Official ? own : other}</td></tr>` : '';
+    return `<table class="comm-shadow-table"><thead><tr><th>Given by</th><th>Asset</th><th class="num">v4.4</th><th class="num">v5.0</th></tr></thead><tbody>${rows.join('')}${totals}</tbody></table>`;
   }
 
   function shadowLine(t) {
@@ -533,11 +578,18 @@
     let head = `<b>Trade #${esc(t.tradeNumber)}</b> ${esc(sideLabel(t, 'A', c))} ⇄ ${esc(sideLabel(t, 'B', c))}`;
     let result;
     if (!info.current) {
-      result = s ? `v4.4 ${esc(t.verdict)} · v5.0 result is for an earlier version of this trade: recompute it.` : `v4.4 ${esc(t.verdict)} · no v5.0 result yet: recompute it.`;
+      let own = t.rulesetVersion === 'v5.0' ? 'v5.0' : 'v4.4', want = shadowRulesetOf(t);
+      result = s ? `${own} ${esc(t.verdict)} (official) · the ${want} result is for an earlier version of this trade: recompute it.` : `${own} ${esc(t.verdict)} (official) · no ${want} result yet: recompute it.`;
     } else {
-      let toward = balance(s.A.adj, s.B.adj) > balance(t.userAdjustedValue, t.cpuAdjustedValue) ? t.submittingTeam : t.otherTeam;
+      let v5Official = t.rulesetVersion === 'v5.0';
+      let b44 = v5Official ? balance(s.A.adj, s.B.adj) : balance(t.userAdjustedValue, t.cpuAdjustedValue);
+      let b5 = v5Official ? balance(t.userAdjustedValue, t.cpuAdjustedValue) : balance(s.A.adj, s.B.adj);
+      let toward = b5 > b44 ? t.submittingTeam : t.otherTeam;
       let moved = !info.verdictDiffers && info.moved >= MOVED ? ` · v5.0 moves the balance ${(info.moved * 100).toFixed(1)}% toward ${esc(toward)}` : '';
-      result = `v4.4 ${esc(t.verdict)} → v5.0 ${esc(verdictText(s.verdict, s.distance, s.favored, t, c))}${moved}`;
+      let shadowText = esc(verdictText(s.verdict, s.distance, s.favored, t, c));
+      result = v5Official
+        ? `v4.4 ${shadowText} (shadow) → v5.0 ${esc(t.verdict)} (official)${moved}`
+        : `v4.4 ${esc(t.verdict)} → v5.0 ${shadowText}${moved}`;
     }
     let drivers = info.current && Array.isArray(s.drivers) && s.drivers.length
       ? `<div class="comm-move-meta">What drove it: ${esc(s.drivers.map(d => DRIVER_NAMES[d] || d).join(', '))}</div>` : '';
@@ -555,7 +607,7 @@
     return `
       <div class="comm-move${info.current && info.verdictDiffers && info.humanCpu && !t.call ? ' check' : ''}">
         <div class="comm-move-main">${head}</div>
-        <div class="comm-move-meta">${result}${info.twoHumans ? ' · two human teams (not counted for Gate D)' : ''}</div>
+        <div class="comm-move-meta">${result}${info.twoHumans ? ' · two human teams (not counted in the tally)' : ''}</div>
         ${drivers}${callLine}
         <div class="comm-move-actions">${buttons}${recompute}<button type="button" class="btn comm-shadow-details" data-trade="${id}">${open ? 'Hide' : 'Details'}</button></div>
         ${open ? shadowDetails(t) : ''}
@@ -572,7 +624,7 @@
     let count = k => differs.filter(({ t }) => t.call === k).length;
     let missing = rows.filter(({ i }) => !i.current).length;
     text('#commShadowSummary', differs.length ? `${differs.length} ${differs.length === 1 ? 'disagreement' : 'disagreements'}` : 'no disagreements');
-    text('#commShadowTally', `Gate D: ${gate.length} of ${GATE_D_TRADES} human-vs-CPU trades. Different verdicts: ${differs.length} · v5.0 right ${count('V5_RIGHT')} · v4.4 right ${count('V44_RIGHT')} · neither ${count('NEITHER')} · no call yet ${differs.filter(({ t }) => !t.call).length}.`);
+    text('#commShadowTally', `Human-vs-CPU trades compared: ${gate.length}. Different verdicts: ${differs.length} · v5.0 right ${count('V5_RIGHT')} · v4.4 right ${count('V44_RIGHT')} · neither ${count('NEITHER')} · no call yet ${differs.filter(({ t }) => !t.call).length}.`);
     $('#commShadowList').innerHTML = shown.map(({ t }) => shadowLine(t)).join('') ||
       `<p class="comm-empty">${area.shadowAll ? 'No trades yet.' : 'No disagreements. Every trade gets the same verdict from both, within 2 points.'}</p>`;
     $('#commShadowAll').checked = area.shadowAll;
@@ -581,7 +633,7 @@
     all.hidden = !missing;
     all.disabled = area.shadowBusy;
     all.textContent = `Recompute ${missing} ${missing === 1 ? 'trade' : 'trades'} without a current result`;
-    text('#commShadowStatus', area.shadowNotice || 'Members only see v4.4. A call says which ruleset got the trade right.');
+    text('#commShadowStatus', area.shadowNotice || 'Members see the official ruleset; the other runs in shadow. A call says which ruleset got the trade right.');
     for (let b of document.querySelectorAll('#commShadowList [data-shadow-call]')) b.onclick = () => shadowCall(b.dataset.trade, b.dataset.shadowCall || null);
     for (let b of document.querySelectorAll('#commShadowList .comm-shadow-recompute')) b.onclick = () => recomputeOne(b.dataset.trade);
     for (let b of document.querySelectorAll('#commShadowList .comm-shadow-details')) b.onclick = () => {
@@ -613,10 +665,15 @@
     await loadAudit();
   }
 
+  // The ruleset a trade's shadow uses: whichever its own ruleset isn't.
+  function shadowRulesetOf(t) {
+    return t.rulesetVersion === 'v5.0' ? 'v4.4' : 'v5.0';
+  }
+
   // Recomputes one trade in this browser and stores the result.
   async function recomputeTrade(t, name) {
     let shadow = window.LeagueMode && window.LeagueMode.buildShadow(
-      { A: t.userTeamAssets, B: t.cpuTeamAssets }, t.posture, area.curve);
+      { A: t.userTeamAssets, B: t.cpuTeamAssets }, t.posture, area.curve, shadowRulesetOf(t));
     if (!shadow) return { ok: false, error: 'The v5.0 engine could not value this trade.' };
     return window.MaddenStorage.shadowRecompute({ token: area.session.token, leagueId: area.session.leagueId,
       tradeId: t.tradeId, revision: Number(t.currentRevision), shadow, commissionerName: name });
@@ -1207,6 +1264,7 @@
   // --------------------------------------------------------------------------
 
   function commissionerName() {
+    if (area.session?.owner) return OWNER_NAME;
     let input = $('#commName');
     let name = input ? input.value.trim() : '';
     if (name.length < 1 || name.length > 60) {
@@ -1311,6 +1369,9 @@
     closeAction();
     let LM = window.LeagueMode;
     area.correction = { trade, teamA: LM.state.teamA, teamB: LM.state.teamB };
+    // Web v5.0: a trade is corrected under its own ruleset (v4.4 for trades
+    // from before v5.0; earlier rulesets such as v4.2 use v4.4).
+    if (window.Ruleset) window.Ruleset.state.correction = trade.ruleset_version === 'v5.0' ? 'v5.0' : 'v4.4';
 
     // Show the trade's own teams (display only; corrections never change teams).
     let a = teamByName(trade.submitting_team);
@@ -1339,6 +1400,7 @@
   function endCorrection(restoreTeams) {
     let correction = area.correction;
     area.correction = null;
+    if (window.Ruleset) window.Ruleset.state.correction = null;
     $('#correctionBar').hidden = true;
     if (correction && restoreTeams !== false && window.LeagueMode) {
       window.LeagueMode.state.teamA = correction.teamA;
@@ -1406,7 +1468,8 @@
       if (typeof revision === 'number') {
         try {
           await recomputeTrade({ tradeId: correction.trade.id, tradeNumber: correction.trade.trade_number, currentRevision: revision,
-            userTeamAssets: snapshot.user_team_assets, cpuTeamAssets: snapshot.cpu_team_assets, posture: correction.trade.posture }, name);
+            userTeamAssets: snapshot.user_team_assets, cpuTeamAssets: snapshot.cpu_team_assets, posture: correction.trade.posture,
+            rulesetVersion: snapshot.ruleset_version }, name);
         } catch (error) {
           console.error('Shadow recompute after correction failed:', error);
         }
@@ -1455,10 +1518,18 @@
 
   window.CommissionerArea = Object.freeze({
     // Commissioner tab opened.
-    show() {
+    async show() {
       paint();
       if (sessionValid()) return loadAll();
       if (area.session) signOut('Your commissioner session ended. Sign in again.');
+      if (window.OwnerMode) {
+        await window.OwnerMode.ready;
+        await openAsOwner();
+      }
+    },
+    // Owner signed out: an owner-opened session ends with it.
+    ownerSignedOut() {
+      if (area.session?.owner) signOut('');
     },
     // League entered, left, or mode changed: a session only works for its league.
     leagueChanged() {
@@ -1471,6 +1542,7 @@
     // For tests.
     _area: area,
     _tradeFlags: tradeFlags,
+    _shadowDetails: shadowDetails,
     _queueTrades: queueTrades,
     _saveTeam: saveTeam,
     _savePickOwner: savePickOwner,

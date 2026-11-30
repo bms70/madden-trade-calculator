@@ -74,7 +74,7 @@ async function requireSession(
   body: Record<string, unknown>,
   secret: string,
   deps: CommissionerDeps,
-): Promise<{ response: Response } | { leagueId: string; expiresAt: number }> {
+): Promise<{ response: Response } | { leagueId: string; expiresAt: number; owner: boolean }> {
   const session = await verifyCommissionerSession(body.token, secret, now(deps));
 
   if (!session.valid) {
@@ -89,7 +89,23 @@ async function requireSession(
     return { response: failure("This sign-in is for a different league.", 403) };
   }
 
-  return { leagueId: session.payload.leagueId, expiresAt: session.payload.expiresAt };
+  return {
+    leagueId: session.payload.leagueId,
+    expiresAt: session.payload.expiresAt,
+    owner: session.payload.owner === true,
+  };
+}
+
+// Web v5.0 Owner mode: in a session the site owner opened, every action is
+// recorded as "Site owner" (the database gives it the SITE_OWNER role). Nobody
+// else may use that name.
+export const OWNER_ACTOR_NAME = "Site owner";
+
+function actorName(body: Record<string, unknown>, session: { owner: boolean }): string | null {
+  if (session.owner) return OWNER_ACTOR_NAME;
+  const name = trimmedString(body.commissioner_name, 60);
+  if (name && name.replace(/\s+/g, " ").toLowerCase() === OWNER_ACTOR_NAME.toLowerCase()) return null;
+  return name;
 }
 
 // ---------------------------------------------------------------------------
@@ -162,6 +178,7 @@ export async function handleCommissionerSessionCheck(request: Request, deps: Com
     session: {
       leagueId: session.leagueId,
       expiresAt: new Date(session.expiresAt * 1000).toISOString(),
+      owner: session.owner,
     },
   });
 }
@@ -173,7 +190,7 @@ export async function handleCommissionerSessionCheck(request: Request, deps: Com
 const reviewActions = new Set(["REVIEW", "CORRECT", "REVERSE"]);
 
 // Corrections are made in the calculator, so the same releases it submits.
-const correctionReleases: Record<string, string> = SUPPORTED_RELEASES;
+const correctionReleases: Record<string, string[]> = SUPPORTED_RELEASES;
 
 export async function handleReviewTrade(request: Request, deps: CommissionerDeps): Promise<Response> {
   const start = await begin(request, deps);
@@ -189,7 +206,7 @@ export async function handleReviewTrade(request: Request, deps: CommissionerDeps
   const action = typeof body.action === "string" ? body.action.trim().toUpperCase() : "";
   if (!reviewActions.has(action)) return failure("Unknown review action.", 400);
 
-  const commissionerName = trimmedString(body.commissioner_name, 60);
+  const commissionerName = actorName(body, session);
   if (!commissionerName) return failure("Commissioner name must be 1 to 60 characters.", 400);
 
   let reason: string | null = null;
@@ -347,7 +364,7 @@ export async function handleCommissionerTeams(request: Request, deps: Commission
     ownerLabel = trimmed.length > 0 ? trimmed : null;
   }
 
-  const commissionerName = trimmedString(body.commissioner_name, 60);
+  const commissionerName = actorName(body, session);
   if (!commissionerName) return failure("Commissioner name must be 1 to 60 characters.", 400);
 
   const { data, error } = await deps.rpc("commissioner_update_team", {
@@ -423,7 +440,7 @@ export async function handleCommissionerPicks(request: Request, deps: Commission
     });
   }
 
-  const commissionerName = trimmedString(body.commissioner_name, 60);
+  const commissionerName = actorName(body, session);
 
   if (action === "SET_OWNER") {
     const pickId = typeof body.pick_id === "string" ? body.pick_id.trim() : "";
@@ -535,7 +552,7 @@ export async function handleCommissionerSnapshots(request: Request, deps: Commis
 
   const snapshotId = typeof body.snapshot_id === "string" ? body.snapshot_id.trim() : "";
   if (!uuidPattern.test(snapshotId)) return failure("A valid export is required.", 400);
-  const commissionerName = trimmedString(body.commissioner_name, 60);
+  const commissionerName = actorName(body, session);
   if (!commissionerName) return failure("Commissioner name must be 1 to 60 characters.", 400);
 
   const { data, error } = await deps.rpc("commissioner_mark_snapshot_current", {
@@ -632,7 +649,7 @@ export async function handleCommissionerActivity(request: Request, deps: Commiss
     });
   }
 
-  const commissionerName = trimmedString(body.commissioner_name, 60);
+  const commissionerName = actorName(body, session);
   const rosterId = body.roster_id;
   const validRoster = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v > 0;
 
@@ -757,6 +774,7 @@ export async function handleCommissionerShadow(request: Request, deps: Commissio
         calledBy: r.called_by,
         calledAt: r.called_at,
         staleCall: r.stale_call,
+        rulesetVersion: r.ruleset_version,
       })),
     });
   }
@@ -767,7 +785,7 @@ export async function handleCommissionerShadow(request: Request, deps: Commissio
   if (typeof revision !== "number" || !Number.isInteger(revision) || revision < 0) {
     return failure("A valid revision is required.", 400);
   }
-  const commissionerName = trimmedString(body.commissioner_name, 60);
+  const commissionerName = actorName(body, session);
   if (!commissionerName) return failure("Commissioner name must be 1 to 60 characters.", 400);
 
   if (action === "CALL") {

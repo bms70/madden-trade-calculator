@@ -109,7 +109,7 @@ const commSrc = read('commissioner.js');
 const baselineUiSrc = execFileSync('git', ['show', 'ruleset-v4.4-baseline:calculator-ui.js'], { cwd: root, encoding: 'utf8' });
 
 const valuationV5Src = read('valuation-v5.js');
-const PAGE = [['valuation.js', valuationSrc], ['valuation-v5.js', valuationV5Src], ['league-mode.js', leagueSrc], ['calculator-ui.js', uiSrc], ['trade-history.js', historySrc], ['commissioner.js', commSrc]];
+const PAGE = [['valuation.js', valuationSrc], ['valuation-v5.js', valuationV5Src], ['league-mode.js', leagueSrc], ['ruleset.js', read('ruleset.js')], ['calculator-ui.js', uiSrc], ['trade-history.js', historySrc], ['commissioner.js', commSrc]];
 const current = () => { const w = makeWindow(); load(w, PAGE); return w; };
 const baseline = () => { const w = makeWindow(); load(w, [['valuation.js', valuationSrc], ['calculator-ui.js', baselineUiSrc]]); return w; };
 const run = (w, code) => vm.runInContext(code, w.ctx);
@@ -160,8 +160,10 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   for (const scenario of scenarios) {
     const now = current(), then = baseline();
     setTrade(now, scenario); setTrade(then, scenario);
-    // League mode with teams chosen must not change the stored text.
+    // League mode with teams chosen must not change the stored text. Web v5.0:
+    // a league on Ruleset v4.4 (switched back in Owner mode) gives v4.4 exactly.
     enterLeague(now);
+    run(now, "LeagueMode.state.entered = Object.assign({}, LeagueMode.state.entered, { officialRuleset: 'v4.4' }); render();");
     const a = run(now, 'buildTradeSnapshot()');
     const b = run(then, 'buildTradeSnapshot()');
     if (!a || !b) { mismatch.push(scenario.n + ' (incomplete)'); continue; }
@@ -185,12 +187,12 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
     const strip = list => list.map(({ pick_id, pick_number, injury, source, ...x }) => x);
     restA.user_team_assets = strip(restA.user_team_assets);
     restA.cpu_team_assets = strip(restA.cpu_team_assets);
-    if (keysOk && wa === 'v4.5' && wb === 'v1.5.0' && lastKeys && numbersOk && pickIds.every(x => x === null) && JSON.stringify(restA) === JSON.stringify(restB)) same++;
+    if (keysOk && wa === 'v5.0' && wb === 'v1.5.0' && lastKeys && numbersOk && pickIds.every(x => x === null) && JSON.stringify(restA) === JSON.stringify(restB)) same++;
     else mismatch.push(scenario.n);
   }
 
   check(`all ${scenarios.length} parity scenarios produce a snapshot`, compared === scenarios.length, mismatch.join(', '));
-  check('v4.5 snapshot = v1.5.0 snapshot apart from web_release, pick_id: null, pick_number, injury and source (league without pick tracking or picker)', same === compared && compared > 0, mismatch.join(', '));
+  check('v5.0 snapshot on a v4.4 league = v1.5.0 snapshot apart from web_release, pick_id: null, pick_number, injury and source (league without pick tracking or picker)', same === compared && compared > 0, mismatch.join(', '));
 
   const w = current();
   setTrade(w, scenarios[0]);
@@ -207,12 +209,28 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   const w = current();
   const el = s => w.document.querySelector(s);
   setTrade(w, scenarios[0]);
-  check('practice: engine names on screen', el('#aheading').textContent === 'USER TEAM RECEIVES' && el('#alabel').textContent === 'USER TEAM ADJUSTED');
+  check('practice: engine names on screen', el('#aheading').textContent === 'USER TEAM GIVES' && el('#alabel').textContent === 'USER TEAM GIVES');
   check('practice: reads unchanged', el('#reads').innerHTML.includes('User Team') || el('#reads').innerHTML.includes('CPU Team'));
 
+  // "Gives" layout (Web v5.0): team A's box (left) holds side B, and each score is what that team gives.
+  const html = read('index.html');
+  check('gives: left box holds side B under team A, right box side A under team B',
+    html.indexOf('data-side="B"') < html.indexOf('data-side="A"') &&
+    html.indexOf('id="aheading"') < html.indexOf('data-side="A"') && html.indexOf('id="teamA"') < html.indexOf('data-side="A"'));
+  const tot = run(w, "({ a: document.querySelector('#atotal').textContent, b: document.querySelector('#btotal').textContent, A: totals('A').adj.toFixed(1), B: totals('B').adj.toFixed(1) })");
+  check('gives: team A score is what side B receives, and the reverse', tot.a === tot.B && tot.b === tot.A);
+  check('gives: How to Use explains the boxes', html.includes('under the team that gives them up') && html.includes('put the quarterback under User Team Gives'));
+  check('starters: How to Use lists the starter spots', html.includes('id="starters"') && html.includes('WILL1, MIKE1, SAM1, CB1, CB2, FS1, SS1, K1, P1, LS1'));
+  setTrade(w, { A: [{ name: 'Klubnik', ovr: 69, age: 24, pos: 'QB', dev: 'Normal', cap: 1, years: 3, league: 1, current: 'Backup', projected: 'Backup' }],
+                B: [{ name: 'King', ovr: 69, age: 24, pos: 'QB', dev: 'Normal', cap: 1.3, years: 3, league: 1, current: 'Backup', projected: 'Backup' }] });
+  check('starters: player card has the "Who counts as a starter?" hint', el('.side[data-side="A"]').querySelector('.assets').innerHTML.includes('Who counts as a starter?')
+    || run(w, "card(state.A[0],'A',1)").includes('Who counts as a starter?'));
+check('primary read: like-for-like swap has its own text', run(w, "verdict(totals('A'),totals('B')).mode") === 'LIKE_FOR_LIKE_SWAP' && el('#primary').innerHTML.includes('Like-for-like swap'));
+  setTrade(w, scenarios[0]);
+
   enterLeague(w);
-  check('league: side headings use team names', el('#aheading').textContent === 'DALLAS COWBOYS RECEIVES' && el('#bheading').textContent === 'OMAHA <STEAKS> & CO RECEIVES');
-  check('league: score labels use abbreviations', el('#alabel').textContent === 'DAL ADJUSTED' && el('#blabel').textContent === 'OMH ADJUSTED');
+  check('league: side headings use team names', el('#aheading').textContent === 'DALLAS COWBOYS GIVES' && el('#bheading').textContent === 'OMAHA <STEAKS> & CO GIVES');
+  check('league: score labels use abbreviations', el('#alabel').textContent === 'DAL GIVES' && el('#blabel').textContent === 'OMH GIVES');
   const reads = el('#reads').innerHTML + el('#primary').innerHTML;
   check('league: reads show team names, not side names', !/User Team|CPU Team/.test(reads) && (reads.includes('Dallas Cowboys') || reads.includes('Omaha')));
   check('league: team names are HTML-escaped in reads', !reads.includes('<Steaks>') && (reads.includes('&lt;Steaks&gt; &amp; Co') || !reads.includes('Omaha')));
@@ -228,7 +246,7 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   })());
 
   enterLeague(w, TEAMS[0].team_id, TEAMS[0].team_id);
-  check('same team twice: not ready, engine names shown', !LM.teamsReady() && el('#aheading').textContent === 'USER TEAM RECEIVES');
+  check('same team twice: not ready, engine names shown', !LM.teamsReady() && el('#aheading').textContent === 'USER TEAM GIVES');
 }
 
 // ---------------------------------------------------------------------------
@@ -271,12 +289,30 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   check('note over 500 refused', !LM.checkSubmitter('Sam', 'x'.repeat(501)).ok);
   const withSides = LM.buildSubmission(snap, 'Sam', '', run(w, "({ A: totals('A').arr, B: totals('B').arr })"));
   check('no sides: no shadow', sub.shadow === null);
-  check('submission adds the v5.0 shadow result (members never see it)', (s => s && s.engine === 'v5.0-candidate.1' && typeof s.A.adj === 'number' && Array.isArray(s.drivers) && !Object.keys(snap).includes('shadow'))(withSides.shadow));
+  check('submission adds the shadow result: v4.4 next to the official v5.0', (s => s && s.engine === 'v4.4' && s.ruleset === 'v4.4' && typeof s.A.adj === 'number' && Array.isArray(s.drivers) && !Object.keys(snap).includes('shadow'))(withSides.shadow));
 
   const key = run(w, 'tradeSnapshotKey(buildTradeSnapshot())');
   const k1 = LM.submissionKey(key);
   run(w, `LeagueMode.state.teamB = '${TEAMS[0].team_id}'; LeagueMode.state.teamA = '${TEAMS[1].team_id}';`);
   check('duplicate key changes with the teams', LM.submissionKey(key) !== k1);
+}
+
+// ---------------------------------------------------------------------------
+// 5b. Web v5.0: which ruleset the page uses
+// ---------------------------------------------------------------------------
+{
+  const w = current();
+  run(w, "state = { A: [Object.assign(emptyAsset(), { id: 1, type: 'Draft Pick', pick: '1.32', timing: 'Current draft' })], B: [Object.assign(emptyAsset(), { id: 2, type: 'Draft Pick', pick: 'Early 2nd', timing: 'Current draft', pick_number: '1' })] }; render();");
+  const v5 = run(w, 'buildTradeSnapshot()');
+  check('Practice mode uses Ruleset v5.0 (1.32 = 56, 2.01 = 47)', v5.ruleset_version === 'v5.0' && v5.web_release === 'v5.0' && Math.abs(v5.user_adjusted_value - 56) < 1e-9 && Math.abs(v5.cpu_adjusted_value - 47) < 1e-9);
+  check('header names the ruleset in use', run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.0 · Ruleset v5.0');
+  run(w, "Ruleset.state.practice = 'v4.4'; render();");
+  const v44 = run(w, 'buildTradeSnapshot()');
+  check('on v4.4 the same trade uses v4.4 values (1.32 = 50, Early 2nd = 30)', v44.ruleset_version === 'v4.4' && Math.abs(v44.user_adjusted_value - 50) < 1e-9 && Math.abs(v44.cpu_adjusted_value - 30) < 1e-9 && run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.0 · Ruleset v4.4');
+  run(w, "Ruleset.state.practice = 'v5.0'; Ruleset.state.correction = 'v4.4'; render();");
+  check('a correction uses the trade\'s ruleset, whatever the page\'s', run(w, 'buildTradeSnapshot()').ruleset_version === 'v4.4');
+  run(w, "Ruleset.state.correction = null;");
+  check('valuation.js functions are kept for v4.4 (not changed)', typeof run(w, 'Ruleset.v44.totals') === 'function' && run(w, 'Ruleset.v44.totals') !== run(w, 'totals'));
 }
 
 // ---------------------------------------------------------------------------
@@ -327,7 +363,7 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   el('#submitterNote').value = 'Deadline deal';
   await el('#acceptConfirm').onsubmit({ preventDefault() {} });
   const submitted = calls.find(c => c[0] === 'submit');
-  check('submitted the v4.5 league submission', submitted && submitted[1].web_release === 'v4.5' && submitted[1].submitter_note === 'Deadline deal' && submitted[1].other_team_id === TEAMS[1].team_id);
+  check('submitted the v5.0 league submission on Ruleset v5.0', submitted && submitted[1].web_release === 'v5.0' && submitted[1].ruleset_version === 'v5.0' && submitted[1].submitter_note === 'Deadline deal' && submitted[1].other_team_id === TEAMS[1].team_id);
   check('confirmation message', el('#status').textContent === 'Logged as trade #42, Unreviewed.');
   check('name remembered, note cleared', w.localStore.get('maddenTrade.submitterName') === 'Sam' && el('#submitterNote').value === '');
 
@@ -381,7 +417,8 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   // -------------------------------------------------------------------------
   // 7. League Trade History (step 4)
   // -------------------------------------------------------------------------
-  const snapA = run(current(), '(() => { state = JSON.parse(JSON.stringify(__t)); return buildTradeSnapshot(); })'.replace('__t', JSON.stringify((() => { let id = 0; return { A: scenarios[0].A.map(a => toAsset(a, ++id)), B: scenarios[0].B.map(a => toAsset(a, ++id)) }; })())))();
+  // A trade logged under Ruleset v4.4 (before Web v5.0).
+  const snapA = run(current(), '(() => { Ruleset.state.practice = "v4.4"; state = JSON.parse(JSON.stringify(__t)); return buildTradeSnapshot(); })'.replace('__t', JSON.stringify((() => { let id = 0; return { A: scenarios[0].A.map(a => toAsset(a, ++id)), B: scenarios[0].B.map(a => toAsset(a, ++id)) }; })())))();
   const row = (o) => Object.assign({ trade_id: o.id, id: o.id, accepted_at: '2026-11-22T12:00:00Z', ruleset_version: 'v4.4', current_revision: 0, submitter_name: null, submitter_note: null, reviewed_at: null, submitting_team: 'Dallas Cowboys', other_team: '<Omaha> & Co' }, snapA, o);
   const historyRows = [
     row({ id: 't-unrev', trade_number: 60, web_release: 'v2.0', review_status: 'UNREVIEWED', is_pre_league: false, submitter_name: 'Sam <b>', submitter_note: 'Deadline deal' }),
@@ -413,8 +450,8 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   const list = hel('#historyList').innerHTML;
   check('history: reads the entered league by name', hcalls[0] && hcalls[0][1] === 'Sample League');
   check('history: four badges', ['unreviewed">Unreviewed', 'corrected">Corrected', 'reviewed">Reviewed', 'pre-league">Pre-league'].every(b => list.includes(b)));
-  check('history: team headings, escaped', list.includes('DALLAS COWBOYS RECEIVES') && list.includes('&lt;OMAHA&gt; &amp; CO RECEIVES') && !list.includes('<OMAHA>'));
-  check('history: pre-league keeps side names', list.includes('USER TEAM RECEIVES') && list.includes('CPU TEAM RECEIVES'));
+  check('history: team headings, escaped', list.includes('DALLAS COWBOYS GIVES') && list.includes('&lt;OMAHA&gt; &amp; CO GIVES') && !list.includes('<OMAHA>'));
+  check('history: pre-league keeps side names', list.includes('USER TEAM GIVES') && list.includes('CPU TEAM GIVES'));
   check('history: submitter escaped on the card', list.includes('Submitted by Sam &lt;b&gt;'));
   check('history: Fairness on v4.4 cards', /Fairness \d+ \/ 100/.test(list));
 
@@ -549,7 +586,7 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   vm.runInContext(`LeagueMode.state.teamA = '${TEAMS[1].team_id}'; LeagueMode.state.teamB = '';`, cw.ctx);
   button('CORRECT', 'c-new').onclick();
   check('correction: bar shown, submit hidden', CA.isCorrecting() && cel('#correctionBar').hidden === false && cel('#acceptTrade').hidden === true && cel('#correctionTitle').textContent === 'Correcting trade #70');
-  check('correction: trade teams shown', CLM.state.teamA === TEAMS[0].team_id && CLM.state.teamB === TEAMS3[2].team_id && cel('#aheading').textContent === 'DALLAS COWBOYS RECEIVES');
+  check('correction: trade teams shown', CLM.state.teamA === TEAMS[0].team_id && CLM.state.teamB === TEAMS3[2].team_id && cel('#aheading').textContent === 'DALLAS COWBOYS GIVES');
   const loaded = vm.runInContext('JSON.stringify(state)', cw.ctx);
   const loadedState = JSON.parse(loaded);
   check('correction: assets loaded into the calculator', loadedState.A.length === snapA.user_team_assets.length && loadedState.B.length === snapA.cpu_team_assets.length && loadedState.A[0].type === snapA.user_team_assets[0].type);
@@ -564,9 +601,9 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   reviewReply = { ok: true, data: { ok: true, trade: { tradeNumber: 70, reviewStatus: 'REVIEWED', currentRevision: 1 } }, error: null, status: 200 };
   await cel('#saveCorrection').onclick();
   const correctCall = ccalls.filter(c => c[0] === 'review')[1];
-  check('correction sends CORRECT with the edited v4.5 snapshot', correctCall && correctCall[1].action === 'CORRECT' && correctCall[1].reason === 'Missing pick' && correctCall[1].trade.web_release === 'v4.5' && correctCall[1].trade.cpu_team_assets.length === snapA.cpu_team_assets.length + 1);
+  check('correction sends CORRECT with the edited v5.0 snapshot, under the trade\'s own ruleset (v4.4)', correctCall && correctCall[1].action === 'CORRECT' && correctCall[1].reason === 'Missing pick' && correctCall[1].trade.web_release === 'v5.0' && correctCall[1].trade.ruleset_version === 'v4.4' && correctCall[1].trade.cpu_team_assets.length === snapA.cpu_team_assets.length + 1);
   const recomp = ccalls.find(c => c[0] === 'recompute');
-  check('correction: the new revision\'s shadow result is recomputed and stored', recomp && recomp[1].revision === 1 && recomp[1].tradeId === correctCall[1].tradeId && recomp[1].shadow.engine === 'v5.0-candidate.1' && recomp[1].shadow.assets.B.length === snapA.cpu_team_assets.length + 1);
+  check('correction: the new revision\'s shadow result is recomputed and stored', recomp && recomp[1].revision === 1 && recomp[1].tradeId === correctCall[1].tradeId && recomp[1].shadow.engine === 'v5.0' && recomp[1].shadow.ruleset === 'v5.0' && recomp[1].shadow.assets.B.length === snapA.cpu_team_assets.length + 1);
   check('correction snapshot keeps engine side names', /User Team|CPU Team/.test(JSON.stringify(correctCall[1].trade.trade_intelligence)));
   check('after save: bar hidden, teams restored, trade cleared', !CA.isCorrecting() && cel('#correctionBar').hidden === true && CLM.state.teamA === TEAMS[1].team_id && CLM.state.teamB === '' && vm.runInContext('state.A.length + state.B.length', cw.ctx) === 0);
 
@@ -697,7 +734,7 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
   pel('#submitterName').value = 'Sam';
   await pel('#acceptConfirm').onsubmit({ preventDefault() {} });
   const psub = pcalls.find(c => c[0] === 'submit');
-  check('submission carries each pick_id (players: null)', psub && psub[1].web_release === 'v4.5' && psub[1].user_team_assets.map(a => a.pick_id).join(',') === `${P(4)},${P(2)}` && psub[1].cpu_team_assets[0].pick_id === null);
+  check('submission carries each pick_id (players: null)', psub && psub[1].web_release === 'v5.0' && psub[1].user_team_assets.map(a => a.pick_id).join(',') === `${P(4)},${P(2)}` && psub[1].cpu_team_assets[0].pick_id === null);
   // Hotfix 4.0.5: the picks have moved, but the logged trade keeps its picks
   // (no "Choose whose pick" notice) until it is edited; then the choices reload.
   const choicesBefore = pcalls.filter(c => c[0] === 'choices').length;
@@ -794,7 +831,7 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
     const panel = pel('#posturePanel');
     check('panel shown with both teams, records and labels', panel.hidden === false && panel.innerHTML.includes('DAL') && panel.innerHTML.includes('Win-now · strong') && panel.innerHTML.includes('Rebuilding · strong') && panel.innerHTML.includes('value="7"'));
     check('selling-while-winning warning for the human Win-now team', panel.innerHTML.includes('DAL is Win-now but is giving up players for draft picks.'));
-    check('panel says it is information only', panel.innerHTML.includes("doesn't change any value or the verdict"));
+    check('human vs CPU on Ruleset v5.0: the panel says posture counts', panel.innerHTML.includes('This counts in a trade with a CPU team'));
     // OMH (Rebuilding, made human here) gets a 30-year-old for a pick: buying while rebuilding.
     vm.runInContext(`LeagueMode.state.teams = LeagueMode.state.teams.map(t => t.team_id === '${OMH}' ? Object.assign({}, t, { controlled_by: 'USER' }) : t);`, pw.ctx);
     prun(`state = { A: [${pickAsset(953, 'Late 3rd', 'Next year')}], B: [Object.assign(emptyAsset(), { id: 954, type: 'Player', name: 'Vet', pos: 'WR', ovr: '85', age: '30', dev: 'Normal' })] }; render();`);
@@ -985,7 +1022,11 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
     rrun('render();');
     const html = aCards();
     check('picker: side A lists the giving team\'s players (DAL gives what OMH receives)', rcalls.some(c => c[0] === 'Sample League' && c[1] === DALID) && html.includes('Pick a player') && html.includes('Jaylen Watson · CB 81') && !html.includes('Avonte Maddox'));
-    check('picker: IR and practice squad tagged; long snappers left out', html.includes('Hurt QB · QB 75 · IR') && html.includes('Backup Guy · S 70 · PS') && !html.includes('Snapper Joe'));
+    check('picker: IR and practice squad tagged; long snappers listed on Ruleset v5.0', html.includes('Hurt QB · QB 75 · IR') && html.includes('Backup Guy · S 70 · PS') && html.includes('Snapper Joe · LS 60'));
+    rrun("LeagueMode.state.entered = Object.assign({}, LeagueMode.state.entered, { officialRuleset: 'v4.4' }); render();");
+    check('picker: a league on Ruleset v4.4 leaves long snappers out (and LS is not a position)', !aCards().includes('Snapper Joe') && !aCards().includes('>LS</option>'));
+    rrun("LeagueMode.state.entered = Object.assign({}, LeagueMode.state.entered, { officialRuleset: 'v5.0' }); render();");
+    check('LS is a position on Ruleset v5.0', aCards().includes('>LS</option>'));
     check('picker: sorted by position (QB first)', html.indexOf('Hurt QB') < html.indexOf('Jaylen Watson') && html.indexOf('Jaylen Watson') < html.indexOf('Backup Guy'));
     check('injury field shown in League mode', html.includes('Injury rating') && html.includes('data-k="injury"'));
 
@@ -1006,9 +1047,11 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
     rrun("state.B = [Object.assign(emptyAsset(), { id: 502, type: 'Draft Pick', pick: '4th', timing: 'Current draft' })]; render();");
     const snap = rrun('buildTradeSnapshot()');
     check('snapshot keeps injury and source for the picked player', snap.user_team_assets[0].injury === '81' && snap.user_team_assets[0].source.roster_id === 11 && JSON.stringify(snap.user_team_assets[0].source.edited) === '["cap"]' && snap.cpu_team_assets[0].source === null);
-    const sh = RLM.buildShadow({ A: rrun("totals('A').arr"), B: rrun("totals('B').arr") }, null);
-    const shNoInj = RLM.buildShadow({ A: rrun("totals('A').arr").map(x => Object.assign({}, x, { injury: '' })), B: rrun("totals('B').arr") }, null);
-    check('the shadow uses the injury rating (durability); v4.4 ignores it', sh.assets.A[0] < shNoInj.assets.A[0] && rrun("totals('A').arr[0].value") === rrun("(() => { let x = state.A[0].injury; state.A[0].injury = ''; let v = totals('A').arr[0].value; state.A[0].injury = x; return v; })()"));
+    const injValue = rrun("totals('A').arr[0].value");
+    const noInjValue = rrun("(() => { let x = state.A[0].injury; state.A[0].injury = ''; let v = totals('A').arr[0].value; state.A[0].injury = x; return v; })()");
+    const sh44 = RLM.buildShadow({ A: rrun("totals('A').arr"), B: rrun("totals('B').arr") }, null);
+    const sh44NoInj = RLM.buildShadow({ A: rrun("totals('A').arr").map(x => Object.assign({}, x, { injury: '' })), B: rrun("totals('B').arr") }, null);
+    check('Ruleset v5.0 (official) uses the injury rating; the v4.4 shadow ignores it', injValue < noInjValue && sh44.ruleset === 'v4.4' && sh44.assets.A[0] === sh44NoInj.assets.A[0]);
     rrun("state.A[0].type = 'Draft Pick'; LeagueMode.markEdited(state.A[0]);");
     check('turning the row into a pick drops the source', rrun('state.A[0].source') === null);
     check('commissioner flag: Hand-edited (player: fields)', vm.runInContext('CommissionerArea', rw.ctx)._tradeFlags({ id: 'h1', verdict: 'FAIR', user_team_assets: [{ name: 'Jaylen Watson', source: { edited: ['ovr', 'cap'] } }], cpu_team_assets: [] }, []).includes('Hand-edited (Jaylen Watson: OVR, cap hit)'));
@@ -1058,11 +1101,11 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
     check('shadow: a trade with no result asks for a recompute', listHtml().includes('Trade #20') && listHtml().includes('no v5.0 result yet'));
     check('shadow: two human teams hidden by default', !listHtml().includes('Trade #21'));
     check('shadow: a corrected trade shows its stale call and asks for a recompute', listHtml().includes('Trade #15') && listHtml().includes('was for the trade before its correction') && listHtml().includes('earlier version of this trade'));
-    check('shadow: Gate D tally counts human-vs-CPU trades with a current result', sel('#commShadowTally').textContent.startsWith('Gate D: 2 of 15 human-vs-CPU trades. Different verdicts: 1 ·') && sel('#commShadowSummary').textContent === '1 disagreement');
+    check('shadow: tally counts human-vs-CPU trades with a current result', sel('#commShadowTally').textContent.startsWith('Human-vs-CPU trades compared: 2. Different verdicts: 1 ·') && sel('#commShadowSummary').textContent === '1 disagreement');
     const info21 = SCA._shadowInfo(shadowTrades.find(t => t.tradeId === 's-21'));
     check('shadow: human-vs-human detected (not Gate D)', info21.twoHumans && !info21.humanCpu);
     sel('#commShadowHumans').checked = true; sel('#commShadowHumans').onchange();
-    check('shadow: include two human teams', listHtml().includes('Trade #21') && listHtml().includes('not counted for Gate D'));
+    check('shadow: include two human teams', listHtml().includes('Trade #21') && listHtml().includes('not counted in the tally'));
     sel('#commShadowHumans').checked = false; sel('#commShadowHumans').onchange();
 
     sel('#commName').value = 'Commish';
@@ -1073,13 +1116,226 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
 
     await SCA._recomputeOne('s-20');
     const rc = scalls.find(c => c[0] === 'recompute');
-    check('shadow: recompute values the stored trade in the browser with the league curve', rc && rc[1].tradeId === 's-20' && rc[1].revision === 0 && rc[1].shadow.engine === 'v5.0-candidate.1' && rc[1].shadow.curve_id === 'curve-1');
+    check('shadow: recompute values the stored trade in the browser with the league curve', rc && rc[1].tradeId === 's-20' && rc[1].revision === 0 && rc[1].shadow.engine === 'v5.0' && rc[1].shadow.curve_id === 'curve-1');
     await SCA._recomputeMissing();
     const rcs = scalls.filter(c => c[0] === 'recompute');
     check('shadow: recompute all does the trades without a current result (the corrected one)', rcs.length === 2 && rcs[1][1].tradeId === 's-15' && rcs[1][1].revision === 1);
     check('shadow: worked trade #19 recomputes with its stored posture (FAIR)', V5.shadowResult({ A: f19.A, B: f19.B }, { curve: curveJson, posture: f19.posture }).verdict === 'FAIR');
-    check('shadow: review queue flag "v5 differs" (commissioner only)', SCA._tradeFlags({ id: 's-12', verdict: 'FAIR' }, []).includes('v5 differs (QUESTIONABLE)') && !SCA._tradeFlags({ id: 's-19', verdict: 'FAIR' }, []).some(f => f.startsWith('v5 differs')));
+    check('shadow: review queue flag "v5.0 differs" (commissioner only)', SCA._tradeFlags({ id: 's-12', verdict: 'FAIR' }, []).includes('v5.0 differs (QUESTIONABLE)') && !SCA._tradeFlags({ id: 's-19', verdict: 'FAIR' }, []).some(f => f.includes('differs')));
+    const det = SCA._shadowDetails({ submittingTeam: 'DAL', otherTeam: 'OMH', rulesetVersion: 'v5.0', userAdjustedValue: 10, cpuAdjustedValue: 20,
+      userTeamAssets: [{ type: 'Draft Pick', pick: '4th', timing: 'Current draft', value: 8 }], cpuTeamAssets: [{ type: 'Player', name: 'X', pos: 'QB', ovr: 70, value: 20 }],
+      shadow: { A: { adj: 9 }, B: { adj: 19 }, assets: { A: [7], B: [19] } } });
+    check('gives: shadow table lists the submitting team\'s gives first, by giver', det.includes('<th>Given by</th>') && det.indexOf('<td>DAL</td><td>X (QB 70)') < det.indexOf('<td>OMH</td><td>4th') && det.includes('DAL / OMH gives') && det.includes('19.00 / 9.00') && det.includes('20.00 / 10.00'));
     check('shadow: audit labels', vm.runInContext('CommissionerArea', sw.ctx) && read('commissioner.js').includes("SHADOW_CALL: 'Shadow call'"));
+  }
+
+  // -------------------------------------------------------------------------
+  // 12. Web v5.0 Owner mode: sign-in return, league list, ruleset switch,
+  //     Commissioner opened as the site owner
+  // -------------------------------------------------------------------------
+  {
+    const OWN = 'B'.repeat(43);
+    const ocalls = [];
+    let leagues = [{ id: LEAGUE.id, name: 'Sample League', status: 'ACTIVE', officialRuleset: 'v5.0', teams: 32, humanTeams: 8, activeTrades: 5, unreviewed: 2, snallabotConnected: true, latestExport: '2026-11-29T12:00:00Z', latestExportComplete: true, passwordSet: true }];
+    let checkReply = { ok: true, data: { ok: true, signedIn: true, login: 'owner-login', openSessions: 2 }, error: null, status: 200 };
+    const ostorage = Object.assign({}, kstorage, {
+      ownerAuthorizeUrl: back => 'https://auth.test/authorize?redirect_to=' + encodeURIComponent(back),
+      ownerCall: async b => {
+        ocalls.push(b);
+        if (b.action === 'SIGN_IN') return b.access_token === 'gh-access' ? { ok: true, data: { ok: true, session: { token: OWN, login: 'owner-login' } }, error: null, status: 200 } : { ok: false, data: null, error: "This account isn't the site owner.", status: 403 };
+        if (b.action === 'CHECK') return checkReply;
+        if (b.action === 'LEAGUES') return { ok: true, data: { ok: true, leagues }, error: null, status: 200 };
+        if (b.action === 'SET_RULESET') {
+          if (b.confirm_name !== 'Sample League') return { ok: false, data: null, error: 'Type the league name exactly to confirm.', status: 400 };
+          leagues = leagues.map(l => Object.assign({}, l, { officialRuleset: b.ruleset }));
+          return { ok: true, data: { ok: true, league: { name: 'Sample League', officialRuleset: b.ruleset, changed: true } }, error: null, status: 200 };
+        }
+        if (b.action === 'OPEN_COMMISSIONER') return { ok: true, data: { ok: true, session: Object.assign({}, session, { owner: true }) }, error: null, status: 200 };
+        if (b.action === 'SIGN_OUT_EVERYWHERE') return { ok: true, data: { ok: true, ended: 2 }, error: null, status: 200 };
+        return { ok: false, data: null, error: 'unknown', status: 400 };
+      },
+    });
+    const replaced = [];
+    const owin = (hash, store = new Map()) => {
+      const w = makeWindow({ storage: ostorage, localStore: store });
+      Object.assign(w.ctx, {
+        location: { hash, origin: 'https://site.test', pathname: '/calc/', search: '', assign: u => { w.assigned = u; } },
+        history: { replaceState: (a, b, url) => replaced.push(url) },
+        navigator: { userAgent: 'test-agent' },
+        CSS: { escape: x => x },
+        URLSearchParams,
+      });
+      load(w, [...PAGE, ['owner.js', read('owner.js')]]);
+      return w;
+    };
+
+    // Coming back from GitHub with a token in the address
+    let w = owin('#access_token=gh-access&token_type=bearer');
+    const OM = vm.runInContext('OwnerMode', w.ctx);
+    await OM.ready;
+    const osel = s => w.document.querySelector(s);
+    check('owner: the GitHub token is cleared from the address at once', replaced[0] === '/calc/');
+    check('owner: sign-in sends the GitHub access token and stores only the owner token', ocalls[0].action === 'SIGN_IN' && ocalls[0].access_token === 'gh-access' && w.localStore.get('madden-owner-token') === OWN && ![...w.localStore.values()].includes('gh-access'));
+    check('owner: signed in, Owner tab shown, league list painted', OM.signedIn() && osel('#ownerTab').hidden === false && osel('#ownerUnlocked').hidden === false
+      && osel('#ownerLeagues').innerHTML.includes('Sample League') && osel('#ownerLeagues').innerHTML.includes('Ruleset v5.0') && osel('#ownerLeagues').innerHTML.includes('2 unreviewed'));
+    check('owner: other open sessions shown', osel('#ownerSessionStatus').textContent.includes('1 other browser'));
+
+    // Ruleset switch needs the typed name
+    const form = (typed) => ({ dataset: { confirm: LEAGUE.id }, querySelector: q => (q === '[data-confirm-name]' ? { value: typed } : { disabled: false }) });
+    OM._owner.confirm = { leagueId: LEAGUE.id, ruleset: 'v4.4' };
+    await OM._switchRuleset(form('Wrong'));
+    check('owner: ruleset switch refused without the right name', osel('#ownerLeaguesStatus').textContent.includes('Type the league name') && leagues[0].officialRuleset === 'v5.0');
+    await OM._switchRuleset(form('Sample League'));
+    const sent = ocalls.filter(c => c.action === 'SET_RULESET').pop();
+    check('owner: ruleset switched with the owner token', sent.owner_token === OWN && sent.ruleset === 'v4.4' && osel('#ownerLeaguesStatus').textContent.includes('now uses Ruleset v4.4') && osel('#ownerLeagues').innerHTML.includes('Switch to v5.0'));
+
+    // Commissioner opens without the password, as the site owner
+    vm.runInContext("LeagueMode.state.mode = 'LEAGUE';", w.ctx);
+    osel('#leagueInput').value = 'Sample League';
+    await osel('#leagueEntry').onsubmit({ preventDefault() {} });
+    const CA = vm.runInContext('CommissionerArea', w.ctx);
+    await CA.show();
+    const opened = ocalls.filter(c => c.action === 'OPEN_COMMISSIONER').pop();
+    check('owner: Commissioner opens in the league with no password', opened && opened.league_id === LEAGUE.id && CA._area.session && CA._area.session.owner === true && osel('#commUnlocked').hidden === false);
+    check('owner: acts as "Site owner" (name fixed)', osel('#commName').value === 'Site owner' && osel('#commName').readOnly === true && osel('#commSessionStatus').textContent.includes('as the site owner'));
+
+    // Sign out everywhere ends the owner-opened commissioner session too
+    await vm.runInContext("document.querySelector('#ownerSignOutAll').onclick()", w.ctx);
+    check('owner: sign out everywhere forgets the token and closes the owner-opened Commissioner session',
+      !w.localStore.has('madden-owner-token') && !OM.signedIn() && CA._area.session === null && osel('#ownerStatus').textContent.includes('2 sessions'));
+
+    // A stored token that has ended is forgotten quietly
+    checkReply = { ok: false, data: null, error: 'Owner sign-in required.', status: 401 };
+    const w2 = owin('', new Map([['madden-owner-token', OWN]]));
+    await vm.runInContext('OwnerMode', w2.ctx).ready;
+    check('owner: an ended session (30 days without use) is forgotten', !w2.localStore.has('madden-owner-token') && !vm.runInContext('OwnerMode', w2.ctx).signedIn() && w2.document.querySelector('#ownerUnlocked').hidden === true);
+
+    // Someone else signing in
+    const w3 = owin('#access_token=someone-else');
+    await vm.runInContext('OwnerMode', w3.ctx).ready;
+    check('owner: a non-owner GitHub account is refused, nothing stored', !w3.localStore.has('madden-owner-token') && w3.document.querySelector('#ownerStatus').textContent === "This account isn't the site owner.");
+    const w4 = owin('#error=access_denied&error_description=The+user+denied');
+    await vm.runInContext('OwnerMode', w4.ctx).ready;
+    check('owner: a cancelled GitHub sign-in says so', w4.document.querySelector('#ownerStatus').textContent.includes('The user denied'));
+    vm.runInContext("document.querySelector('#ownerSignIn').onclick()", w4.ctx);
+    check('owner: Sign in with GitHub goes to Supabase Auth and back to this page', w4.assigned === 'https://auth.test/authorize?redirect_to=' + encodeURIComponent('https://site.test/calc/'));
+  }
+
+  // -------------------------------------------------------------------------
+  // 13. Web v5.0 Owner mode part 2 and feedback
+  // -------------------------------------------------------------------------
+  {
+    const OWN = 'D'.repeat(43);
+    const acts = [];
+    let feedbackOn = false;
+    const sent = [];
+    let leagues = [{ id: LEAGUE.id, name: 'Sample League', status: 'ACTIVE', officialRuleset: 'v5.0', teams: 0, humanTeams: 0, activeTrades: 0, unreviewed: 0, snallabotConnected: true, latestExport: null, passwordSet: false }];
+    const reply = (result) => ({ ok: true, data: { ok: true, result }, error: null, status: 200 });
+    const pstorage = Object.assign({}, kstorage, {
+      ownerAuthorizeUrl: () => 'x',
+      siteFlags: async () => ({ ok: true, feedbackEnabled: feedbackOn, error: null }),
+      submitFeedback: async args => { sent.push(args); return { ok: true, status: 'OK', error: null }; },
+      ownerCall: async b => {
+        if (b.action === 'CHECK') return { ok: true, data: { ok: true, signedIn: true, login: 'o', openSessions: 1 }, error: null, status: 200 };
+        if (b.action === 'LEAGUES') return { ok: true, data: { ok: true, leagues }, error: null, status: 200 };
+        acts.push(b);
+        switch (b.action) {
+          case 'SETTINGS': return reply({ feedback_enabled: feedbackOn, feedback_new: 2 });
+          case 'CURVES': return reply({ curves: [{ id: 'c1', method: 'SEED', season: 2027, week: 9, players: 1698, fitted_at: '2026-11-28T00:00:00Z', fitted_by: 'Seed', is_current: true, curve: { shape: { L: -0.02317, U: 3.46316, k: 0.15105, m: 82.85135 } } }], exports: [{ season: 2027, week: 10 }] });
+          case 'CREATE_LEAGUE': leagues = leagues.concat([{ id: 'new-league', name: b.args.name, status: 'ACTIVE', officialRuleset: 'v5.0', snallabotConnected: true }]); return reply({ league_name: b.args.name, import_secret: 'f'.repeat(48), league_id: 'new-league' });
+          case 'SET_PASSWORD': return reply([{ league_name: 'Sample League', result: 'Password set.' }]);
+          case 'ROTATE_SECRET': return b.args.confirm_name === 'Sample League' ? reply([{ league_name: 'Sample League', import_secret: 'a'.repeat(48) }]) : { ok: false, data: null, error: 'Type the league name exactly to confirm.', status: 400 };
+          case 'SET_STATUS': return reply([{ league_name: 'Sample League', status: b.args.status }]);
+          case 'REPLAY_PICKS': return reply([{ trade_number: 3, asset: 'x', pick: '2028 1st', result: 'moved' }]);
+          case 'REFIT_CURVE': return reply({ curve_id: 'c2', season: b.args.season, week: b.args.week, players: 900, shape: { L: 0, U: 3.4, k: 0.15, m: 83 }, shape_fit: b.args.shape ? { rms: 0.1 } : null });
+          case 'CURVE_CHECK': return reply([{ grp: 'QB|veteran', n_now: 60, n_fit: 61 }]);
+          case 'AUDIT': return reply([{ occurred_at: '2026-11-29T10:00:00Z', league_name: 'Sample League', action: 'RULESET_CHANGED', actor_role: 'SITE_OWNER', administrator_name: 'Site owner', trade_number: null, reason: null, details: { from: 'v5.0', to: 'v4.4' } }]);
+          case 'FEEDBACK_LIST': return reply([{ id: 'f1', created_at: '2026-11-29T10:00:00Z', league_name: 'Sample League', kind: 'IDEA', message: '<b>More</b> charts', name: 'Pat', page_version: 'v5.0', trade: null, status: 'NEW', owner_note: null }]);
+          case 'FEEDBACK_SET': return reply({ id: b.args.feedback_id, status: b.args.status });
+          case 'FEEDBACK_ENABLE': feedbackOn = b.args.enabled; return reply({ feedback_enabled: feedbackOn });
+          default: return reply([]);
+        }
+      },
+    });
+    const w = makeWindow({ storage: pstorage, localStore: new Map([['madden-owner-token', OWN]]) });
+    Object.assign(w.ctx, { location: { hash: '', origin: 'https://site.test', pathname: '/', search: '', assign() {} }, history: { replaceState() {} }, navigator: { userAgent: 'x' }, CSS: { escape: x => x }, URLSearchParams,
+      crypto: { getRandomValues: a => a.fill(7) }, MADDEN_SUPABASE_CONFIG: { url: 'https://proj.supabase.co' } });
+    load(w, [...PAGE, ['owner.js', read('owner.js')], ['feedback.js', read('feedback.js')]]);
+    const OM = vm.runInContext('OwnerMode', w.ctx);
+    const FB = vm.runInContext('FeedbackForm', w.ctx);
+    await OM.ready; await FB.ready;
+    const el = s => w.document.querySelector(s);
+    const html = () => el('#ownerLeagues').innerHTML;
+
+    check('feedback: ships off, the button says Coming soon and is disabled', el('#feedbackButton').disabled === true && el('#feedbackButton').textContent === 'Feedback · Coming soon');
+    check('owner settings loaded with the league list (2 new feedback)', el('#ownerFeedbackCount').textContent === '2 new' && el('#ownerFeedbackToggle').textContent === 'Turn on');
+
+    // Manage a league: setup checklist, curve
+    await OM._toggleManage(LEAGUE.id);
+    check('manage: setup checklist for a new league', html().includes('owner-checklist') && html().includes('Commissioner password set') && html().includes('First export received'));
+    check('manage: current curve and the exports to refit from', html().includes('Current: <b>SEED</b> from 2027 week 9') && html().includes('2027 week 10') && html().includes('Fit the shape too'));
+    await OM._leagueAction(LEAGUE.id, 'SET_PASSWORD', { password: 'short' });
+    check('password: under 8 characters is caught before sending', !acts.some(a => a.action === 'SET_PASSWORD') && html().includes('8 to 200 characters'));
+    await OM._leagueAction(LEAGUE.id, 'SET_PASSWORD', { password: 'a-long-password' });
+    const pw = acts.find(a => a.action === 'SET_PASSWORD');
+    check('password: sent with the owner token for that league', pw.owner_token === OWN && pw.league_id === LEAGUE.id && pw.args.password === 'a-long-password' && html().includes('Password set.'));
+
+    // Risky action: typed name
+    OM._startRisky(LEAGUE.id, 'ROTATE_SECRET');
+    check('risky: asks for the league name first', html().includes('Type the league name to confirm') && html().includes('New import secret'));
+    await OM._confirmRisky('Wrong');
+    check('risky: the wrong name is refused', html().includes('Type the league name exactly'));
+    OM._startRisky(LEAGUE.id, 'ROTATE_SECRET');
+    await OM._confirmRisky('Sample League');
+    check('rotate: the new Snallabot URL is shown once', html().includes('https://proj.supabase.co/functions/v1/snallabot-import/' + 'a'.repeat(48)) && html().includes("isn't shown again"));
+    OM._startRisky(LEAGUE.id, 'SET_STATUS');
+    await OM._confirmRisky('Sample League');
+    check('archive: sends ARCHIVED with the typed name', acts.some(a => a.action === 'SET_STATUS' && a.args.status === 'ARCHIVED' && a.args.confirm_name === 'Sample League'));
+    OM._startRisky(LEAGUE.id, 'REPLAY_PICKS');
+    await OM._confirmRisky('Sample League');
+    check('repair: result rows shown', html().includes('Replay pick trades') && html().includes('2028 1st') && html().includes('<th>trade number</th>'));
+
+    // Contract curve
+    await OM._checkCurve(LEAGUE.id, { season: 2027, week: 10 });
+    check('curve: compare shows the group table', html().includes('QB|veteran'));
+    await OM._refitCurve(LEAGUE.id, { season: 2027, week: 10, shape: true });
+    const refit = acts.find(a => a.action === 'REFIT_CURVE');
+    check('curve: refit with the shape too', refit.args.shape === true && refit.args.week === 10 && html().includes('shape L 0, U 3.4, k 0.15, m 83'));
+
+    // New league
+    await OM._createLeague('  Brand New League ');
+    check('new league: created, Manage opens with its Snallabot URL', acts.some(a => a.action === 'CREATE_LEAGUE' && a.args.name === 'Brand New League')
+      && OM._owner.manage === 'new-league' && html().includes('f'.repeat(48)) && el('#ownerNewStatus').textContent.includes('created'));
+
+    // Oversight
+    el('#ownerAuditAction').value = 'RULESET_CHANGED';
+    await OM._loadAudit();
+    check('audit: every league, filtered, shown with who did it', acts.some(a => a.action === 'AUDIT' && a.args.action === 'RULESET_CHANGED' && a.league_id === null)
+      && el('#ownerAudit').innerHTML.includes('Site owner (site owner)') && el('#ownerAuditStatus').textContent.startsWith('1 event'));
+
+    // Feedback inbox and the switch
+    await OM._loadFeedback();
+    check('feedback inbox: listed, escaped', el('#ownerFeedback').innerHTML.includes('&lt;b&gt;More&lt;/b&gt; charts') && el('#ownerFeedback').innerHTML.includes('Pat'));
+    await OM._setFeedback('f1', 'DONE', 'Planned');
+    check('feedback inbox: status and note saved', acts.some(a => a.action === 'FEEDBACK_SET' && a.args.status === 'DONE' && a.args.note === 'Planned'));
+    await OM._toggleFeedback();
+    await FB.ready;
+    await new Promise(r => setTimeout(r, 0));
+    check('feedback switched on: the calculator button works', feedbackOn === true && el('#feedbackButton').disabled === false && el('#feedbackButton').textContent === 'Feedback');
+
+    // Sending feedback
+    el('#feedbackKind').value = 'BUG';
+    el('#feedbackMessage').value = '  The pick list is empty  ';
+    el('#feedbackName').value = '';
+    el('#feedbackTrade').checked = true;
+    run(w, "state = { A: [Object.assign(emptyAsset(), { id: 1, type: 'Draft Pick', pick: '4th' })], B: [Object.assign(emptyAsset(), { id: 2, type: 'Draft Pick', pick: '5th' })] }; render();");
+    await FB.send();
+    check('feedback: sent trimmed, with the trade, page version and a browser ID', sent.length === 1 && sent[0].kind === 'BUG' && sent[0].message === 'The pick list is empty'
+      && sent[0].name === null && sent[0].pageVersion === 'v5.0' && sent[0].trade && Array.isArray(sent[0].trade.user_team_assets) && /^[0-9a-f]{32}$/.test(sent[0].client));
+    check('feedback: thanks shown, form closed', el('#status').textContent.startsWith('Thanks') && el('#feedbackForm').hidden === true);
+    el('#feedbackMessage').value = '   ';
+    await FB.send();
+    check('feedback: an empty message is not sent', sent.length === 1 && el('#feedbackError').textContent.includes('1,000'));
   }
 
   console.log(`\n${pass} / ${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);

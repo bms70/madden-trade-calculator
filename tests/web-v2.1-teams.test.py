@@ -66,7 +66,7 @@ for m in sorted(os.listdir(os.path.join(ROOT, "supabase", "migrations"))):
     with open(os.path.join(ROOT, "supabase", "migrations", m), encoding="utf-8") as f:
         psql(f.read())
 check("all migrations apply, including the owner toolkit",
-      psql("select count(*) from pg_proc where proname like 'owner\\_%';") == "23")  # v4.5: + owner_contract_curve_check, owner_refit_contract_curve
+      psql("select count(*) from pg_proc where proname like 'owner\\_%';") == "34")  # v4.5: + owner_contract_curve_check, owner_refit_contract_curve; v5.0: + owner_set_official_ruleset, + 10 Owner mode (owner_set_github_user, owner_session_*, owner_sign_out, owner_web_*)
 
 # v1.x history: two v1.4.0/v4.2 trades and one v1.5.0/v4.4, one of them deleted.
 def legacy(release, ruleset, verdict, ovr):

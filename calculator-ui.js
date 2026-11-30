@@ -83,6 +83,8 @@ function emptyAsset() {
 // ----------------------------------------------------------------------------
 
 const PICK_TIMINGS=['Current draft','Next year','Two years away'];
+// Depth-chart spots whose first player counts as a starter (also in How to Use).
+const STARTERS='QB1, RB1, FB1, WR1, WR2, TE1, LT1, LG1, C1, RG1, RT1, LEDG1, REDG1, DT1, DT2, WILL1, MIKE1, SAM1, CB1, CB2, FS1, SS1, K1, P1, LS1';
 
 function ordinalRound(r) {
   return {1:'1st',2:'2nd',3:'3rd'}[r]||`${r}th`
@@ -246,7 +248,7 @@ function injuryHtml(a) {
 function card(a,side,val) {
   let label=a.type==='Draft Pick'?pickTitle(a):(a.name||'Player'),
     meta=a.type==='Draft Pick'?`Draft Pick · ${a.timing}${pickMeta(side,a)}`:`${a.pos} · ${a.ovr||'—'} OVR · ${a.dev}`;
-  return `<div class="asset" data-id="${a.id}" data-side="${side}"><button type="button" class="summary toggle"><div><div class="aname">${esc(label)}</div><div class="meta">${esc(meta)}</div></div><div class="aval">${val?val.toFixed(1):'—'}</div></button><div class="editor"><div class="fields"><label>Asset type<select data-k="type">${opts(['Player','Draft Pick'],a.type)}</select></label>${a.type==='Draft Pick'?`${pickFieldsHtml(a)}${pickFieldHtml(side,a)}`:`${pickerHtml(side,a)}<label>${fieldLabel(a,'name','Player name')}<input data-k="name" value="${esc(a.name)}"></label><label>${fieldLabel(a,'ovr','OVR')}<input type="number" min="0" max="99" data-k="ovr" value="${a.ovr}"></label><label>${fieldLabel(a,'age','Age')}<input type="number" min="18" max="60" data-k="age" value="${a.age}"></label><label>${fieldLabel(a,'pos','Position')}<select data-k="pos">${opts(Object.keys(POS),a.pos)}</select></label><label>${fieldLabel(a,'dev','Dev trait')}<select data-k="dev">${opts(Object.keys(DEV),a.dev)}</select></label><label>${fieldLabel(a,'cap','Cap hit $M')}<input type="number" min="0" data-k="cap" value="${a.cap}"></label><label>${fieldLabel(a,'years','Years left')}<input type="number" min="1" max="10" step="1" inputmode="numeric" data-k="years" value="${a.years}"></label><label>${fieldLabel(a,'league','Years in league')}<input type="number" min="0" max="40" data-k="league" value="${a.league}"></label><label>Current role<select data-k="current"><option value=""></option>${opts(['Starter','Backup'],a.current)}</select></label><label>Projected role<select data-k="projected"><option value=""></option>${opts(['Starter','Backup'],a.projected)}</select></label>${injuryHtml(a)}`}</div><div class="acts"><button type="button" class="btn remove">Remove</button><button type="button" class="btn done">Done</button></div></div></div>`
+  return `<div class="asset" data-id="${a.id}" data-side="${side}"><button type="button" class="summary toggle"><div><div class="aname">${esc(label)}</div><div class="meta">${esc(meta)}</div></div><div class="aval">${val?val.toFixed(1):'—'}</div></button><div class="editor"><div class="fields"><label>Asset type<select data-k="type">${opts(['Player','Draft Pick'],a.type)}</select></label>${a.type==='Draft Pick'?`${pickFieldsHtml(a)}${pickFieldHtml(side,a)}`:`${pickerHtml(side,a)}<label>${fieldLabel(a,'name','Player name')}<input data-k="name" value="${esc(a.name)}"></label><label>${fieldLabel(a,'ovr','OVR')}<input type="number" min="0" max="99" data-k="ovr" value="${a.ovr}"></label><label>${fieldLabel(a,'age','Age')}<input type="number" min="18" max="60" data-k="age" value="${a.age}"></label><label>${fieldLabel(a,'pos','Position')}<select data-k="pos">${opts(window.Ruleset?window.Ruleset.positions():Object.keys(POS),a.pos)}</select></label><label>${fieldLabel(a,'dev','Dev trait')}<select data-k="dev">${opts(Object.keys(DEV),a.dev)}</select></label><label>${fieldLabel(a,'cap','Cap hit $M')}<input type="number" min="0" data-k="cap" value="${a.cap}"></label><label>${fieldLabel(a,'years','Years left')}<input type="number" min="1" max="10" step="1" inputmode="numeric" data-k="years" value="${a.years}"></label><label>${fieldLabel(a,'league','Years in league')}<input type="number" min="0" max="40" data-k="league" value="${a.league}"></label><label>Current role<select data-k="current"><option value=""></option>${opts(['Starter','Backup'],a.current)}</select></label><label>Projected role<select data-k="projected"><option value=""></option>${opts(['Starter','Backup'],a.projected)}</select></label><details class="starter-hint"><summary>Who counts as a starter?</summary><p>The player listed first at his depth-chart spot: ${STARTERS}. Everyone else is a backup.</p></details>${injuryHtml(a)}`}</div><div class="acts"><button type="button" class="btn remove">Remove</button><button type="button" class="btn done">Done</button></div></div></div>`
 }
 
 // ----------------------------------------------------------------------------
@@ -311,7 +313,7 @@ function buildTradeSnapshot() {
   let bestB=B.sorted[0];
   let draftA=A.arr .filter(x=>x.type==='Draft Pick') .reduce((sum,x)=>sum+x.value,0);
   let draftB=B.arr .filter(x=>x.type==='Draft Pick') .reduce((sum,x)=>sum+x.value,0);
-  let primary= v.mode==='DRAFT_ONLY' ? 'Draft trade-up protection and the 5% acceptance window apply.' : v.mode==='POSITIVE_PLAYER_TIE' ? 'Exact protected-player value tie; the 5% adjusted-value window applies.' : v.mode==='NO_ELIGIBLE_PLAYER' ? 'No eligible positive-value Player; the 5% adjusted-value window applies.' : v.tier==='ELITE_QB' ? `Elite QB acquisition protection governs ${teamName(v.protectedSide)}.` : v.tier==='CORNERSTONE' ? `Franchise Cornerstone acquisition protection governs ${teamName(v.protectedSide)}.` : `Standard player acquisition protection governs ${teamName(v.protectedSide)}.`;
+  let primary= v.mode==='DRAFT_ONLY' ? 'Draft trade-up protection and the 5% acceptance window apply.' : v.mode==='POSITIVE_PLAYER_TIE' ? 'Exact protected-player value tie; the 5% adjusted-value window applies.' : v.mode==='NO_ELIGIBLE_PLAYER' ? 'No eligible positive-value Player; the 5% adjusted-value window applies.' : v.mode==='LIKE_FOR_LIKE_SWAP' ? 'Like-for-like swap: comparable players at the same position, so the 5% adjusted-value window applies.' : v.tier==='ELITE_QB' ? `Elite QB acquisition protection governs ${teamName(v.protectedSide)}.` : v.tier==='CORNERSTONE' ? `Franchise Cornerstone acquisition protection governs ${teamName(v.protectedSide)}.` : `Standard player acquisition protection governs ${teamName(v.protectedSide)}.`;
   let tradeIntelligence=[
     { label:'PRIMARY READ', value:primary },
     {
@@ -340,8 +342,8 @@ function buildTradeSnapshot() {
   let requiredTarget= typeof v.requiredTarget==='number' ? v.requiredTarget : null;
   let fairMaximum= typeof v.fairMaximum==='number' ? v.fairMaximum : null;
   return {
-    web_release:'v4.5',
-    ruleset_version:'v4.4',
+    web_release:'v5.0',
+    ruleset_version:window.Ruleset?window.Ruleset.official():'v4.4',
     user_team_assets:A.arr.map(snapshotAsset),
     cpu_team_assets:B.arr.map(snapshotAsset),
     user_raw_value:A.raw,
@@ -402,8 +404,11 @@ function render() {
   let leagueMode=!!window.LeagueMode?.isLeague();
   // Correction mode (commissioner.js) saves through its own bar, not Submit.
   let correcting=!!window.CommissionerArea?.isCorrecting();
+  // "Gives" layout: each box shows what one team gives, so the box holding side A's
+  // assets is headed by team B, and each team's score is the value of what it gives.
   for(let side of ['A','B']) {
-    let heading=$(side==='A'?'#aheading':'#bheading'),
+    // #aheading heads team A's box, which holds side B's assets.
+    let heading=$(side==='B'?'#aheading':'#bheading'),
       label=$(side==='A'?'#alabel':'#blabel');
     if(heading)heading.textContent=window.LeagueMode?window.LeagueMode.sideHeading(side):heading.textContent;
     if(label)label.textContent=window.LeagueMode?window.LeagueMode.scoreLabel(side):label.textContent;
@@ -432,8 +437,9 @@ function render() {
     pickNotice.hidden=!show;
     pickNotice.textContent=show?pc.error:'';
   }
-  $('#atotal').textContent=A.adj.toFixed(1);
-  $('#btotal').textContent=B.adj.toFixed(1);
+  // Team A gives what side B receives, and the reverse.
+  $('#atotal').textContent=B.adj.toFixed(1);
+  $('#btotal').textContent=A.adj.toFixed(1);
   $('#verdict').textContent=v.v;
   $('#gap').textContent=v.v==='ADD ASSETS'?'':shown(`Fairness ${scoreText(v)} / 100${v.favored?` · favors ${teamName(v.favored)}`:''}`);
   $('#vbox').className='verdict '+v.v.toLowerCase().replace(' ','-');
@@ -442,7 +448,7 @@ function render() {
     bestB=B.sorted[0],
     draftA=A.arr.filter(x=>x.type==='Draft Pick').reduce((s,x)=>s+x.value,0),
     draftB=B.arr.filter(x=>x.type==='Draft Pick').reduce((s,x)=>s+x.value,0);
-  let primary=v.mode==='INCOMPLETE'?'Add assets to both sides.':v.mode==='DRAFT_ONLY'?'Draft trade-up protection and the 5% acceptance window apply.':v.mode==='POSITIVE_PLAYER_TIE'?'Exact protected-player value tie; the 5% adjusted-value window applies.':v.mode==='NO_ELIGIBLE_PLAYER'?'No eligible positive-value Player; the 5% adjusted-value window applies.':v.tier==='ELITE_QB'?`Elite QB acquisition protection governs ${teamName(v.protectedSide)}.`:v.tier==='CORNERSTONE'?`Franchise Cornerstone acquisition protection governs ${teamName(v.protectedSide)}.`:`Standard player acquisition protection governs ${teamName(v.protectedSide)}.`;
+  let primary=v.mode==='INCOMPLETE'?'Add assets to both sides.':v.mode==='DRAFT_ONLY'?'Draft trade-up protection and the 5% acceptance window apply.':v.mode==='POSITIVE_PLAYER_TIE'?'Exact protected-player value tie; the 5% adjusted-value window applies.':v.mode==='NO_ELIGIBLE_PLAYER'?'No eligible positive-value Player; the 5% adjusted-value window applies.':v.mode==='LIKE_FOR_LIKE_SWAP'?'Like-for-like swap: comparable players at the same position, so the 5% adjusted-value window applies.':v.tier==='ELITE_QB'?`Elite QB acquisition protection governs ${teamName(v.protectedSide)}.`:v.tier==='CORNERSTONE'?`Franchise Cornerstone acquisition protection governs ${teamName(v.protectedSide)}.`:`Standard player acquisition protection governs ${teamName(v.protectedSide)}.`;
   $('#primary').innerHTML='<b>Primary Read:</b> '+shown(primary,true);
   let reads=[
     [
@@ -470,7 +476,11 @@ function render() {
   ];
   $('#reads').innerHTML=reads.map(r=>`<div class="read"><b>${r[0]}</b><span>${shown(r[1],true)}</span></div>`).join('');
   // Web v4.0: League context (posture FYI), information only.
-  if(window.LeagueMode)window.LeagueMode.paintPosture({A:A.arr,B:B.arr});
+  // Warnings are judged on values before posture effects (Ruleset v5.0).
+  if(window.LeagueMode)window.LeagueMode.paintPosture(window.Ruleset?window.Ruleset.preSides():{A:A.arr,B:B.arr});
+  // Web v5.0: the header names the ruleset in use (a league can be on v4.4).
+  let ver=document.querySelector('.ver');
+  if(ver)ver.textContent=`Web Release v5.0 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
   bindCards()
 }
 
@@ -739,6 +749,9 @@ $$('.tab').forEach(b=>b.onclick=async()=> {
   if(b.dataset.tab==='commissioner'&&window.CommissionerArea) {
     await window.CommissionerArea.show();
   }
+  if(b.dataset.tab==='owner'&&window.OwnerMode) {
+    await window.OwnerMode.show();
+  }
 });
 
 // ----------------------------------------------------------------------------
@@ -758,7 +771,11 @@ if(themeToggle) {
 // Initial render
 // ----------------------------------------------------------------------------
 
-$('#pickGrid').innerHTML=Object.entries(PICK_VALUES).filter(([k])=>k.startsWith('1.')).map(([k,v])=>`<div class="pill"><b>${k}</b> = ${v}</div>`).join('');
+// Rules tab: Ruleset v5.0 first-round values (1.17-1.32 differ from v4.4).
+$('#pickGrid').innerHTML=Object.entries(PICK_VALUES).filter(([k])=>k.startsWith('1.')).map(([k,v])=> {
+  let v5=window.ValuationV5?window.ValuationV5.pickBase({type:'Draft Pick',pick:k,timing:'Current draft'},{}):v;
+  return `<div class="pill"><b>${k}</b> = ${Math.round(v5*10)/10}</div>`;
+}).join('');
 
 if(window.LeagueMode)window.LeagueMode.init();
 

@@ -121,16 +121,20 @@
     return s.replace(/User Team|CPU Team/g, m => esc(names[m]));
   }
 
+  // "Gives" layout (Web v5.0): each box shows what one team gives. Side A's assets
+  // are what team A receives, so team B gives them: the box is headed by team B.
   function sideHeading(side) {
-    if (!teamsReady()) return side === 'A' ? 'USER TEAM RECEIVES' : 'CPU TEAM RECEIVES';
-    let team = findTeam(side === 'A' ? league.teamA : league.teamB);
-    return `${teamFullName(team).toUpperCase()} RECEIVES`;
+    let giver = side === 'A' ? 'B' : 'A';
+    if (!teamsReady()) return giver === 'A' ? 'USER TEAM GIVES' : 'CPU TEAM GIVES';
+    let team = findTeam(giver === 'A' ? league.teamA : league.teamB);
+    return `${teamFullName(team).toUpperCase()} GIVES`;
   }
 
-  function scoreLabel(side) {
-    if (!teamsReady()) return side === 'A' ? 'USER TEAM ADJUSTED' : 'CPU TEAM ADJUSTED';
-    let team = findTeam(side === 'A' ? league.teamA : league.teamB);
-    return `${team.abbreviation} ADJUSTED`;
+  // Team 'A' or 'B': the label over the value of what that team gives.
+  function scoreLabel(team) {
+    if (!teamsReady()) return team === 'A' ? 'USER TEAM GIVES' : 'CPU TEAM GIVES';
+    let t = findTeam(team === 'A' ? league.teamA : league.teamB);
+    return `${t.abbreviation} GIVES`;
   }
 
   // --------------------------------------------------------------------------
@@ -442,7 +446,7 @@
 
   const PICKED_FIELDS = ['name', 'pos', 'ovr', 'age', 'dev', 'cap', 'years', 'league', 'injury'];
   const STATUS_TAG = { IR: 'IR', 'PRACTICE SQUAD': 'PS' };
-  const POS_ORDER = ['QB', 'HB', 'FB', 'WR', 'TE', 'OT', 'IOL', 'EDGE', 'DT', 'LB', 'CB', 'S', 'K', 'P'];
+  const POS_ORDER = ['QB', 'HB', 'FB', 'WR', 'TE', 'OT', 'IOL', 'EDGE', 'DT', 'LB', 'CB', 'S', 'K', 'P', 'LS'];
 
   async function loadRoster(teamId) {
     if (!league.entered || !teamId || !window.MaddenStorage?.leagueRosterPlayers) return;
@@ -453,8 +457,13 @@
     let result = await window.MaddenStorage.leagueRosterPlayers(entered.name, teamId);
     if (league.entered !== entered) return;
     league.rosters[teamId] = { leagueId: entered.id, loading: false, error: result.ok ? '' : result.error,
-      players: result.ok ? result.players.filter(p => p.calc_position && p.calc_position !== 'LS') : [] };
+      players: result.ok ? result.players.filter(p => p.calc_position) : [] };
     refresh();
+  }
+
+  // Long snappers only where the official ruleset values them (v5.0).
+  function listed(p) {
+    return p.calc_position !== 'LS' || !window.Ruleset || window.Ruleset.official() === 'v5.0';
   }
 
   function playerLabel(p) {
@@ -468,7 +477,7 @@
     let teamId = givingTeam(side);
     let roster = league.rosters[teamId];
     if (!roster || roster.leagueId !== league.entered.id) { loadRoster(teamId); return { enabled: true, loading: true, options: [] }; }
-    let players = [...roster.players].sort((a, b) =>
+    let players = roster.players.filter(listed).sort((a, b) =>
       POS_ORDER.indexOf(a.calc_position) - POS_ORDER.indexOf(b.calc_position) || (b.ovr || 0) - (a.ovr || 0) ||
       String(a.full_name).localeCompare(String(b.full_name)));
     let team = findTeam(teamId);
@@ -521,19 +530,32 @@
     league.curve = { leagueId: entered.id, loading: false, id: result.ok ? result.id : null, curve: result.ok ? result.curve : null };
   }
 
-  // The compact v5 result for a trade. sides = { A, B }: the calculator's
-  // assets; posture = the FYI snapshot shown (or stored) with the trade.
-  function buildShadow(sides, posture, curve) {
+  // The compact shadow result for a trade. sides = { A, B }: the calculator's
+  // assets; posture = the FYI snapshot shown (or stored) with the trade;
+  // ruleset = the ruleset to run in shadow (the one that isn't official:
+  // v4.4 when v5.0 is official). Web v4.5 always shadowed v5.0.
+  function buildShadow(sides, posture, curve, ruleset) {
     try {
       if (!window.ValuationV5) return null;
       let c = curve || league.curve;
+      let shadowRuleset = ruleset || (window.Ruleset ? window.Ruleset.other() : 'v5.0');
       let clean = list => (list || []).map(a => Object.assign({}, a, { injury: a.injury ?? '' }));
       return window.ValuationV5.shadowResult({ A: clean(sides && sides.A), B: clean(sides && sides.B) },
-        { curve: c && c.curve, curveId: (c && c.id) || null, posture: posture || null });
+        { curve: c && c.curve, curveId: (c && c.id) || null, posture: posture || null }, shadowRuleset);
     } catch (error) {
       console.error('Shadow result failed:', error);
       return null;
     }
+  }
+
+  // Ruleset v5.0 counts posture in trades between a human and a CPU team.
+  function postureNote() {
+    let v5 = !window.Ruleset || window.Ruleset.official() === 'v5.0';
+    let teams = [findTeam(league.teamA), findTeam(league.teamB)];
+    let humanCpu = teams.every(Boolean) && teams.some(t => t.controlled_by === 'USER') && teams.some(t => t.controlled_by === 'CPU');
+    if (v5 && humanCpu) return 'This counts in a trade with a CPU team: a Win-now CPU team asks more for the starters it gives up, and a warned human team needs a little more to reach FAIR.';
+    if (v5) return 'Information only between two human teams: it doesn\'t change any value or the verdict.';
+    return 'Information only. It doesn\'t change any value or the verdict.';
   }
 
   // Draws the FYI panel (#posturePanel). sides: assets with value.
@@ -572,7 +594,7 @@
       </div>
       ${rows}
       ${warnings.map(w => `<div class="posture-warning">⚠ ${escHtml(w.text)}</div>`).join('')}
-      <p class="posture-note">Information only. It doesn't change any value or the verdict. Records are from the ${asOf.from_current ? 'current' : 'newest'} export; correct them if it's behind.</p>`;
+      <p class="posture-note">${escHtml(postureNote())} Records are from the ${asOf.from_current ? 'current' : 'newest'} export; correct them if it's behind.</p>`;
     for (let input of panel.querySelectorAll ? panel.querySelectorAll('[data-posture-side]') : []) {
       input.onchange = () => { setPostureRecord(input.dataset.postureSide, input.dataset.postureK, input.value); refresh(); };
     }
@@ -608,7 +630,8 @@
       posture: postureSnapshot(sides),
       shadow: null
     }, (() => {
-      let posture = postureSnapshot(sides);
+      // The posture as judged before posture effects (Ruleset.preSides).
+      let posture = window.Ruleset ? window.Ruleset.postureSnapshot() : postureSnapshot(sides);
       return { posture, shadow: buildShadow(sides, posture) };
     })());
   }
@@ -733,7 +756,8 @@
       league.entered = {
         id: found.league.id,
         name: found.league.name,
-        currentDraftYear: typeof found.league.currentDraftYear === 'number' ? found.league.currentDraftYear : null
+        currentDraftYear: typeof found.league.currentDraftYear === 'number' ? found.league.currentDraftYear : null,
+        officialRuleset: found.league.officialRuleset === 'v4.4' ? 'v4.4' : 'v5.0'
       };
       league.teams = teams.teams;
       league.teamA = '';
@@ -870,6 +894,13 @@
     markEdited,
     loadRoster,
     PICKED_FIELDS,
+    // Owner mode (Web v5.0): switch to League and enter a league by name.
+    openLeague: async name => {
+      if (league.mode !== 'LEAGUE') setMode('LEAGUE');
+      let input = q('#leagueInput');
+      if (input) input.value = name;
+      await enterLeague(name);
+    },
     rememberedSubmitter: () => storageGet(STORE_SUBMITTER) || '',
     rememberSubmitter: name => storageSet(STORE_SUBMITTER, name)
   });

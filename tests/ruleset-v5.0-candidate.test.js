@@ -161,8 +161,20 @@ check('drivers name the changes that move a trade', (() => {
 
 check('shadowResult: the stored shape', (() => {
   let r = V5.shadowResult({ A: [pick('Mid 2nd', 'Current draft', 14)], B: [pick('Late 2nd', 'Current draft', 30)] }, { curve, curveId: 'c-1' });
-  return r.engine === V5.VERSION && r.curve_id === 'c-1' && typeof r.A.adj === 'number' && r.verdict && r.mode === 'DRAFT_ONLY' &&
+  return r.engine === 'v5.0' && r.ruleset === 'v5.0' && r.curve_id === 'c-1' && typeof r.A.adj === 'number' && r.verdict && r.mode === 'DRAFT_ONLY' &&
     Array.isArray(r.drivers) && r.assets.A.length === 1 && JSON.stringify(r).length < 8000;
+})());
+check('shadowResult for v4.4: the all-off result with v5 drivers', (() => {
+  let sides = { A: [pick('Mid 2nd', 'Current draft', 14)], B: [pick('Late 2nd', 'Current draft', 30)] };
+  let r = V5.shadowResult(sides, { curve }, 'v4.4'), off = V5.evaluate(sides, { curve, switches: OFF });
+  return r.engine === 'v4.4' && r.ruleset === 'v4.4' && Math.abs(r.A.adj - off.A.adj) < 1e-6 && r.verdict === off.verdict.v && r.drivers.includes('picks');
+})());
+check('suggested correction includes the tolerance', (() => {
+  let A = [player({ pos: 'S', ovr: 72, age: 27, dev: 'Normal' })];
+  let t = V5.totals({ A, B: [pick('4th')] }, ctx);
+  let target = t.A.adj * 1.1;
+  let r = V5.verdict(t.A, { arr: [{ type: 'Draft Pick', pick: 'X', value: target - 1.6 }], adj: target - 1.6 }, ctx);
+  return r.correction === `Increase CPU Team received package by ${(0.1).toFixed(4)} adjusted-value points.`;
 })());
 check('shadowResult: incomplete trade -> null', V5.shadowResult({ A: [pick('4th')], B: [] }, ctx) === null);
 
@@ -184,6 +196,7 @@ function same(name, A, B) {
   let ok = Math.abs(x.A.adj - y.A.adj) < 1e-9 && Math.abs(x.B.adj - y.B.adj) < 1e-9 &&
     x.v.v === y.verdict.v && Math.abs((x.v.distance || 0) - (y.verdict.distance || 0)) < 1e-12 &&
     x.v.mode === y.verdict.mode && (x.v.tier || null) === (y.verdict.tier || null) &&
+    x.v.correction === y.verdict.correction && (x.v.favored || null) === (y.verdict.favored || null) &&
     x.A.arr.every((a, i) => Math.abs(a.value - y.A.arr[i].value) < 1e-9) && x.B.arr.every((a, i) => Math.abs(a.value - y.B.arr[i].value) < 1e-9);
   if (!ok) console.log('   v4.4', x.A.adj, x.B.adj, x.v.v, x.v.distance, x.v.mode, '| v5 off', y.A.adj, y.B.adj, y.verdict.v, y.verdict.distance, y.verdict.mode);
   return ok;

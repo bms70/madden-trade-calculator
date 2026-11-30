@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=4.5.0">
+    <link rel="stylesheet" href="styles.css?v=5.0.0">
   </head>
   <body>
     <header class="top">
@@ -12,7 +12,7 @@
         <div class="brandrow">
           <div>
             <div class="brand">MADDEN LEAGUE TRADE CALCULATOR</div>
-            <div class="ver">Web Release v4.5 · Ruleset v4.4</div>
+            <div class="ver">Web Release v5.0 · Ruleset v5.0</div>
           </div>
           <div class="brand-actions">
             <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false">Dark mode</button>
@@ -25,6 +25,7 @@
           <button type="button" class="tab" data-tab="rules">Rules</button>
           <button type="button" class="tab" data-tab="history">Trade History</button>
           <button type="button" class="tab" data-tab="commissioner">Commissioner</button>
+          <button type="button" class="tab" data-tab="owner" id="ownerTab" hidden>Owner</button>
         </nav>
       </div>
     </header>
@@ -62,14 +63,16 @@
           <div class="correction-status" id="correctionStatus"></div>
         </section>
         <section class="result">
-          <div class="score"><small id="alabel">USER TEAM ADJUSTED</small><strong id="atotal">0.0</strong></div>
+          <div class="score"><small id="alabel">USER TEAM GIVES</small><strong id="atotal">0.0</strong></div>
           <div class="verdict" id="vbox"><strong id="verdict">ADD ASSETS</strong><small id="gap"></small></div>
-          <div class="score"><small id="blabel">CPU TEAM ADJUSTED</small><strong id="btotal">0.0</strong></div>
+          <div class="score"><small id="blabel">CPU TEAM GIVES</small><strong id="btotal">0.0</strong></div>
         </section>
         <div class="trade">
-          <section class="side" data-side="A">
+          <!-- Each box shows what one team gives, so it holds the other side's assets:
+               the left box (your team) lists engine side B, the right box side A. -->
+          <section class="side" data-side="B">
             <div class="sidehead">
-              <h2 id="aheading">USER TEAM RECEIVES</h2>
+              <h2 id="aheading">USER TEAM GIVES</h2>
               <span class="count">0 / 6</span>
             </div>
             <label class="team-pick" hidden>Your team
@@ -78,9 +81,9 @@
             <div class="assets"></div>
             <button type="button" class="add">+ Add asset</button>
           </section>
-          <section class="side" data-side="B">
+          <section class="side" data-side="A">
             <div class="sidehead">
-              <h2 id="bheading">CPU TEAM RECEIVES</h2>
+              <h2 id="bheading">CPU TEAM GIVES</h2>
               <span class="count">0 / 6</span>
             </div>
             <label class="team-pick" hidden>Other team
@@ -117,17 +120,36 @@
           </div>
         </form>
         <div class="status" id="status" aria-live="polite">Up to six assets per side. Select an asset to edit it.</div>
+        <div class="feedback-bar">
+          <button type="button" class="btn feedback-button" id="feedbackButton" disabled>Feedback · Coming soon</button>
+        </div>
+        <form class="accept-confirm feedback-form" id="feedbackForm" role="dialog" aria-labelledby="feedbackTitle" hidden>
+          <h2 id="feedbackTitle">Send feedback</h2>
+          <p>Only the site owner sees it.</p>
+          <label for="feedbackKind">Type</label>
+          <select id="feedbackKind"><option value="BUG">Bug</option><option value="IDEA">Idea</option><option value="OTHER">Other</option></select>
+          <label for="feedbackMessage">Message <span class="admin-optional" id="feedbackCount">0 / 1,000</span></label>
+          <textarea id="feedbackMessage" maxlength="1000" rows="4" required></textarea>
+          <label for="feedbackName">Your name <span class="admin-optional">Optional</span></label>
+          <input type="text" id="feedbackName" maxlength="60" autocomplete="nickname">
+          <label class="feedback-include"><input type="checkbox" id="feedbackTrade"> Include this trade</label>
+          <div class="accept-confirm-error" id="feedbackError" aria-live="polite"></div>
+          <div class="accept-confirm-actions">
+            <button type="button" class="btn" id="feedbackCancel">Cancel</button>
+            <button type="submit" class="btn accept-confirm-button" id="feedbackSend">Send</button>
+          </div>
+        </form>
       </section>
       <section id="howto" class="panel" hidden>
         <div class="rulesintro"><strong>How to use the calculator.</strong> Enter what each team
-          <em>receives</em>, complete the required fields, and use Adjusted Value, the verdict, and Trade
+          <em>gives</em>, complete the required fields, and use Adjusted Value, the verdict, and Trade
           Analysis to understand the deal. Want more detail? See the
           <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Using-the-Calculator" target="_blank" rel="noopener">full guide on the wiki</a>.</div>
         <div class="rulesgrid">
           <div class="rulecard">
             <h2>Quick Start</h2>
             <ol>
-              <li>Add assets under the team that receives them.</li>
+              <li>Add assets under the team that gives them up.</li>
               <li>Choose Player or Draft Pick for each asset.</li>
               <li>Complete the fields for that asset.</li>
               <li>Review the adjusted values and verdict.</li>
@@ -154,10 +176,11 @@
           </div>
           <div class="rulecard">
             <h2>Build the Trade</h2>
-            <p>Read each side as “What does this team get?” Example: if the User Team sends a quarterback to
-              the CPU Team for two picks, put both picks under User Team Receives and the quarterback under
-              CPU Team Receives.</p>
-            <p>Each side supports up to six assets in Ruleset v4.4.</p>
+            <p>Read each box as “What does this team give up?” Example: if the User Team sends a quarterback to
+              the CPU Team for two picks, put the quarterback under User Team Gives and both picks under
+              CPU Team Gives.</p>
+            <p>The number above each box is the adjusted value of what that team gives. Each side supports up
+              to six assets.</p>
           </div>
           <div class="rulecard">
             <h2>Adding a Player</h2>
@@ -172,8 +195,11 @@
               the list: it shows the team giving the player, from the league's latest export (IR and practice
               squad players are tagged). It fills every field except the two roles, which you still choose. You
               can change any field; a changed field is marked <b>edited</b> and the commissioner sees it.</p>
-            <p><b>Injury rating</b> (League mode, optional) is filled by the picker. It doesn't change today's
-              verdict: it's being tested for the next ruleset.</p>
+            <p><b>Injury rating</b> (optional) is filled by the picker in League mode. Under Ruleset v5.0 a
+              rating below 88 lowers the player's value a little (down to 8% at 75 or below); blank means no
+              change.</p>
+            <p><b>Current role / Projected role:</b> a <b>starter</b> is first on the depth chart at his spot. See
+              <b>Who Counts as a Starter</b> below.</p>
           </div>
           <div class="rulecard">
             <h2>Adding a Draft Pick</h2>
@@ -182,8 +208,9 @@
               <li><b>Timing:</b> Current draft, Next year, or Two years away.</li>
               <li><b>Round:</b> 1 to 7.</li>
               <li><b>Current draft:</b> choose the <b>Pick number</b> (1–32), as Madden shows it. A 1st-round pick is
-                valued at its exact slot. 2nd and 3rd-round picks count as Early (picks 1–10), Mid (11–21) or Late
-                (22–32). Rounds 4–7 have one value per round.</li>
+                valued at its exact slot. Under Ruleset v5.0, 2nd and 3rd-round picks are too; under v4.4 they
+                count as Early (picks 1–10), Mid (11–21) or Late (22–32). Rounds 4–7 have one value per
+                round.</li>
               <li><b>Next year or Two years away:</b> choose where the pick is <b>Projected</b>: Early, Mid or Late
                 (1st round also Unknown). Rounds 4–7 need only the round.</li>
             </ul>
@@ -197,11 +224,21 @@
             <h2>Optional Fields & Defaults</h2>
             <ul>
               <li>Blank Years in League is neutral and is not Year 0.</li>
-              <li>Blank Years Remaining uses neutral contract control.</li>
+              <li>Blank Years Remaining counts as a contract in its final year (no control premium).</li>
               <li>Either blank role means no role adjustment.</li>
               <li>Blank Draft Timing means Current draft, except a Future 1st, which means Next year.</li>
-              <li>Blank cap hit is $0M for valuation.</li>
+              <li>Blank cap hit: under Ruleset v5.0 it counts as the usual price for that player (so does $0);
+                under v4.4 it counts as $0M.</li>
+              <li>Blank injury rating means no durability change.</li>
             </ul>
+          </div>
+          <div class="rulecard" id="starters">
+            <h2>Who Counts as a Starter</h2>
+            <p>A <b>starter</b> is the player listed first at his depth-chart spot:</p>
+            <p class="starter-list">QB1, RB1, FB1, WR1, WR2, TE1, LT1, LG1, C1, RG1, RT1, LEDG1, REDG1, DT1, DT2,
+              WILL1, MIKE1, SAM1, CB1, CB2, FS1, SS1, K1, P1, LS1</p>
+            <p>Everyone else is a <b>backup</b>. Use the depth chart as it is now for <b>Current role</b>, and where
+              he'll play on the new team for <b>Projected role</b>.</p>
           </div>
           <div class="rulecard">
             <h2>Understanding the Results</h2>
@@ -217,14 +254,17 @@
             <p>The verdict tells you what the calculator decided; Trade Analysis helps explain why.</p>
           </div>
           <div class="rulecard">
-            <h2>League Context (FYI)</h2>
+            <h2>League Context</h2>
             <p>In League mode, a <b>League context</b> box below the trade shows each team's situation:
               <b>Win-now</b> (winning .600 or better), <b>Bubble</b>, or <b>Rebuilding</b> (.400 or worse), with
               how strong it is. It counts for nothing in weeks 1–3 and grows to full strength by week 9.</p>
             <p>Records come from the league's latest Snallabot export. If it's behind, correct the record or the
               week in the box. A human team trading against its situation (selling players for picks while
               winning, or buying veterans while rebuilding) gets a warning, and the commissioner sees it too.</p>
-            <p><b>Information only:</b> it never changes a value or the verdict. It's saved with the trade.</p>
+            <p><b>Under Ruleset v5.0</b>, in a trade between a human team and a CPU team, a Win-now CPU team's
+              starters cost more (up to about 13%), and what a warned human team receives counts a little less (up to
+              about 5%). Between two human teams, and under Ruleset v4.4, it's information only. It's saved with
+              the trade.</p>
           </div>
           <div class="rulecard">
             <h2>Common Trade Types</h2>
@@ -232,6 +272,8 @@
               acquisition side. Standard, Cornerstone, or Elite QB protection sets the directional target.</p>
             <p><b>Exact Player-value tie:</b> protection tier does not break a cross-package tie; the 5%
               Adjusted Gap path applies.</p>
+            <p><b>Like-for-like swap</b> (Ruleset v5.0): the two best players play the same position and are
+              within 5% of each other, so it's treated as a straight swap and the 5% window applies.</p>
             <p><b>Draft-only:</b> the stronger pick can trigger 1.15x, 1.08x, 1.04x, or 1.00x protection with
               the 5% acceptance window.</p>
           </div>
@@ -258,27 +300,51 @@
           the verdict. For valuation policy, thresholds, multipliers, and point values, use the Rules tab.</p>
       </section>
       <section id="rules" class="panel" hidden>
-        <div class="rulesintro"><strong>Ruleset v4.4 member guide.</strong> Player/mixed protection is
-          directional: the higher eligible positive-value Player determines the protected acquisition side.
-          Exact cross-package Player-value ties use the 5% Adjusted Gap path. Combined formulas and
-          implementation code are intentionally not shown.</div>
+        <div class="rulesintro"><strong>Ruleset v5.0 member guide.</strong> Ruleset v5.0 is the official ruleset
+          from Web Release v5.0 (the header shows which one your league uses). A league can be switched back to
+          v4.4; its guide is on the <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Ruleset-Overview" target="_blank" rel="noopener">wiki</a>.
+          Combined formulas and implementation code are intentionally not shown.</div>
         <div class="rulesgrid">
           <div class="rulecard">
             <h2>Player Value</h2>
-            <p>Player value considers OVR, age and development, position scarcity, cap cost, contract control,
-              early-career status, lineup role, aging treatment, and QB-to-QB age context.</p>
+            <p>Player value considers OVR, age and development, position, contract (cap hit against the usual pay),
+              contract control, early-career status, lineup role, aging by position, durability, and QB-to-QB age
+              context.</p>
             <ul>
               <li>OVR: every point above 60 counts, and each point is worth more than the one before it, so
                 stars gain value faster than depth players. 60 OVR or lower has no value.</li>
               <li>Position emphasis: QB 1.40x; EDGE/CB/WR 1.20x; OT 1.10x; DT 1.05x; TE/S 1.00x; LB
-                .95x; HB/IOL .90x; FB/K/P .50x.</li>
+                .95x; HB/IOL .90x; FB/K/P/LS .50x.</li>
               <li>Early career: Year 0 1.50x; Year 1 1.30x; Year 2 1.15x; Year 3+ 1.00x.</li>
-              <li>Contract control: 1/2/3/4/5/6/7 years ≈ 1.00/1.10/1.19/1.27/1.34/1.41/1.47x before cap-tier
-                interaction. Each added year counts a little less than the one before.</li>
-              <li>Aging: players under 80 OVR lose about 10% of value per year from age 30 (31 ≈ .90x, 33 ≈
-                .73x, 35 ≈ .59x). Players 80+ OVR lose about 8% per year from age 31 (33 ≈ .85x, 35 ≈ .73x,
-                37 ≈ .62x). Applies to every development trait.</li>
+              <li>Durability: an injury rating of 88 or higher changes nothing; below that, value falls a little,
+                down to 8% less at 75 or lower. Blank means no change.</li>
             </ul>
+          </div>
+          <div class="rulecard">
+            <h2>Contract</h2>
+            <p>A player's cap hit is compared with the usual pay in this league for his position, OVR, and
+              experience (rookie or veteran). A bargain is worth up to about 5% more; an overpay up to about 5%
+              less. The change is smooth (no tiers or cliffs), and a contract in its final year counts a little
+              less either way. A blank or $0 cap hit counts as the usual pay.</p>
+            <ul>
+              <li>Contract control: 1/2/3/4/5/6/7 years ≈ 1.00/1.10/1.19/1.27/1.34/1.41/1.47x. Each added year
+                counts a little less than the one before. An overpaid contract keeps at least three quarters of
+                that bonus.</li>
+              <li>The usual pay comes from the league's own export and is refreshed once a season, after the
+                draft.</li>
+            </ul>
+          </div>
+          <div class="rulecard">
+            <h2>Aging</h2>
+            <p>Decline starts at a different age by position, one year later for players 80+ OVR:</p>
+            <ul>
+              <li>HB: 28 (80+: 29).</li>
+              <li>WR, CB, S, LB, EDGE, FB: 30 (80+: 31).</li>
+              <li>OT, IOL, TE, DT, QB: 31 (80+: 32).</li>
+              <li>K, P, LS: 33 (80+: 34).</li>
+            </ul>
+            <p>From then, players under 80 OVR lose about 10% of value per year, and 80+ about 8%. Applies to
+              every development trait.</p>
           </div>
           <div class="rulecard">
             <h2>Directional Player Protection</h2>
@@ -289,21 +355,26 @@
               <li>Franchise Cornerstone: age ≤26, 87+ OVR, Superstar/X-Factor; 1.25x scarcity treatment and
                 1.20x acquisition requirement.</li>
               <li>Standard player acquisition: 1.10x required return.</li>
+              <li><b>Like-for-like swap:</b> when the two best players play the same position and are within 5%
+                of each other, it's a straight swap: no premium, and the 5% window applies.</li>
             </ul>
-            <p>FAIR requires the counter-package to fall between the target and target × 1.05, inclusive.</p>
+            <p>FAIR requires the counter-package to fall between the target and target × 1.05, give or take 1.5
+              points.</p>
           </div>
           <div class="rulecard">
             <h2>Draft Pick Values</h2>
-            <p>Current first-round reference points:</p>
+            <p>Current first-round values:</p>
             <div class="picks" id="pickGrid"></div>
-            <p><b>Later:</b> 2nds 30/26/22 · 3rds 16/13/10 · 4th/5th/6th/7th 7/5/3/2.<br><b>Future 1sts</b>
-              (before timing): Early 97.2 · Mid 85.7 · Late 66 · Unknown 83.9.</p>
+            <p><b>2nds and 3rds</b> are valued by pick: 2.01 = 47 down to 2.32 = 31, and 3.01 = 18 down to
+              3.32 = 13. Without a pick number: Early/Mid/Late 2nd 44.3/38.5/33.2, 3rd 17.2/15.4/13.7.<br>
+              <b>4th/5th/6th/7th:</b> 8/5/3/1.<br><b>Future 1sts</b> (before timing): Early 97.2 · Mid 85.7 ·
+              Late 66 · Unknown 83.9.</p>
           </div>
           <div class="rulecard">
             <h2>Draft Timing</h2>
             <p>Delayed draft capital receives less weight: Current draft 1.00x, Next year .85x, Two years away
-              ≈.72x. Exact first-round slots are Current draft only; Future 1sts are Next year or Two years
-              away. Each pick is discounted once.</p>
+              ≈.72x. Exact slots are Current draft only; Future 1sts are Next year or Two years away. Each pick
+              is discounted once.</p>
           </div>
           <div class="rulecard">
             <h2>Package Quality</h2>
@@ -319,7 +390,19 @@
               <li>Other meaningful trade-up: 1.04x.</li>
               <li>Near-lateral: 1.00x.</li>
             </ul>
-            <p>Draft-only FAIR treatment uses a 5% target window.</p>
+            <p>Draft-only FAIR treatment uses a 5% target window, give or take 1.5 points.</p>
+          </div>
+          <div class="rulecard">
+            <h2>Trades with a CPU Team</h2>
+            <p>In a trade between a human team and a CPU team, each team's record and the week matter (nothing in
+              weeks 1–3, full strength from week 9):</p>
+            <ul>
+              <li>A <b>Win-now</b> CPU team (.600 or better) asks more for its starters: up to about 13%.</li>
+              <li>A human team trading against its situation (selling players for picks while winning, or
+                buying veterans while rebuilding) gets a warning, and what it receives counts up to about 5%
+                less.</li>
+            </ul>
+            <p>Between two human teams this is information only.</p>
           </div>
           <div class="rulecard">
             <h2>Verdicts</h2>
@@ -330,8 +413,8 @@
               <li><b>LEAGUE-BREAKING:</b> 15% or more outside.</li>
             </ul>
             <p>Distance is measured from the nearest edge of the window, so falling short and overpaying are
-              judged the same way. For a plain even-trade comparison: FAIR up to a 5% gap, QUESTIONABLE under
-              10%, UNFAIR under 20%.</p>
+              judged the same way. The window has 1.5 points of give, which matters in small trades and hardly
+              at all in big ones.</p>
             <p><b>Fairness Score</b> (0–100): 100 inside the FAIR window, falling off smoothly the further
               outside it a trade lands, with the side the trade favors.</p>
           </div>
@@ -346,8 +429,8 @@
               <li><b>Pre-league:</b> logged before league mode.</li>
             </ul>
             <p>The commissioner can also reverse a trade, with a reason. It leaves Trade History but stays in
-              the audit log. Verdicts are always calculated with the current Ruleset; a review never changes
-              how a trade is valued.</p>
+              the audit log. Each trade keeps the ruleset it was submitted under, and a correction is judged by
+              that same ruleset; a review never changes how a trade is valued.</p>
           </div>
           <div class="rulecard">
             <h2>About the Calculator</h2>
@@ -366,6 +449,91 @@
         <div id="historyState" class="history-state" aria-live="polite">Trade History has not been loaded yet.</div>
         <div id="historyList" class="history-list"></div>
         <div id="historyDetail" class="history-detail" hidden></div>
+      </section>
+      <section id="owner" class="panel" hidden>
+        <div class="rulesintro"><strong>Owner mode</strong> For the site owner only: every league, its
+          official ruleset, and the Commissioner area of any league without its password. Every action is
+          recorded in that league's audit log.</div>
+        <div class="admin-login-card" id="ownerLocked">
+          <h2>Site owner sign-in</h2>
+          <p>Sign in with the site owner's GitHub account. You stay signed in on this browser until you sign
+            out, or after 30 days without use.</p>
+          <button type="button" class="btn admin-login-button" id="ownerSignIn">Sign in with GitHub</button>
+          <div class="admin-status" id="ownerStatus" aria-live="polite"></div>
+        </div>
+        <div id="ownerUnlocked" hidden>
+          <div class="admin-unlocked-head">
+            <div>
+              <h2>Signed in as the site owner</h2>
+              <p id="ownerSessionStatus"></p>
+            </div>
+            <div class="comm-head-actions">
+              <button type="button" class="btn comm-signout" id="ownerSignOut">Sign out</button>
+              <button type="button" class="btn comm-signout" id="ownerSignOutAll">Sign out everywhere</button>
+            </div>
+          </div>
+          <div class="owner-section">
+            <h2>Leagues</h2>
+            <p class="history-time">Open Commissioner enters the league and opens its Commissioner area as the
+              site owner. Switching a league's official ruleset changes what its members see from the next
+              trade; the other ruleset keeps running in shadow. Trades already logged keep their ruleset.</p>
+            <div class="admin-status" id="ownerLeaguesStatus" aria-live="polite"></div>
+            <div id="ownerLeagues"></div>
+          </div>
+          <details class="admin-section comm-teams" id="ownerNewPanel">
+            <summary class="comm-teams-summary">
+              <span class="comm-teams-title">New league</span>
+              <span class="comm-teams-hint">Create, connect Snallabot, load teams, set up picks</span>
+            </summary>
+            <form class="owner-form" id="ownerNewForm">
+              <label for="ownerNewName">League name</label>
+              <input type="text" id="ownerNewName" maxlength="100" autocomplete="off" required>
+              <button type="submit" class="btn done" id="ownerNewButton">Create league</button>
+            </form>
+            <div class="admin-status" id="ownerNewStatus" aria-live="polite"></div>
+            <div id="ownerNewResult"></div>
+          </details>
+          <details class="admin-section comm-teams" id="ownerAuditPanel">
+            <summary class="comm-teams-summary">
+              <span class="comm-teams-title">Audit log</span>
+              <span class="comm-teams-hint">Every league</span>
+            </summary>
+            <form class="owner-form owner-filters" id="ownerAuditForm">
+              <label>League<select id="ownerAuditLeague"></select></label>
+              <label>Action<select id="ownerAuditAction"></select></label>
+              <label>Who<select id="ownerAuditRole">
+                <option value="">Anyone</option><option value="SITE_OWNER">Site owner</option>
+                <option value="COMMISSIONER">Commissioner</option><option value="SYSTEM">System</option>
+                <option value="ADMIN">Admin (v1)</option></select></label>
+              <button type="submit" class="btn done">Show</button>
+            </form>
+            <div class="admin-status" id="ownerAuditStatus" aria-live="polite"></div>
+            <div id="ownerAudit"></div>
+          </details>
+          <details class="admin-section comm-teams" id="ownerFeedbackPanel">
+            <summary class="comm-teams-summary">
+              <span class="comm-teams-title">Feedback</span>
+              <span class="comm-teams-count" id="ownerFeedbackCount"></span>
+              <span class="comm-teams-hint">Only you see it</span>
+            </summary>
+            <div class="owner-feedback-switch">
+              <span id="ownerFeedbackState"></span>
+              <button type="button" class="btn" id="ownerFeedbackToggle"></button>
+            </div>
+            <form class="owner-form owner-filters" id="ownerFeedbackForm">
+              <label>Status<select id="ownerFeedbackStatus">
+                <option value="">All</option><option value="NEW">New</option><option value="SEEN">Seen</option>
+                <option value="DONE">Done</option></select></label>
+              <label>Type<select id="ownerFeedbackKind">
+                <option value="">All</option><option value="BUG">Bug</option><option value="IDEA">Idea</option>
+                <option value="OTHER">Other</option></select></label>
+              <label>League<select id="ownerFeedbackLeague"></select></label>
+              <button type="submit" class="btn done">Show</button>
+            </form>
+            <div class="admin-status" id="ownerFeedbackListStatus" aria-live="polite"></div>
+            <div id="ownerFeedback"></div>
+          </details>
+        </div>
       </section>
       <section id="commissioner" class="panel" hidden>
         <div class="rulesintro"><strong>Commissioner</strong> Review your league's trades: mark them
@@ -444,7 +612,7 @@
             <summary class="comm-teams-summary">
               <span class="comm-teams-title">Shadow</span>
               <span class="comm-teams-count" id="commShadowSummary"></span>
-              <span class="comm-teams-hint">Ruleset v5.0 candidate next to v4.4</span>
+              <span class="comm-teams-hint">The other ruleset, next to the official one</span>
             </summary>
             <div class="admin-status" id="commShadowStatus" aria-live="polite"></div>
             <p class="comm-shadow-tally" id="commShadowTally"></p>
@@ -532,18 +700,22 @@
       Full guide &amp; rules:
       <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Using-the-Calculator" target="_blank" rel="noopener">Madden League Trade Calculator Wiki</a>
       <div class="last-updated" id="lastUpdated" hidden></div>
+      <button type="button" class="owner-link" id="ownerLink">Site owner</button>
     </footer>
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=4.5.0"></script>
-    <script src="./storage.js?v=4.5.0"></script>
-    <script src="./theme.js?v=4.5.0"></script>
-    <script src="./valuation.js?v=4.5.0"></script>
-    <script src="./valuation-v5.js?v=4.5.0"></script>
-    <script src="./league-mode.js?v=4.5.0"></script>
-    <script src="./calculator-ui.js?v=4.5.0"></script>
-    <script src="./trade-history.js?v=4.5.0"></script>
-    <script src="./commissioner.js?v=4.5.0"></script>
+    <script src="./supabase-config.js?v=5.0.0"></script>
+    <script src="./storage.js?v=5.0.0"></script>
+    <script src="./theme.js?v=5.0.0"></script>
+    <script src="./valuation.js?v=5.0.0"></script>
+    <script src="./valuation-v5.js?v=5.0.0"></script>
+    <script src="./league-mode.js?v=5.0.0"></script>
+    <script src="./ruleset.js?v=5.0.0"></script>
+    <script src="./calculator-ui.js?v=5.0.0"></script>
+    <script src="./trade-history.js?v=5.0.0"></script>
+    <script src="./commissioner.js?v=5.0.0"></script>
+    <script src="./owner.js?v=5.0.0"></script>
+    <script src="./feedback.js?v=5.0.0"></script>
   </body>
 </html>
