@@ -11,8 +11,7 @@ import { trimmedString, uuidPattern } from "./http.ts";
 //                 and corrections of trades logged under v4.4 (each trade is
 //                 corrected under its own ruleset). The database checks a new
 //                 submission's ruleset against the league's official one.
-//   v4.5 / v4.4   pages open from before v5.0 (dropped at the v5.0 cleanup)
-// No longer accepted: v4.0 (2026-11-29) and v3.1 and earlier (2026-11-27).
+// No longer accepted: v4.5 (v5.0 cleanup, 2026-11-29), v4.0 (2026-11-29) and v3.1 and earlier (2026-11-27).
 // A page left open from before an update says "Unsupported Web Release
 // version"; the member reloads and submits again.
 export const SUPPORTED_RELEASES: Record<string, string[]> = {

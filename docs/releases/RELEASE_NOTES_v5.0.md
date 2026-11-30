@@ -47,8 +47,8 @@ Sign in with GitHub (your account only). The Owner tab is reached from the **Sit
 - **The Excel workbook.** The v4.4 workbook is the last one, and the website is the calculator from v5.0.
 
 ## Compatibility
-- `accept-trade` takes Web Release v5.0 with the league's official ruleset (v5.0 or v4.4), and v4.5 with v4.4 until the cleanup that follows the launch.
-- Web v4.5 pages keep working until then.
+- `accept-trade` takes Web Release v5.0 with the league's official ruleset (v5.0 or v4.4).
+- Web v4.5 pages are no longer accepted (cleanup #82, 2026-11-29). A page left open from before the update says "Unsupported Web Release version"; reload and submit again.
 
 ## Known
 - **Trade #19** (DEN–OMH) is FAIR as logged, but **QUESTIONABLE** under v5.0 once Maddox's injury rating (81) counts. Durability was approved knowing this.
