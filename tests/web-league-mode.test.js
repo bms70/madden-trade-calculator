@@ -861,6 +861,18 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     await pel('#acceptConfirm').onsubmit({ preventDefault() {} });
     const psub2 = pcalls.find(c => c[0] === 'submit');
     check('submission includes the posture shown', psub2 && psub2[1].posture && psub2[1].posture.teams.length === 2 && psub2[1].posture.teams[0].team === 'DAL');
+    // A correction is judged on the posture stored with the trade.
+    const storedP = { version: 1, as_of: { season: 2027, stage_index: 1, week: 6, export_week: 6, from_current_export: true }, teams: [{ side: 'A', team: 'DAL', control: 'USER', wins: 3, losses: 3, ties: 0, label: 'BUBBLE' }, { side: 'B', team: 'OMH', control: 'CPU', wins: 5, losses: 0, ties: 0, label: 'WIN_NOW' }], warnings: [] };
+    PLM2.setCorrectionPosture({ posture: storedP });
+    const corrSnap = PLM2.postureSnapshot(vm.runInContext("Ruleset.preSides()", pw.ctx));
+    check('correction: stored records and week, not today\'s', corrSnap && corrSnap.as_of.week === 6 && corrSnap.teams.map(t => `${t.team}:${t.label}:${t.wins}-${t.losses}`).join(',') === 'DAL:BUBBLE:3-3,OMH:WIN_NOW:5-0');
+    prun('render();');
+    check('correction: panel says the records are as stored', pel('#posturePanel').innerHTML.includes('as stored when the trade was submitted'));
+    PLM2.setCorrectionPosture({ posture: null });
+    check('correction with no stored posture: no posture effect', PLM2.postureSnapshot(vm.runInContext("Ruleset.preSides()", pw.ctx)) === null);
+    PLM2.setCorrectionPosture(null);
+    const backSnap = PLM2.postureSnapshot(vm.runInContext("Ruleset.preSides()", pw.ctx));
+    check('after the correction: today\'s records again', backSnap && backSnap.as_of.week === 9 && backSnap.teams[0].wins === 7);
     const hp = (rs, ctl) => vm.runInContext(`historyPosture({ ruleset_version: '${rs}', posture: { teams: [{ team: 'DAL', control: 'USER', label: 'WIN_NOW', wins: 7, losses: 1, ties: 0 }, { team: 'OMH', control: '${ctl}', label: 'REBUILDING', wins: 1, losses: 7, ties: 0 }], warnings: [] } })`, pw.ctx);
     check('history: v5.0 human vs CPU says counted; two humans or v4.4 say FYI', hp('v5.0', 'CPU').includes('(counted in the verdict)') && hp('v5.0', 'USER').includes('(FYI)') && hp('v4.4', 'CPU').includes('(FYI)'));
     check('history shows the posture at submission', vm.runInContext(`historyPosture({ posture: ${JSON.stringify({ teams: [{ team: 'DAL', label: 'WIN_NOW', wins: 7, losses: 1, ties: 0 }], warnings: [{ team: 'DAL', code: 'SELLING_WHILE_WINNING' }], as_of: { week: 9, season: 2027 } })} })`, pw.ctx).includes('DAL: Win-now (7-1-0)') && vm.runInContext(`historyPosture({ posture: { teams: [], warnings: [] } })`, pw.ctx) === '' && vm.runInContext('historyPosture({})', pw.ctx) === '');

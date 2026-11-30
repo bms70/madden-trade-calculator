@@ -55,3 +55,4 @@ Sign in with GitHub (your account only). The Owner tab is reached from the **Sit
 
 ## Maintenance
 - **2026-11-29, League context heading:** the panel said "League context (FYI)" even when Ruleset v5.0 counts posture (a trade between a human team and a CPU team). It now says **League context** there, and keeps "(FYI)" between two human teams or on Ruleset v4.4. Trade History shows "(counted in the verdict)" or "(FYI)" the same way. Display only: values and verdicts were already correct. Cache tags `?v=5.0.1`; `web_release` stays v5.0.
+- **2026-11-29, corrections use the stored posture:** correcting a trade used the teams' current records and week, so a late correction could move a Ruleset v5.0 human-vs-CPU verdict for reasons unrelated to the fix. A correction now loads the records and week stored with the trade (still editable in the panel); a trade stored without posture gets no posture effect. Cache tags `?v=5.0.2`; `web_release` stays v5.0.
