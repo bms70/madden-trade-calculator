@@ -26,7 +26,8 @@ The **Feedback** button (switched on with this release) asks who it's for in Lea
 - The feedback inbox shows whether each item went to the commissioner, and the commissioner's status and note.
 
 ## Compatibility
-- `accept-trade` takes Web Release v5.1 with the league's official ruleset (v5.0 or v4.4), and v5.0 pages until the cleanup that follows the launch.
+- `accept-trade` takes Web Release v5.1 with the league's official ruleset (v5.0 or v4.4).
+- Web v5.0 pages are no longer accepted (cleanup after the launch). A page left open from before the update says "Unsupported Web Release version"; reload and submit again.
 - New Edge Function: `commissioner-feedback`.
 
 ## Known

@@ -8,7 +8,7 @@ Recorded 2026-11-29 (America/Chicago) on `release/web-v5.1`.
 | Ruleset v5.0 unchanged | **PASS**: `valuation-v5.js` not changed in this release |
 | Automated suites | **PASS** (below) |
 | Headless browser check | **Not run** in this session (not permitted in the build environment). Check the new pieces on the live site after launch (runbook steps 8–12) |
-| Launch | Pending (`V5_WEB_V5.1_RUNBOOK.md`) |
+| Launch | **Done 2026-11-29** (`V5_WEB_V5.1_RUNBOOK.md`): migration and twelve functions deployed before the merge; release PR #90; this cleanup accepts only Web Release v5.1 |
 
 | Suite | Result |
 |---|---|

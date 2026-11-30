@@ -1,6 +1,6 @@
 # V5_WEB_V5.1_SPEC: Web v5.1
 
-**Web Release v5.1 · Ruleset v5.0 (unchanged) · Ruleset v4.4 (shadow).** A minor release: features on the existing structure. No change to values, verdicts or the trade snapshot's fields; `web_release` becomes `v5.1`. **Status: built 2026-11-29 on `release/web-v5.1`, not yet launched** (`V5_WEB_V5.1_RUNBOOK.md`). Decisions Q49–Q54 below.
+**Web Release v5.1 · Ruleset v5.0 (unchanged) · Ruleset v4.4 (shadow).** A minor release: features on the existing structure. No change to values, verdicts or the trade snapshot's fields; `web_release` becomes `v5.1`. **Status: released 2026-11-29** (#89 build, #90 release; the cleanup accepts only v5.1 pages; `V5_WEB_V5.1_RUNBOOK.md`). Decisions Q49–Q54 below.
 
 Scope chosen 2026-11-29: items 1–5 and 8 of the post-v5.0 list. Bigger text on phones isn't needed (the mobile text is fine). Filling the starter role from the depth chart is tabled for research (Future enhancements in `V5_OPEN_QUESTIONS.md`).
 
