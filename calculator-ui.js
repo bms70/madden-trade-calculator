@@ -771,7 +771,11 @@ if(themeToggle) {
 // Initial render
 // ----------------------------------------------------------------------------
 
-$('#pickGrid').innerHTML=Object.entries(PICK_VALUES).filter(([k])=>k.startsWith('1.')).map(([k,v])=>`<div class="pill"><b>${k}</b> = ${v}</div>`).join('');
+// Rules tab: Ruleset v5.0 first-round values (1.17-1.32 differ from v4.4).
+$('#pickGrid').innerHTML=Object.entries(PICK_VALUES).filter(([k])=>k.startsWith('1.')).map(([k,v])=> {
+  let v5=window.ValuationV5?window.ValuationV5.pickBase({type:'Draft Pick',pick:k,timing:'Current draft'},{}):v;
+  return `<div class="pill"><b>${k}</b> = ${Math.round(v5*10)/10}</div>`;
+}).join('');
 
 if(window.LeagueMode)window.LeagueMode.init();
 

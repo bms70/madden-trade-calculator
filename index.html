@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=4.5.0">
+    <link rel="stylesheet" href="styles.css?v=5.0.0">
   </head>
   <body>
     <header class="top">
@@ -300,27 +300,51 @@
           the verdict. For valuation policy, thresholds, multipliers, and point values, use the Rules tab.</p>
       </section>
       <section id="rules" class="panel" hidden>
-        <div class="rulesintro"><strong>Ruleset v4.4 member guide.</strong> Player/mixed protection is
-          directional: the higher eligible positive-value Player determines the protected acquisition side.
-          Exact cross-package Player-value ties use the 5% Adjusted Gap path. Combined formulas and
-          implementation code are intentionally not shown.</div>
+        <div class="rulesintro"><strong>Ruleset v5.0 member guide.</strong> Ruleset v5.0 is the official ruleset
+          from Web Release v5.0 (the header shows which one your league uses). A league can be switched back to
+          v4.4; its guide is on the <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Ruleset-Overview" target="_blank" rel="noopener">wiki</a>.
+          Combined formulas and implementation code are intentionally not shown.</div>
         <div class="rulesgrid">
           <div class="rulecard">
             <h2>Player Value</h2>
-            <p>Player value considers OVR, age and development, position scarcity, cap cost, contract control,
-              early-career status, lineup role, aging treatment, and QB-to-QB age context.</p>
+            <p>Player value considers OVR, age and development, position, contract (cap hit against the usual pay),
+              contract control, early-career status, lineup role, aging by position, durability, and QB-to-QB age
+              context.</p>
             <ul>
               <li>OVR: every point above 60 counts, and each point is worth more than the one before it, so
                 stars gain value faster than depth players. 60 OVR or lower has no value.</li>
               <li>Position emphasis: QB 1.40x; EDGE/CB/WR 1.20x; OT 1.10x; DT 1.05x; TE/S 1.00x; LB
-                .95x; HB/IOL .90x; FB/K/P .50x.</li>
+                .95x; HB/IOL .90x; FB/K/P/LS .50x.</li>
               <li>Early career: Year 0 1.50x; Year 1 1.30x; Year 2 1.15x; Year 3+ 1.00x.</li>
-              <li>Contract control: 1/2/3/4/5/6/7 years ≈ 1.00/1.10/1.19/1.27/1.34/1.41/1.47x before cap-tier
-                interaction. Each added year counts a little less than the one before.</li>
-              <li>Aging: players under 80 OVR lose about 10% of value per year from age 30 (31 ≈ .90x, 33 ≈
-                .73x, 35 ≈ .59x). Players 80+ OVR lose about 8% per year from age 31 (33 ≈ .85x, 35 ≈ .73x,
-                37 ≈ .62x). Applies to every development trait.</li>
+              <li>Durability: an injury rating of 88 or higher changes nothing; below that, value falls a little,
+                down to 8% less at 75 or lower. Blank means no change.</li>
             </ul>
+          </div>
+          <div class="rulecard">
+            <h2>Contract</h2>
+            <p>A player's cap hit is compared with the usual pay in this league for his position, OVR, and
+              experience (rookie or veteran). A bargain is worth up to about 5% more; an overpay up to about 5%
+              less. The change is smooth (no tiers or cliffs), and a contract in its final year counts a little
+              less either way. A blank or $0 cap hit counts as the usual pay.</p>
+            <ul>
+              <li>Contract control: 1/2/3/4/5/6/7 years ≈ 1.00/1.10/1.19/1.27/1.34/1.41/1.47x. Each added year
+                counts a little less than the one before. An overpaid contract keeps at least three quarters of
+                that bonus.</li>
+              <li>The usual pay comes from the league's own export and is refreshed once a season, after the
+                draft.</li>
+            </ul>
+          </div>
+          <div class="rulecard">
+            <h2>Aging</h2>
+            <p>Decline starts at a different age by position, one year later for players 80+ OVR:</p>
+            <ul>
+              <li>HB: 28 (80+: 29).</li>
+              <li>WR, CB, S, LB, EDGE, FB: 30 (80+: 31).</li>
+              <li>OT, IOL, TE, DT, QB: 31 (80+: 32).</li>
+              <li>K, P, LS: 33 (80+: 34).</li>
+            </ul>
+            <p>From then, players under 80 OVR lose about 10% of value per year, and 80+ about 8%. Applies to
+              every development trait.</p>
           </div>
           <div class="rulecard">
             <h2>Directional Player Protection</h2>
@@ -331,21 +355,26 @@
               <li>Franchise Cornerstone: age ≤26, 87+ OVR, Superstar/X-Factor; 1.25x scarcity treatment and
                 1.20x acquisition requirement.</li>
               <li>Standard player acquisition: 1.10x required return.</li>
+              <li><b>Like-for-like swap:</b> when the two best players play the same position and are within 5%
+                of each other, it's a straight swap: no premium, and the 5% window applies.</li>
             </ul>
-            <p>FAIR requires the counter-package to fall between the target and target × 1.05, inclusive.</p>
+            <p>FAIR requires the counter-package to fall between the target and target × 1.05, give or take 1.5
+              points.</p>
           </div>
           <div class="rulecard">
             <h2>Draft Pick Values</h2>
-            <p>Current first-round reference points:</p>
+            <p>Current first-round values:</p>
             <div class="picks" id="pickGrid"></div>
-            <p><b>Later:</b> 2nds 30/26/22 · 3rds 16/13/10 · 4th/5th/6th/7th 7/5/3/2.<br><b>Future 1sts</b>
-              (before timing): Early 97.2 · Mid 85.7 · Late 66 · Unknown 83.9.</p>
+            <p><b>2nds and 3rds</b> are valued by pick: 2.01 = 47 down to 2.32 = 31, and 3.01 = 18 down to
+              3.32 = 13. Without a pick number: Early/Mid/Late 2nd 44.3/38.5/33.2, 3rd 17.2/15.4/13.7.<br>
+              <b>4th/5th/6th/7th:</b> 8/5/3/1.<br><b>Future 1sts</b> (before timing): Early 97.2 · Mid 85.7 ·
+              Late 66 · Unknown 83.9.</p>
           </div>
           <div class="rulecard">
             <h2>Draft Timing</h2>
             <p>Delayed draft capital receives less weight: Current draft 1.00x, Next year .85x, Two years away
-              ≈.72x. Exact first-round slots are Current draft only; Future 1sts are Next year or Two years
-              away. Each pick is discounted once.</p>
+              ≈.72x. Exact slots are Current draft only; Future 1sts are Next year or Two years away. Each pick
+              is discounted once.</p>
           </div>
           <div class="rulecard">
             <h2>Package Quality</h2>
@@ -361,7 +390,19 @@
               <li>Other meaningful trade-up: 1.04x.</li>
               <li>Near-lateral: 1.00x.</li>
             </ul>
-            <p>Draft-only FAIR treatment uses a 5% target window.</p>
+            <p>Draft-only FAIR treatment uses a 5% target window, give or take 1.5 points.</p>
+          </div>
+          <div class="rulecard">
+            <h2>Trades with a CPU Team</h2>
+            <p>In a trade between a human team and a CPU team, each team's record and the week matter (nothing in
+              weeks 1–3, full strength from week 9):</p>
+            <ul>
+              <li>A <b>Win-now</b> CPU team (.600 or better) asks more for its starters: up to about 13%.</li>
+              <li>A human team trading against its situation (selling players for picks while winning, or
+                buying veterans while rebuilding) gets a warning, and what it receives counts up to about 5%
+                less.</li>
+            </ul>
+            <p>Between two human teams this is information only.</p>
           </div>
           <div class="rulecard">
             <h2>Verdicts</h2>
@@ -372,8 +413,8 @@
               <li><b>LEAGUE-BREAKING:</b> 15% or more outside.</li>
             </ul>
             <p>Distance is measured from the nearest edge of the window, so falling short and overpaying are
-              judged the same way. For a plain even-trade comparison: FAIR up to a 5% gap, QUESTIONABLE under
-              10%, UNFAIR under 20%.</p>
+              judged the same way. The window has 1.5 points of give, which matters in small trades and hardly
+              at all in big ones.</p>
             <p><b>Fairness Score</b> (0–100): 100 inside the FAIR window, falling off smoothly the further
               outside it a trade lands, with the side the trade favors.</p>
           </div>
@@ -388,8 +429,8 @@
               <li><b>Pre-league:</b> logged before league mode.</li>
             </ul>
             <p>The commissioner can also reverse a trade, with a reason. It leaves Trade History but stays in
-              the audit log. Verdicts are always calculated with the current Ruleset; a review never changes
-              how a trade is valued.</p>
+              the audit log. Each trade keeps the ruleset it was submitted under, and a correction is judged by
+              that same ruleset; a review never changes how a trade is valued.</p>
           </div>
           <div class="rulecard">
             <h2>About the Calculator</h2>
@@ -664,17 +705,17 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=4.5.0"></script>
-    <script src="./storage.js?v=4.5.0"></script>
-    <script src="./theme.js?v=4.5.0"></script>
-    <script src="./valuation.js?v=4.5.0"></script>
-    <script src="./valuation-v5.js?v=4.5.0"></script>
-    <script src="./league-mode.js?v=4.5.0"></script>
-    <script src="./ruleset.js?v=4.5.0"></script>
-    <script src="./calculator-ui.js?v=4.5.0"></script>
-    <script src="./trade-history.js?v=4.5.0"></script>
-    <script src="./commissioner.js?v=4.5.0"></script>
-    <script src="./owner.js?v=4.5.0"></script>
-    <script src="./feedback.js?v=4.5.0"></script>
+    <script src="./supabase-config.js?v=5.0.0"></script>
+    <script src="./storage.js?v=5.0.0"></script>
+    <script src="./theme.js?v=5.0.0"></script>
+    <script src="./valuation.js?v=5.0.0"></script>
+    <script src="./valuation-v5.js?v=5.0.0"></script>
+    <script src="./league-mode.js?v=5.0.0"></script>
+    <script src="./ruleset.js?v=5.0.0"></script>
+    <script src="./calculator-ui.js?v=5.0.0"></script>
+    <script src="./trade-history.js?v=5.0.0"></script>
+    <script src="./commissioner.js?v=5.0.0"></script>
+    <script src="./owner.js?v=5.0.0"></script>
+    <script src="./feedback.js?v=5.0.0"></script>
   </body>
 </html>
