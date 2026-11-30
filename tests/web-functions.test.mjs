@@ -846,6 +846,8 @@ async function json(response) { return { status: response.status, body: await re
   check('v5.1 / v5.0 accepted', v(snapshot({ web_release: 'v5.1', ruleset_version: 'v5.0' })).valid);
   check('v5.1 / v4.4 accepted (a league switched back, or a v4.4 trade corrected)', v(snapshot({ web_release: 'v5.1', ruleset_version: 'v4.4' })).valid);
   check('v5.1 / v4.2 refused', !v(snapshot({ web_release: 'v5.1', ruleset_version: 'v4.2' })).valid);
+  check('the v5.0 like-for-like swap path is accepted', v(snapshot({ web_release: 'v5.1', ruleset_version: 'v5.0', evaluation_mode: 'LIKE_FOR_LIKE_SWAP' })).valid);
+  check('an unknown path is still refused', !v(snapshot({ web_release: 'v5.1', ruleset_version: 'v5.0', evaluation_mode: 'SIDEWAYS' })).valid);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

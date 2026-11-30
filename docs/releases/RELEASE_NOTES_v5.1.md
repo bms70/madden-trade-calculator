@@ -32,3 +32,6 @@ The **Feedback** button (switched on with this release) asks who it's for in Lea
 
 ## Known
 - The rollover signal is based on Snallabot's `rookieYear`. It hasn't been seen in a real offseason export yet. If the first draft doesn't roll over by itself, use **Draft complete** as before and report it.
+
+## Maintenance
+- **2026-11-29, like-for-like swaps could not be submitted:** since Web v5.0, a trade Ruleset v5.0 judges as a like-for-like swap (path `LIKE_FOR_LIKE_SWAP`) was refused by `accept-trade` and the database ("Evaluation mode is invalid or incomplete."), because both still allowed only the four Ruleset v4.4 paths. Both now accept it (migration `20261130020000_like_for_like_mode.sql`; redeploy `accept-trade` and `review-trade`). No values, verdicts or stored trades change.
