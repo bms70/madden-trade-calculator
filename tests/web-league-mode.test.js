@@ -832,9 +832,11 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     check('panel shown with both teams, records and labels', panel.hidden === false && panel.innerHTML.includes('DAL') && panel.innerHTML.includes('Win-now · strong') && panel.innerHTML.includes('Rebuilding · strong') && panel.innerHTML.includes('value="7"'));
     check('selling-while-winning warning for the human Win-now team', panel.innerHTML.includes('DAL is Win-now but is giving up players for draft picks.'));
     check('human vs CPU on Ruleset v5.0: the panel says posture counts', panel.innerHTML.includes('This counts in a trade with a CPU team'));
+    check('human vs CPU on Ruleset v5.0: heading has no (FYI)', panel.innerHTML.includes('<b>League context</b>') && !panel.innerHTML.includes('League context (FYI)'));
     // OMH (Rebuilding, made human here) gets a 30-year-old for a pick: buying while rebuilding.
     vm.runInContext(`LeagueMode.state.teams = LeagueMode.state.teams.map(t => t.team_id === '${OMH}' ? Object.assign({}, t, { controlled_by: 'USER' }) : t);`, pw.ctx);
     prun(`state = { A: [${pickAsset(953, 'Late 3rd', 'Next year')}], B: [Object.assign(emptyAsset(), { id: 954, type: 'Player', name: 'Vet', pos: 'WR', ovr: '85', age: '30', dev: 'Normal' })] }; render();`);
+    check('two human teams: heading says (FYI)', pel('#posturePanel').innerHTML.includes('League context (FYI)'));
     const warns = PLM2.postureWarnings(vm.runInContext("({ A: totals('A').arr, B: totals('B').arr })", pw.ctx));
     check('buying-while-rebuilding warning for the human Rebuilding team', warns.some(w => w.team === 'OMH' && w.code === 'BUYING_WHILE_REBUILDING'));
     const snapP = PLM2.postureSnapshot(vm.runInContext("({ A: totals('A').arr, B: totals('B').arr })", pw.ctx));
@@ -859,6 +861,8 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     await pel('#acceptConfirm').onsubmit({ preventDefault() {} });
     const psub2 = pcalls.find(c => c[0] === 'submit');
     check('submission includes the posture shown', psub2 && psub2[1].posture && psub2[1].posture.teams.length === 2 && psub2[1].posture.teams[0].team === 'DAL');
+    const hp = (rs, ctl) => vm.runInContext(`historyPosture({ ruleset_version: '${rs}', posture: { teams: [{ team: 'DAL', control: 'USER', label: 'WIN_NOW', wins: 7, losses: 1, ties: 0 }, { team: 'OMH', control: '${ctl}', label: 'REBUILDING', wins: 1, losses: 7, ties: 0 }], warnings: [] } })`, pw.ctx);
+    check('history: v5.0 human vs CPU says counted; two humans or v4.4 say FYI', hp('v5.0', 'CPU').includes('(counted in the verdict)') && hp('v5.0', 'USER').includes('(FYI)') && hp('v4.4', 'CPU').includes('(FYI)'));
     check('history shows the posture at submission', vm.runInContext(`historyPosture({ posture: ${JSON.stringify({ teams: [{ team: 'DAL', label: 'WIN_NOW', wins: 7, losses: 1, ties: 0 }], warnings: [{ team: 'DAL', code: 'SELLING_WHILE_WINNING' }], as_of: { week: 9, season: 2027 } })} })`, pw.ctx).includes('DAL: Win-now (7-1-0)') && vm.runInContext(`historyPosture({ posture: { teams: [], warnings: [] } })`, pw.ctx) === '' && vm.runInContext('historyPosture({})', pw.ctx) === '');
   }
 
