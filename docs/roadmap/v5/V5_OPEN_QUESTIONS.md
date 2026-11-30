@@ -2,18 +2,25 @@
 
 Running log of v5.0 planning questions. Questions the commissioner skipped get a stated assumption under "Assumed" until they're confirmed. Answered questions keep their answer and date.
 
-Last updated: 2026-11-29.
+Last updated: 2026-11-29 (Web v5.1 questions Q49–Q54).
 
 ## Open
 
 | # | Question | Blocks | Doc |
 |---|---|---|---|
+| 49 | **Draft rollover signal:** what tells us the draft has happened? Recommended: 100+ rostered players whose rookie year is the current draft year, in a complete export | Web v5.1 §1 | `V5_WEB_V5.1_SPEC.md` |
+| 50 | **Rollover:** automatic, or a commissioner confirm? Recommended: automatic, audited, with a notice; the Draft complete button stays | Web v5.1 §1 | `V5_WEB_V5.1_SPEC.md` |
+| 51 | **Stale export:** how old can the newest export get before the warning, and how often does the league advance? Recommended: 48 hours for about daily advances | Web v5.1 §2 | `V5_WEB_V5.1_SPEC.md` |
+| 52 | **Members' Draft picks:** the two chosen teams, or every team? Recommended: the two chosen teams | Web v5.1 §4 | `V5_WEB_V5.1_SPEC.md` |
+| 53 | **League feedback:** members choose site or commissioner, and the owner sees everything? Recommended: yes | Web v5.1 §8 | `V5_WEB_V5.1_SPEC.md` |
+| 54 | **Owner tally:** counts only, or also "waiting for a call"? Recommended: both | Web v5.1 §3 | `V5_WEB_V5.1_SPEC.md` |
 
 ## Future enhancements (not scheduled)
 
 | # | Enhancement | Notes |
 |---|---|---|
-| — | **League feedback for commissioners** (future idea, 2026-11-28): feedback about the league itself that the league's commissioner can see, separate from site feedback (owner only) | Not in v5.0 |
+| — | **Starter role from the depth chart** (tabled 2026-11-29): Pick a player could also fill Current role from the export's depth chart (the starter slots). Needs research: whether Snallabot's export carries the depth chart | Not in v5.1 |
+| — | **League feedback for commissioners** (future idea, 2026-11-28): feedback about the league itself that the league's commissioner can see, separate from site feedback (owner only) | **Planned for Web v5.1** (2026-11-29, Q53) |
 | — | **Morale** (future idea, 2026-11-27): a 0–99 morale field entered by hand, as a small value factor for players in the last year or two of their contract (unhappy players are likelier to leave). Neutral point and curve shape undecided | Not in v5.0 |
 | 34 | **Per-pick values for 2nd and 3rd rounds:** smooth values for each pick (2.01 ... 3.32), like the 1st round, instead of Early / Mid / Late | **In Ruleset v5.0** (2026-11-27 scope). Web v3.1 records the actual pick number, so the ledger can show whether the three-tier values hold up. Needs a Ruleset change and regression |
 | 33 | **Draft-pick ownership screen** | **Built in Web v3.0** (2026-11-27, reversing the 2026-11-24 deferral). All 7 rounds × 3 draft years; picks move on submit and move back on reversal; members choose **Whose pick** from the giving team's picks; the full table is commissioner only; **Draft complete** by the commissioner (automatic rollover possible later); `owner_replay_pick_trades` for trades logged before tracking. Spec: `V5_WEB_V3.0_SPEC.md` |
@@ -37,6 +44,7 @@ Last updated: 2026-11-29.
 
 | Question | Answer |
 |---|---|
+| **Web v5.1 scope?** (2026-11-29) | **Automatic draft rollover, stale-export alert, Owner shadow tally, members' Draft picks, pick origin in Trade History, Feedback on plus league feedback** (`V5_WEB_V5.1_SPEC.md`). Bigger phone text not needed (mobile text is fine). Depth-chart starter role tabled for research |
 | **Web v5.0 launched?** (2026-11-29) | **Yes.** Ruleset v5.0 official, v4.4 in shadow, Owner mode live (owner entry set, sign-ups off), feedback switched off. Only v5.0 pages are accepted (#82) |
 | **Ship v5.0 now? (Q44–Q48)** (2026-11-29) | **Yes, in full, with a safety net** instead of waiting for Gate D. v4.4 runs in shadow **permanently** (whichever ruleset isn't official). Rollback is an **Owner mode toggle per league** (no deploy). A correction to a trade logged under v4.4 is **judged by v4.4** (its own ruleset). The **Excel workbook is retired** (`V5_WEB_V5.0_SPEC.md`) |
 | **Durability in shadow mode?** (2026-11-29) | **Keep as proposed** (88+ none → ×0.92 at 75). The worked examples had no injury ratings; with the export's ratings, trade #19 (Maddox, 81) moves from FAIR to QUESTIONABLE, a known disagreement for shadow mode to judge (`V5_PHASE7_PROPOSAL.md`, Caveats) |
