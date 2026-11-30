@@ -107,13 +107,19 @@ function formatHistoryDate(value) {
 }
 
 // Web v3.1: a current-draft pick with its actual number reads "Pick 2.14".
+// Web v5.1: a tracked pick also says whose it was: "Mid 2nd (2029, KC's pick)".
 function historyPickLabel(asset) {
   let n=Number(asset.pick_number);
   let round=typeof window.LeagueMode?.pickRound==='function'?window.LeagueMode.pickRound(asset.pick):null;
+  let label=asset.pick||'Draft Pick';
   if(Number.isInteger(n)&&n>=1&&n<=32&&round&&(asset.timing||'Current draft')==='Current draft') {
-    return `Pick ${round}.${String(n).padStart(2,'0')}`;
+    label=`Pick ${round}.${String(n).padStart(2,'0')}`;
   }
-  return asset.pick||'Draft Pick';
+  let origin=asset.pick_origin;
+  if(origin&&typeof origin==='object'&&origin.original) {
+    label+=` (${origin.year?origin.year+', ':''}${origin.original}'s pick)`;
+  }
+  return label;
 }
 
 function historyAssetLabel(asset) {

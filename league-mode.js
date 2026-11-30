@@ -597,6 +597,34 @@
     return 'Information only. It doesn\'t change any value or the verdict.';
   }
 
+  // Web v5.1: the two chosen teams' draft picks, read-only (#leaguePicks), from
+  // the pick choices already loaded. The full table stays commissioner only.
+  function picksByTeam(teamId) {
+    let rows = league.picks.rows.filter(r => r.owner_team_id === teamId);
+    let years = [...new Set(rows.map(r => r.draft_year))].sort((a, b) => a - b);
+    return years.map(year => ({
+      year,
+      picks: rows.filter(r => r.draft_year === year).sort((a, b) => a.round - b.round)
+        .map(r => `${ordinal(r.round)}${r.original_team_id === teamId ? '' : ` via ${r.original_abbreviation}`}`)
+    }));
+  }
+
+  function paintPicks() {
+    let panel = q('#leaguePicks');
+    if (!panel) return;
+    let show = pickTracking() && !league.correctionTradeId && !league.picks.loading && !league.picks.error;
+    panel.hidden = !show;
+    if (!show) return;
+    let body = q('#leaguePicksGrid');
+    if (!body) return;
+    body.innerHTML = [league.teamA, league.teamB].map(id => {
+      let team = findTeam(id);
+      let years = picksByTeam(id);
+      return `<div class="league-picks-team"><b>${escHtml(teamFullName(team))}</b>` +
+        (years.length ? `<ul>${years.map(y => `<li>${y.year}: ${escHtml(y.picks.join(', '))}</li>`).join('')}</ul>` : '<span>No picks.</span>') + '</div>';
+    }).join('');
+  }
+
   // Draws the FYI panel (#posturePanel). sides: assets with value.
   function paintPosture(sides) {
     let panel = q('#posturePanel');
@@ -922,6 +950,8 @@
     postureWarnings,
     postureSnapshot,
     paintPosture,
+    paintPicks,
+    picksByTeam,
     loadPosture,
     setPostureRecord,
     setPostureWeek,

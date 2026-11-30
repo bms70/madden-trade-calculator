@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=5.0.2">
+    <link rel="stylesheet" href="styles.css?v=5.1.0">
   </head>
   <body>
     <header class="top">
@@ -12,7 +12,7 @@
         <div class="brandrow">
           <div>
             <div class="brand">MADDEN LEAGUE TRADE CALCULATOR</div>
-            <div class="ver">Web Release v5.0 · Ruleset v5.0</div>
+            <div class="ver">Web Release v5.1 · Ruleset v5.0</div>
           </div>
           <div class="brand-actions">
             <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false">Dark mode</button>
@@ -94,6 +94,10 @@
           </section>
         </div>
         <section class="posture-panel" id="posturePanel" aria-live="polite" hidden></section>
+        <details class="league-picks" id="leaguePicks" hidden>
+          <summary>Draft picks these two teams own</summary>
+          <div class="league-picks-grid" id="leaguePicksGrid"></div>
+        </details>
         <section class="analysis" id="analysis">
           <button type="button" id="analysisBtn" aria-expanded="false"><span>TRADE ANALYSIS</span><span id="chev">▾</span></button>
           <div class="primary" id="primary"><b>Primary Read:</b> Add assets to both sides.</div>
@@ -125,7 +129,11 @@
         </div>
         <form class="accept-confirm feedback-form" id="feedbackForm" role="dialog" aria-labelledby="feedbackTitle" hidden>
           <h2 id="feedbackTitle">Send feedback</h2>
-          <p>Only the site owner sees it.</p>
+          <p id="feedbackWho">Only the site owner sees it.</p>
+          <div class="feedback-audience" id="feedbackAudienceWrap" hidden>
+            <label for="feedbackAudience">Send to</label>
+            <select id="feedbackAudience"><option value="SITE">The site (the site owner)</option><option value="LEAGUE">This league's commissioner</option></select>
+          </div>
           <label for="feedbackKind">Type</label>
           <select id="feedbackKind"><option value="BUG">Bug</option><option value="IDEA">Idea</option><option value="OTHER">Other</option></select>
           <label for="feedbackMessage">Message <span class="admin-optional" id="feedbackCount">0 / 1,000</span></label>
@@ -219,6 +227,9 @@
               If only one fits, it's chosen for you. If it says <b>None</b>, the giving team doesn't own a pick
               in that round and year; if that's wrong, ask the commissioner to fix it under Draft picks. When the
               trade is submitted, the picks move to their new teams.</p>
+            <p>Below the trade, <b>Draft picks these two teams own</b> lists each chosen team's picks for the
+              next three drafts. Trade History shows whose pick each traded pick was, for example
+              <b>Mid 2nd (2029, KC's pick)</b>.</p>
           </div>
           <div class="rulecard">
             <h2>Optional Fields & Defaults</h2>
@@ -265,6 +276,12 @@
               starters cost more (up to about 13%), and what a warned human team receives counts a little less (up to
               about 5%). Between two human teams, and under Ruleset v4.4, it's information only. It's saved with
               the trade.</p>
+          </div>
+          <div class="rulecard">
+            <h2>Feedback</h2>
+            <p>The <b>Feedback</b> button sends a bug, an idea or anything else, with the trade if you like. In
+              League mode you choose who it's for: <b>the site</b> (the site owner) or <b>this league's
+              commissioner</b>. The site owner sees both. Up to 5 a day from one browser.</p>
           </div>
           <div class="rulecard">
             <h2>Common Trade Types</h2>
@@ -564,6 +581,7 @@
               <button type="button" class="btn comm-signout" id="commSignOut">Sign out</button>
             </div>
           </div>
+          <p class="comm-export-alert" id="commExportAlert" role="status" hidden></p>
           <form class="admin-delete-confirm comm-action" id="commAction" hidden>
             <h2 id="commActionTitle"></h2>
             <p id="commActionDescription"></p>
@@ -629,6 +647,7 @@
               <span class="comm-teams-count" id="commPicksSummary"></span>
               <span class="comm-teams-hint">Who owns each pick</span>
             </summary>
+            <p class="comm-pick-notice" id="commPickNotice" hidden></p>
             <p class="comm-pick-rollover" id="commPickRollover" hidden></p>
             <div class="comm-pick-controls" id="commPickControls" hidden>
               <label>Team<select id="commPickTeam"></select></label>
@@ -650,6 +669,15 @@
             </div>
             <div class="admin-status" id="commPicksStatus" aria-live="polite"></div>
             <div class="comm-pick-grid" id="commPicks"></div>
+          </details>
+          <details class="admin-section comm-teams comm-feedback" id="commFeedbackPanel">
+            <summary class="comm-teams-summary">
+              <span class="comm-teams-title">Feedback</span>
+              <span class="comm-teams-count" id="commFeedbackSummary"></span>
+              <span class="comm-teams-hint">What members sent to this league's commissioner</span>
+            </summary>
+            <div class="admin-status" id="commFeedbackStatus" aria-live="polite"></div>
+            <div class="comm-move-list" id="commFeedbackList"></div>
           </details>
           <details class="admin-section comm-teams comm-snapshots" id="commSnapshotsPanel">
             <summary class="comm-teams-summary">
@@ -705,17 +733,17 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=5.0.2"></script>
-    <script src="./storage.js?v=5.0.2"></script>
-    <script src="./theme.js?v=5.0.2"></script>
-    <script src="./valuation.js?v=5.0.2"></script>
-    <script src="./valuation-v5.js?v=5.0.2"></script>
-    <script src="./league-mode.js?v=5.0.2"></script>
-    <script src="./ruleset.js?v=5.0.2"></script>
-    <script src="./calculator-ui.js?v=5.0.2"></script>
-    <script src="./trade-history.js?v=5.0.2"></script>
-    <script src="./commissioner.js?v=5.0.2"></script>
-    <script src="./owner.js?v=5.0.2"></script>
-    <script src="./feedback.js?v=5.0.2"></script>
+    <script src="./supabase-config.js?v=5.1.0"></script>
+    <script src="./storage.js?v=5.1.0"></script>
+    <script src="./theme.js?v=5.1.0"></script>
+    <script src="./valuation.js?v=5.1.0"></script>
+    <script src="./valuation-v5.js?v=5.1.0"></script>
+    <script src="./league-mode.js?v=5.1.0"></script>
+    <script src="./ruleset.js?v=5.1.0"></script>
+    <script src="./calculator-ui.js?v=5.1.0"></script>
+    <script src="./trade-history.js?v=5.1.0"></script>
+    <script src="./commissioner.js?v=5.1.0"></script>
+    <script src="./owner.js?v=5.1.0"></script>
+    <script src="./feedback.js?v=5.1.0"></script>
   </body>
 </html>

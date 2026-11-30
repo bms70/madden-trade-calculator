@@ -65,7 +65,10 @@
     shadowOpen: {},       // trade id -> details shown
     shadowNotice: '',
     shadowBusy: false,
-    curve: null           // v4.5: { id, curve } for recompute
+    curve: null,          // v4.5: { id, curve } for recompute
+    exportStatus: null,   // v5.1: { stale, incomplete, hours_since, stale_hours, ... }
+    feedback: null,       // v5.1: league feedback [{ id, kind, message, status, note, ... }]
+    feedbackNotice: ''
   };
 
   const ACTIONS = {
@@ -318,6 +321,12 @@
     text('#commSnapshotsStatus', '');
     area.activity = null;
     area.activityNotice = '';
+    area.exportStatus = null;
+    renderExportAlert();
+    area.feedback = null;
+    area.feedbackNotice = '';
+    if ($('#commFeedbackList')) $('#commFeedbackList').innerHTML = '';
+    text('#commFeedbackStatus', '');
     area.candidates = {};
     for (let id of ['#commActivityCheck', '#commActivityHandled', '#commActivityIssues', '#commActivityOther']) $(id).innerHTML = '';
     text('#commActivityStatus', '');
@@ -424,7 +433,7 @@
     text('#commQueueStatus', 'Loading trades...');
     text('#commAuditStatus', 'Loading the audit log...');
 
-    let [history, audit, teams, picks, snapshots, activity, shadow, curve] = await Promise.all([
+    let [history, audit, teams, picks, snapshots, activity, shadow, curve, feedback] = await Promise.all([
       window.MaddenStorage.leagueHistory(league.name),
       window.MaddenStorage.commissionerAuditLog(token, league.id),
       window.MaddenStorage.commissionerTeams(token, league.id),
@@ -432,7 +441,10 @@
       window.MaddenStorage.commissionerSnapshots(token, league.id),
       window.MaddenStorage.commissionerActivity(token, league.id),
       window.MaddenStorage.commissionerShadow(token, league.id),
-      window.MaddenStorage.leagueContractCurve(league.name)
+      window.MaddenStorage.leagueContractCurve(league.name),
+      window.MaddenStorage.commissionerFeedback
+        ? window.MaddenStorage.commissionerFeedback(token, league.id)
+        : Promise.resolve({ ok: true, data: { feedback: [] } })
     ]);
 
     if (!sessionValid() || entered() !== league) return;
@@ -489,6 +501,70 @@
     } else {
       handleFailure(shadow, '#commShadowStatus');
     }
+
+    if (!sessionValid()) return;
+    if (feedback.ok) {
+      setFeedback(feedback.data);
+    } else {
+      handleFailure(feedback, '#commFeedbackStatus');
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // League feedback (v5.1): what members sent to this league's commissioner
+  // --------------------------------------------------------------------------
+
+  const FEEDBACK_KINDS = { BUG: 'Bug', IDEA: 'Idea', OTHER: 'Other' };
+  const FEEDBACK_STATUSES = { NEW: 'New', SEEN: 'Seen', DONE: 'Done' };
+
+  function setFeedback(data) {
+    area.feedback = Array.isArray(data && data.feedback) ? data.feedback : [];
+    renderFeedback();
+  }
+
+  function feedbackLine(f) {
+    let id = attr(f.id);
+    let when = f.createdAt ? new Date(f.createdAt) : null;
+    let date = when && !Number.isNaN(when.getTime()) ? when.toLocaleString() : '';
+    let meta = [FEEDBACK_KINDS[f.kind] || f.kind, date, f.name ? `from ${f.name}` : 'no name', f.trade ? 'includes the trade' : ''].filter(Boolean).join(' · ');
+    let marked = f.markedBy ? `<div class="comm-move-handled">${esc(FEEDBACK_STATUSES[f.status] || f.status)} · ${esc(f.markedBy)}${f.note ? `: ${esc(f.note)}` : ''}</div>` : '';
+    let buttons = Object.entries(FEEDBACK_STATUSES).map(([k, label]) =>
+      `<button type="button" class="btn comm-feedback-mark${f.status === k ? ' active' : ''}" data-feedback-mark="${attr(k)}" data-feedback="${id}">${esc(label)}</button>`).join('');
+    return `
+      <div class="comm-move${f.status === 'NEW' ? ' check' : ''}">
+        <div class="comm-move-main">${esc(f.message)}</div>
+        <div class="comm-move-meta">${esc(meta)}</div>
+        ${marked}
+        <div class="comm-move-actions"><input type="text" maxlength="500" placeholder="Note (optional)" data-feedback-note="${id}" value="${attr(f.note || '')}" aria-label="Note">${buttons}</div>
+      </div>`;
+  }
+
+  function renderFeedback() {
+    let list = area.feedback;
+    if (!list || !$('#commFeedbackList')) return;
+    let fresh = list.filter(f => f.status === 'NEW').length;
+    text('#commFeedbackSummary', list.length ? `${fresh} new · ${list.length} in all` : 'none yet');
+    $('#commFeedbackList').innerHTML = list.map(feedbackLine).join('') ||
+      '<p class="comm-empty">No feedback yet. Members send it with the Feedback button, choosing this league\'s commissioner.</p>';
+    text('#commFeedbackStatus', area.feedbackNotice || '');
+    for (let b of document.querySelectorAll('#commFeedbackList [data-feedback-mark]')) {
+      b.onclick = () => markFeedback(b.dataset.feedback, b.dataset.feedbackMark);
+    }
+  }
+
+  async function markFeedback(feedbackId, status) {
+    if (!sessionValid()) { signOut('Your commissioner session ended. Sign in again.'); return; }
+    let name = commissionerName();
+    if (!name) { text('#commFeedbackStatus', 'Add your name at the top first; it goes in the audit log. Nothing was saved.'); return; }
+    let noteField = document.querySelector(`[data-feedback-note="${feedbackId}"]`);
+    let note = noteField ? String(noteField.value || '').trim() : '';
+    let result = await window.MaddenStorage.markFeedback({ token: area.session.token, leagueId: area.session.leagueId,
+      feedbackId, status, note, commissionerName: name });
+    if (!result.ok) { handleFailure(result, '#commFeedbackStatus'); return; }
+    let f = area.feedback && area.feedback.find(x => x.id === feedbackId);
+    if (f) Object.assign(f, { status, note: note || null, markedBy: name, markedAt: new Date().toISOString() });
+    area.feedbackNotice = `Marked ${FEEDBACK_STATUSES[status] || status}.`;
+    renderFeedback();
   }
 
   // --------------------------------------------------------------------------
@@ -890,12 +966,48 @@
       currentDraftYear: typeof data.currentDraftYear === 'number' ? data.currentDraftYear : null,
       rolloverDue: data.rolloverDue === true,
       latestSeason: data.latestSeason ?? null,
+      lastRollover: data.lastRollover && typeof data.lastRollover === 'object' ? data.lastRollover : null,
       picks: Array.isArray(data.picks) ? data.picks : []
     };
+    // v5.1: the export status comes with the picks (after any automatic rollover).
+    area.exportStatus = data.exportStatus && typeof data.exportStatus === 'object' ? data.exportStatus : null;
+    renderExportAlert();
     let years = [...new Set(area.picks.picks.map(p => p.draftYear))].sort();
     if (area.pickYear !== 'ALL' && !years.includes(area.pickYear)) area.pickYear = 'ALL';
     area.confirmDraft = false;
     renderPicks();
+  }
+
+  // v5.1: "Draft 2028 completed automatically from the export of Nov 30." for
+  // the rollover that made the current draft year current.
+  function rolloverNotice(info) {
+    let r = info && info.lastRollover;
+    if (!r || !info.currentDraftYear || r.new_current_draft_year !== info.currentDraftYear) return '';
+    let day = v => { let d = v ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
+    if (r.automatic) {
+      let when = day(r.export_received_at);
+      return `Draft ${r.draft_year} completed automatically${when ? ` from the export of ${when}` : ''}. The current draft is now ${r.new_current_draft_year}.`;
+    }
+    let when = day(r.occurred_at);
+    return `Draft ${r.draft_year} marked complete${r.by ? ` by ${r.by}` : ''}${when ? ` on ${when}` : ''}.`;
+  }
+
+  // v5.1: warns when the league's Snallabot exports look behind.
+  function exportAlertText(s) {
+    if (!s || s.connected !== true) return '';
+    let fix = 'If the league has advanced, send a manual export from Snallabot.';
+    if (s.incomplete) return `The newest Snallabot export arrived incomplete. ${fix}`;
+    if (s.stale && s.newest_complete_at == null) return `No complete Snallabot export yet. ${fix}`;
+    if (s.stale) return `No complete Snallabot export for ${s.hours_since} hours (the warning starts at ${s.stale_hours}). ${fix}`;
+    return '';
+  }
+
+  function renderExportAlert() {
+    let el = $('#commExportAlert');
+    if (!el) return;
+    let msg = exportAlertText(area.exportStatus);
+    el.hidden = !msg;
+    el.textContent = msg ? `⚠ ${msg}` : '';
   }
 
   function pickTeamOptions(selected) {
@@ -910,6 +1022,9 @@
     $('#commPickSend').hidden = !year;
     $('#commDraftComplete').hidden = !year;
     $('#commPickRollover').hidden = !(year && info.rolloverDue);
+    let notice = rolloverNotice(info);
+    $('#commPickNotice').hidden = !notice;
+    text('#commPickNotice', notice);
     if (!year) {
       text('#commPicksSummary', 'not set up');
       text('#commPicksStatus', info ? "Draft picks aren't set up for this league yet. The site owner turns them on." : '');
@@ -919,7 +1034,7 @@
     let moved = info.picks.filter(p => p.ownerTeamId !== p.originalTeamId).length;
     text('#commPicksSummary', `current draft ${year} · ${moved} ${moved === 1 ? 'pick' : 'picks'} moved`);
     text('#commPickRollover', info.rolloverDue
-      ? `The newest export shows the ${info.latestSeason} season. If the ${year} draft is done, select Draft complete.`
+      ? `The newest export shows the ${year} draft class on rosters. The draft rolls over automatically; Draft complete does it now.`
       : '');
 
     let years = [...new Set(info.picks.map(p => p.draftYear))].sort();
@@ -1558,6 +1673,9 @@
     _shadowCall: shadowCall,
     _recomputeOne: recomputeOne,
     _recomputeMissing: recomputeMissing,
-    _linkPlayer: linkPlayer
+    _linkPlayer: linkPlayer,
+    _markFeedback: markFeedback,
+    _rolloverNotice: rolloverNotice,
+    _exportAlertText: exportAlertText
   });
 })();

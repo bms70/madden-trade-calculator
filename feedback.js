@@ -1,10 +1,12 @@
 /*
- * Madden League Trade Calculator - Feedback (Web v5.0)
+ * Madden League Trade Calculator - Feedback (Web v5.0; league feedback v5.1)
  *
  * A Feedback button on the calculator: type (Bug / Idea / Other), a message
  * (up to 1,000 characters), an optional name, and the current trade if
  * "Include this trade" is ticked. The league and page version are added.
- * Only the site owner sees it (Owner mode inbox).
+ * The site owner sees everything (Owner mode inbox). Web v5.1: in League mode
+ * the member chooses who it's for: the site, or this league's commissioner
+ * (the Commissioner tab's Feedback panel).
  *
  * Built but switched off: until the owner turns it on, the button reads
  * "Feedback · Coming soon" and can't be selected. The database checks the
@@ -16,7 +18,7 @@
   'use strict';
 
   const STORE_CLIENT = 'madden-feedback-client';
-  const PAGE_VERSION = 'v5.0';
+  const PAGE_VERSION = 'v5.1';
   const MAX = 1000;
   const fb = { enabled: false, sending: false };
 
@@ -52,8 +54,28 @@
     $('#feedbackError').textContent = '';
   }
 
+  // League mode offers "This league's commissioner"; Practice mode is site only.
+  function paintAudience() {
+    let league = window.LeagueMode?.isLeague() ? window.LeagueMode.state.entered : null;
+    let wrap = $('#feedbackAudienceWrap'), select = $('#feedbackAudience');
+    if (!wrap || !select) return;
+    wrap.hidden = !league;
+    if (!league) select.value = 'SITE';
+    let who = $('#feedbackWho');
+    if (who) who.textContent = league && select.value === 'LEAGUE'
+      ? `The commissioner of ${league.name} sees it, and so does the site owner.`
+      : 'Only the site owner sees it.';
+  }
+
+  function audience() {
+    let league = window.LeagueMode?.isLeague() ? window.LeagueMode.state.entered : null;
+    let select = $('#feedbackAudience');
+    return league && select && select.value === 'LEAGUE' ? 'LEAGUE' : 'SITE';
+  }
+
   function open() {
     if (!fb.enabled) return;
+    paintAudience();
     $('#feedbackForm').hidden = false;
     $('#feedbackError').textContent = '';
     count();
@@ -78,6 +100,7 @@
       try { trade = buildTradeSnapshot(); } catch { trade = null; }
     }
     let league = window.LeagueMode?.isLeague() ? window.LeagueMode.state.entered : null;
+    let to = audience();
     fb.sending = true;
     $('#feedbackSend').disabled = true;
     try {
@@ -88,14 +111,17 @@
         leagueName: league ? league.name : null,
         pageVersion: PAGE_VERSION,
         trade,
-        client: clientId()
+        client: clientId(),
+        audience: to
       });
       if (result.ok) {
         $('#feedbackMessage').value = '';
         $('#feedbackTrade').checked = false;
         close();
         let status = $('#status');
-        if (status) status.textContent = 'Thanks: your feedback was sent to the site owner.';
+        if (status) status.textContent = to === 'LEAGUE'
+          ? "Thanks: your feedback was sent to the league's commissioner."
+          : 'Thanks: your feedback was sent to the site owner.';
       } else if (result.status === 'LIMIT') {
         $('#feedbackError').textContent = "You've sent the most feedback for today. Try again tomorrow.";
       } else if (result.status === 'OFF') {
@@ -127,6 +153,7 @@
   $('#feedbackCancel').onclick = close;
   $('#feedbackForm').onsubmit = send;
   $('#feedbackMessage').oninput = count;
+  if ($('#feedbackAudience')) $('#feedbackAudience').onchange = paintAudience;
   paintButton();
   let ready = refresh();
 
