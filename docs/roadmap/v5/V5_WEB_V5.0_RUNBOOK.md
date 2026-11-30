@@ -20,7 +20,7 @@ Before launch, do steps 1–3 of `V5_OWNER_MODE_SETUP.md`: the GitHub OAuth app,
 | 12 | Site, Owner → **Open Commissioner** | The Commissioner area opens with no password | The session line says "as the site owner". **Shadow** works |
 | 13 | Site, Commissioner → Shadow | **Recompute N trades without a current result**, if offered | Older trades (logged under v4.4) show v5.0 in shadow. New trades show v4.4 in shadow |
 | 14 | Supabase SQL Editor | The health checks (Build and Calculation Guide, section 11) | Nothing stuck. One current curve per league |
-| 15 | Later (cleanup PR) | Drop v4.5 from `SUPPORTED_RELEASES`. Redeploy `accept-trade` and `review-trade` | Old pages say "Unsupported Web Release version" and the member reloads |
+| 15 | Cleanup PR (after launch) | Drop v4.5 from `SUPPORTED_RELEASES`. Redeploy `accept-trade` and `review-trade` | Old pages say "Unsupported Web Release version" and the member reloads |
 | 16 | Release | Tag `v5.0` and publish the release. Push the wiki | — |
 
 **Rollback without a deploy:** Owner → the league → **Switch to v4.4** (type the league name). Members see v4.4 verdicts from their next trade, and v5.0 keeps running in shadow. If Owner mode is unavailable, use the SQL Editor: `select * from owner_set_official_ruleset('<league name>', 'v4.4');`.
