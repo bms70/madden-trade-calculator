@@ -342,7 +342,7 @@ function buildTradeSnapshot() {
   let requiredTarget= typeof v.requiredTarget==='number' ? v.requiredTarget : null;
   let fairMaximum= typeof v.fairMaximum==='number' ? v.fairMaximum : null;
   return {
-    web_release:'v5.0',
+    web_release:'v5.1',
     ruleset_version:window.Ruleset?window.Ruleset.official():'v4.4',
     user_team_assets:A.arr.map(snapshotAsset),
     cpu_team_assets:B.arr.map(snapshotAsset),
@@ -478,9 +478,11 @@ function render() {
   // Web v4.0: League context (posture). Ruleset v5.0 counts it in human-vs-CPU trades.
   // Warnings are judged on values before posture effects (Ruleset v5.0).
   if(window.LeagueMode)window.LeagueMode.paintPosture(window.Ruleset?window.Ruleset.preSides():{A:A.arr,B:B.arr});
+  // Web v5.1: the two teams' draft picks (read-only).
+  if(window.LeagueMode&&window.LeagueMode.paintPicks)window.LeagueMode.paintPicks();
   // Web v5.0: the header names the ruleset in use (a league can be on v4.4).
   let ver=document.querySelector('.ver');
-  if(ver)ver.textContent=`Web Release v5.0 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
+  if(ver)ver.textContent=`Web Release v5.1 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
   bindCards()
 }
 

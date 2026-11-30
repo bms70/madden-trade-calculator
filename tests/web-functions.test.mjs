@@ -1,4 +1,4 @@
-// Web v2.0 – v4.5 functions: trade validation, commissioner sessions and the five
+// Web v2.0 – v5.1 functions: trade validation, commissioner sessions and the five
 // request handlers (accept-trade, commissioner-login, commissioner-session-check,
 // review-trade, commissioner-audit-log), with a fake database RPC.
 // Run from the repo root: node --experimental-strip-types tests/web-functions.test.mjs
@@ -779,6 +779,73 @@ async function json(response) { return { status: response.status, body: await re
   ({ d } = mk({ data: null, error: { code: 'XX000', message: 'boom' } }));
   r = await json(await owner.handleOwner(post({ action: 'SET_PASSWORD', owner_token: TOKEN, league_id: LEAGUE, args: { password: 'secret-pass-123' } }), d));
   check('owner part 2: a server error never logs the password', r.status === 500 && !JSON.stringify(logged).includes('secret-pass-123'));
+}
+
+// Web v5.1: draft rollover notice and export status, commissioner-feedback,
+// the Owner league list's new fields, SET_STALE_HOURS, the v5.1 release pairs.
+{
+  const base = { secret: SECRET, nowSeconds: () => NOW, log: quiet };
+  const token = (await sessions.createCommissionerSession(SECRET, LEAGUE, NOW)).token;
+  const ownerToken = (await sessions.createCommissionerSession(SECRET, LEAGUE, NOW, undefined, true)).token;
+  const FB = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+  const STATUS = { export: { stale: true, stale_hours: 72, hours_since: 80, incomplete: false }, last_rollover: { draft_year: 2028, new_current_draft_year: 2029, automatic: true } };
+
+  let db = fakeRpc({ commissioner_league_status: { data: STATUS, error: null }, commissioner_draft_picks: { data: [], error: null } });
+  let r = await json(await handlers.handleCommissionerPicks(post({ token }), { ...base, rpc: db.rpc }));
+  check('v5.1 picks: status first (a due rollover runs before the list), then the picks', db.calls.map(c => c.name).join(',') === 'commissioner_league_status,commissioner_draft_picks' && db.calls[0].args.p_league_id === LEAGUE);
+  check('v5.1 picks: lastRollover and exportStatus returned', r.status === 200 && r.body.lastRollover.automatic === true && r.body.exportStatus.stale === true && r.body.exportStatus.hours_since === 80);
+  db = fakeRpc({ commissioner_league_status: { data: null, error: { code: 'XX000', message: 'boom' } }, commissioner_draft_picks: { data: [], error: null } });
+  r = await json(await handlers.handleCommissionerPicks(post({ token }), { ...base, rpc: db.rpc }));
+  check('v5.1 picks: a status failure never blocks the list', r.status === 200 && r.body.lastRollover === null && r.body.exportStatus === null);
+
+  const row = { feedback_id: FB, created_at: '2026-11-30T12:00:00Z', kind: 'BUG', message: 'Pick missing', name: 'Pat', trade: null, status: 'NEW', note: null, marked_by: null, marked_at: null };
+  db = fakeRpc({ commissioner_feedback: { data: [row], error: null } });
+  r = await json(await handlers.handleCommissionerFeedback(post({ token }), { ...base, rpc: db.rpc }));
+  check('feedback: LIST for the token\'s league, camelCase', r.status === 200 && db.calls[0].args.p_league_id === LEAGUE && r.body.feedback[0].id === FB && r.body.feedback[0].message === 'Pick missing' && r.body.feedback[0].status === 'NEW');
+  r = await json(await handlers.handleCommissionerFeedback(post({ action: 'LIST' }), { ...base, rpc: db.rpc }));
+  check('feedback: no token 401', r.status === 401);
+  r = await json(await handlers.handleCommissionerFeedback(post({ token, league_id: OTHER_LEAGUE }), { ...base, rpc: db.rpc }));
+  check('feedback: other league 403', r.status === 403);
+
+  const mark = (o, rpc) => handlers.handleCommissionerFeedback(post({ token, action: 'mark', feedback_id: FB, status: 'done', note: ' Fixed ', commissioner_name: ' Commish ', ...o }), { ...base, rpc });
+  db = fakeRpc({ commissioner_feedback_mark: { data: [{ feedback_id: FB, status: 'DONE' }], error: null } });
+  r = await json(await mark({}, db.rpc));
+  check('feedback: MARK normalized and passed on', r.status === 200 && db.calls[0].args.p_status === 'DONE' && db.calls[0].args.p_note === 'Fixed' && db.calls[0].args.p_commissioner_name === 'Commish' && r.body.feedback.status === 'DONE');
+  db = fakeRpc({ commissioner_feedback_mark: { data: [{ feedback_id: FB, status: 'SEEN' }], error: null } });
+  r = await json(await mark({ status: 'seen', note: '   ' }, db.rpc));
+  check('feedback: a blank note is sent as none', r.status === 200 && db.calls[0].args.p_note === null);
+  db = fakeRpc({});
+  for (const [o, label] of [[{ status: 'maybe' }, 'unknown status'], [{ feedback_id: 'x' }, 'bad id'], [{ note: 'n'.repeat(501) }, 'note over 500'], [{ note: 5 }, 'note not text'], [{ commissioner_name: '' }, 'no name'], [{ commissioner_name: 'Site Owner' }, 'the owner name']]) {
+    r = await json(await mark(o, db.rpc));
+    check(`feedback: ${label} -> 400, no database call`, r.status === 400 && db.calls.length === 0);
+  }
+  db = fakeRpc({ commissioner_feedback_mark: { data: [{ feedback_id: FB, status: 'DONE' }], error: null } });
+  r = await json(await handlers.handleCommissionerFeedback(post({ token: ownerToken, action: 'MARK', feedback_id: FB, status: 'DONE', commissioner_name: 'Anyone' }), { ...base, rpc: db.rpc }));
+  check('feedback: in an owner-opened session the mark is recorded as Site owner', r.status === 200 && db.calls[0].args.p_commissioner_name === 'Site owner');
+  db = fakeRpc({ commissioner_feedback_mark: { data: null, error: { code: 'P0002', message: 'Feedback not found.' } } });
+  r = await json(await mark({}, db.rpc));
+  check('feedback: not found -> 404 with the reason', r.status === 404 && r.body.error === 'Feedback not found.');
+  r = await json(await handlers.handleCommissionerFeedback(post({ token, action: 'DELETE' }), { ...base, rpc: db.rpc }));
+  check('feedback: unknown action 400', r.status === 400);
+
+  const TOKEN = 'D'.repeat(43);
+  const odb = fakeRpc({
+    owner_web_leagues: { data: [{ league_id: LEAGUE, league_name: 'L', export_status: { stale: true }, shadow_tally: { v5_right: 2, waiting: 1 }, current_draft_year: 2029 }], error: null },
+    owner_web_action: { data: { export_stale_hours: 96 }, error: null },
+  });
+  const od = { rpc: odb.rpc, secret: SECRET, log: quiet, getSignIn: async () => null };
+  r = await json(await owner.handleOwner(post({ action: 'LEAGUES', owner_token: TOKEN }), od));
+  check('owner: league list adds export status, shadow tally and draft year', r.status === 200 && r.body.leagues[0].exportStatus.stale === true && r.body.leagues[0].shadowTally.v5_right === 2 && r.body.leagues[0].currentDraftYear === 2029);
+  const before = odb.calls.length;
+  r = await json(await owner.handleOwner(post({ action: 'SET_STALE_HOURS', owner_token: TOKEN, args: { hours: 96 } }), od));
+  check('owner: SET_STALE_HOURS needs a league', r.status === 400 && odb.calls.length === before);
+  r = await json(await owner.handleOwner(post({ action: 'set_stale_hours', owner_token: TOKEN, league_id: LEAGUE, args: { hours: 96 } }), od));
+  check('owner: SET_STALE_HOURS passed through', r.status === 200 && odb.calls.at(-1).args.p_action === 'SET_STALE_HOURS' && odb.calls.at(-1).args.p_args.hours === 96 && r.body.result.export_stale_hours === 96);
+
+  const v = (t) => validation.validateTradePayload(t);
+  check('v5.1 / v5.0 accepted', v(snapshot({ web_release: 'v5.1', ruleset_version: 'v5.0' })).valid);
+  check('v5.1 / v4.4 accepted (a league switched back, or a v4.4 trade corrected)', v(snapshot({ web_release: 'v5.1', ruleset_version: 'v4.4' })).valid);
+  check('v5.1 / v4.2 refused', !v(snapshot({ web_release: 'v5.1', ruleset_version: 'v4.2' })).valid);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

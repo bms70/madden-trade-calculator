@@ -159,6 +159,14 @@
 
       submitFeedback: async function () {
         return { ok: false, status: null, error: message };
+      },
+
+      commissionerFeedback: async function () {
+        return { ok: false, data: null, error: message, status: null };
+      },
+
+      markFeedback: async function () {
+        return { ok: false, data: null, error: message, status: null };
       }
     });
 
@@ -456,6 +464,17 @@
     return acceptTrade(submission);
   }
 
+  // Web v5.1: each traded pick with a pick_id gets pick_origin = { year, round,
+  // original, own } from the row's pick_origins (display only; the stored
+  // assets are unchanged).
+  function withPickOrigins(row) {
+    let origins = row && row.pick_origins && typeof row.pick_origins === 'object' ? row.pick_origins : null;
+    if (!origins) return row;
+    let tag = list => Array.isArray(list) ? list.map(a => (a && a.pick_id && origins[a.pick_id])
+      ? Object.assign({}, a, { pick_origin: origins[a.pick_id] }) : a) : list;
+    return Object.assign({}, row, { user_team_assets: tag(row.user_team_assets), cpu_team_assets: tag(row.cpu_team_assets) });
+  }
+
   // Active trades of one league, newest first. Rows keep the trades column
   // names (as v1.5.0 read them), with id = trade_id, plus review status,
   // submitter and the two team names.
@@ -474,7 +493,7 @@
 
       return {
         ok: true,
-        data: rows.map(row => Object.assign({ id: row.trade_id }, row)),
+        data: rows.map(row => withPickOrigins(Object.assign({ id: row.trade_id }, row))),
         error: null
       };
     } catch (error) {
@@ -715,6 +734,21 @@
     }, 'The trade could not be recomputed.');
   }
 
+  // Web v5.1: feedback members sent to the league's commissioner.
+  // data.feedback = [{ id, createdAt, kind, message, name, trade, status, note, markedBy, markedAt }]
+  function commissionerFeedback(token, leagueId) {
+    return invokeFunction('commissioner-feedback', { token, league_id: leagueId, action: 'LIST' },
+      'Feedback could not be loaded.');
+  }
+
+  // status 'NEW' | 'SEEN' | 'DONE'; data.feedback = { id, status }
+  function markFeedback({ token, leagueId, feedbackId, status, note, commissionerName }) {
+    return invokeFunction('commissioner-feedback', {
+      token, league_id: leagueId, action: 'MARK', feedback_id: feedbackId, status, note: note || null,
+      commissioner_name: commissionerName
+    }, 'The feedback could not be updated.');
+  }
+
   // Web v5.0 Owner mode. body = { action, owner_token?, ... } (see the owner
   // function). The GitHub sign-in itself is a redirect to Supabase Auth.
   function ownerCall(body) {
@@ -741,12 +775,14 @@
   }
 
   // Returns status 'OK', 'OFF' (switched off) or 'LIMIT' (too many today).
-  async function submitFeedback({ kind, message, name, leagueName, pageVersion, trade, client: clientId }) {
+  // Web v5.1: audience 'SITE' (the site owner) or 'LEAGUE' (the league's commissioner).
+  async function submitFeedback({ kind, message, name, leagueName, pageVersion, trade, client: clientId, audience }) {
     const fallback = 'Feedback could not be sent. Try again later.';
     try {
       const { data, error } = await client.rpc('submit_feedback', {
         p_kind: kind, p_message: message, p_name: name || null, p_league_name: leagueName || null,
-        p_page_version: pageVersion || null, p_trade: trade || null, p_client: clientId
+        p_page_version: pageVersion || null, p_trade: trade || null, p_client: clientId,
+        p_audience: audience === 'LEAGUE' ? 'LEAGUE' : 'SITE'
       });
       if (error) {
         console.error('Feedback failed:', error);
@@ -794,6 +830,8 @@
     ownerCall,
     ownerAuthorizeUrl,
     siteFlags,
-    submitFeedback
+    submitFeedback,
+    commissionerFeedback,
+    markFeedback
   });
 })();

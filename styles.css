@@ -846,6 +846,60 @@ main {
   display: none;
 }
 
+/* Web v5.1: automatic rollover notice, stale-export alert, members' picks */
+.comm-pick-notice {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--fair-bg);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.comm-export-alert {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--unfair-bg);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.comm-pick-notice[hidden],
+.comm-export-alert[hidden],
+.league-picks[hidden] {
+  display: none;
+}
+
+.league-picks {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+
+.league-picks summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.league-picks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 16px;
+  margin-top: 6px;
+}
+
+.league-picks-team b {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.league-picks-team ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
 .comm-pick-controls {
   display: flex;
   flex-wrap: wrap;

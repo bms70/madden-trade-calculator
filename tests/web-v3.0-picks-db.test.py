@@ -323,7 +323,9 @@ check("unknown export refused", failed and "P0002" in err, err)
 # ---------------------------------------------------------------- draft rollover
 check("rollover not due (season 2027, draft 2028)", psql(f"select draft_rollover_due('{LEAGUE_ID}');") == "f")
 psql(f"update import_snapshots set season = 2028 where id = '{SNAP}';")
-check("rollover due once the current export shows season 2028", psql(f"select draft_rollover_due('{LEAGUE_ID}');") == "t")
+# Web v5.1: the new season alone no longer counts; the draft class must be on
+# rosters (tests/web-v5.1-db.test.py covers the signal and the automatic rollover).
+check("rollover hint: season 2028 alone isn't enough from Web v5.1", psql(f"select draft_rollover_due('{LEAGUE_ID}');") == "f")
 failed, err = psql(f"select * from commissioner_draft_complete('{LEAGUE_ID}', 2027, 'Commish');", role="service_role", expect_error=True)
 check("draft complete with the wrong year refused (double click)", failed and "already 2028" in err, err)
 out = psql(f"select concat_ws(',', current_draft_year, picks_retired, picks_created) from commissioner_draft_complete('{LEAGUE_ID}', 2028, 'Commish');", role="service_role")

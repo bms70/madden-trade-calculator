@@ -85,6 +85,23 @@
   // Painting
   // ------------------------------------------------------------------------
 
+  // Web v5.1: the commissioner's Shadow calls, as on the Shadow panel.
+  function tallyText(t) {
+    if (!t || typeof t !== 'object') return '';
+    if (!t.compared) return 'Shadow: no human-vs-CPU trades compared yet';
+    let other = (t.differ ?? 0) ? `: v5.0 right ${t.v5_right ?? 0} · v4.4 right ${t.v44_right ?? 0} · neither ${t.neither ?? 0}${t.waiting ? ` · ${t.waiting} waiting for a call` : ''}` : '';
+    return `Shadow: ${t.compared} compared, ${t.differ ?? 0} different${other}`;
+  }
+
+  // Web v5.1: a warning when the league's exports look behind.
+  function staleText(s) {
+    if (!s || s.connected !== true) return '';
+    if (s.incomplete) return '⚠ Newest export incomplete';
+    if (s.stale && s.newest_complete_at == null) return '⚠ No complete export yet';
+    if (s.stale) return `⚠ No complete export for ${s.hours_since} hours`;
+    return '';
+  }
+
   function leagueCard(l) {
     let v44 = l.officialRuleset === 'v4.4';
     let other = v44 ? 'v5.0' : 'v4.4';
@@ -96,7 +113,10 @@
       `${l.teams ?? 0} teams (${l.humanTeams ?? 0} human)`,
       `${l.activeTrades ?? 0} trades${l.unreviewed ? `, ${l.unreviewed} unreviewed` : ''}`,
       exportLine,
-      l.passwordSet ? 'Commissioner password set' : 'No commissioner password'
+      staleText(l.exportStatus),
+      l.currentDraftYear ? `Current draft ${l.currentDraftYear}` : '',
+      l.passwordSet ? 'Commissioner password set' : 'No commissioner password',
+      tallyText(l.shadowTally)
     ].filter(Boolean);
     let confirming = owner.confirm && owner.confirm.leagueId === l.id;
     let confirm = confirming ? `
@@ -223,6 +243,10 @@
             <label>Commissioner password<input type="password" minlength="8" maxlength="200" autocomplete="new-password" data-field="password"></label>
             <button type="submit" class="btn">${l.passwordSet ? 'Change' : 'Set'} password</button>
           </form>
+          <form class="owner-form" data-form="SET_STALE_HOURS">
+            <label>Export warning after (hours)<input type="number" min="12" max="720" step="1" value="${esc(l.exportStatus && l.exportStatus.stale_hours ? l.exportStatus.stale_hours : 72)}" data-field="hours"></label>
+            <button type="submit" class="btn">Save</button>
+          </form>
           <form class="owner-form" data-form="SETUP_PICKS">
             <label>Draft picks: next draft year<input type="number" min="2000" max="2100" step="1" data-field="draft_year"></label>
             <button type="submit" class="btn">Set up picks</button>
@@ -322,12 +346,13 @@
       <article class="owner-feedback-card" data-feedback="${esc(f.id)}">
         <div class="admin-audit-head">
           <div>
-            <strong>${esc(f.kind.charAt(0) + f.kind.slice(1).toLowerCase())}${f.league_name ? ` · ${esc(f.league_name)}` : ''}</strong>
+            <strong>${esc(f.kind.charAt(0) + f.kind.slice(1).toLowerCase())}${f.league_name ? ` · ${esc(f.league_name)}` : ''}${f.audience === 'LEAGUE' ? ' · to the commissioner' : ''}</strong>
             <div class="history-time">${esc(formatHistoryDate(f.created_at))}${f.name ? ` · ${esc(f.name)}` : ''}${f.page_version ? ` · ${esc(f.page_version)}` : ''}</div>
           </div>
           <span class="admin-audit-action">${esc(f.status.toLowerCase())}</span>
         </div>
         <p class="owner-feedback-message">${esc(f.message)}</p>
+        ${f.audience === 'LEAGUE' && f.league_status ? `<p class="owner-hint">Commissioner: ${esc(f.league_status.toLowerCase())}${f.league_marked_by ? ` by ${esc(f.league_marked_by)}` : ''}${f.league_note ? `: ${esc(f.league_note)}` : ''}</p>` : ''}
         ${f.trade ? `<details><summary>Trade included</summary><code class="owner-code">${esc(JSON.stringify(f.trade))}</code></details>` : ''}
         <form class="owner-form" data-feedback-form="${esc(f.id)}">
           <label>Status<select data-feedback-status>${['NEW', 'SEEN', 'DONE'].map(x => `<option value="${x}"${x === f.status ? ' selected' : ''}>${x.charAt(0) + x.slice(1).toLowerCase()}</option>`).join('')}</select></label>
@@ -582,6 +607,8 @@
       owner.manageNotice = (rows[0] && rows[0].result) || 'Password set.';
     } else if (action === 'RENAME' || action === 'SET_STATUS') {
       owner.manageNotice = 'Saved.';
+    } else if (action === 'SET_STALE_HOURS') {
+      owner.manageNotice = `Export warning set to ${r.result && r.result.export_stale_hours} hours.`;
     } else {
       owner.manageNotice = '';
       owner.result[leagueId] = { label: LABELS[action] || action, rows };
@@ -740,6 +767,7 @@
     _loadAudit: loadAudit,
     _loadFeedback: loadFeedback,
     _setFeedback: setFeedback,
-    _toggleFeedback: toggleFeedback
+    _toggleFeedback: toggleFeedback,
+    _loadLeagues: loadLeagues
   });
 })();
