@@ -120,6 +120,25 @@
           </div>
         </form>
         <div class="status" id="status" aria-live="polite">Up to six assets per side. Select an asset to edit it.</div>
+        <div class="feedback-bar">
+          <button type="button" class="btn feedback-button" id="feedbackButton" disabled>Feedback · Coming soon</button>
+        </div>
+        <form class="accept-confirm feedback-form" id="feedbackForm" role="dialog" aria-labelledby="feedbackTitle" hidden>
+          <h2 id="feedbackTitle">Send feedback</h2>
+          <p>Only the site owner sees it.</p>
+          <label for="feedbackKind">Type</label>
+          <select id="feedbackKind"><option value="BUG">Bug</option><option value="IDEA">Idea</option><option value="OTHER">Other</option></select>
+          <label for="feedbackMessage">Message <span class="admin-optional" id="feedbackCount">0 / 1,000</span></label>
+          <textarea id="feedbackMessage" maxlength="1000" rows="4" required></textarea>
+          <label for="feedbackName">Your name <span class="admin-optional">Optional</span></label>
+          <input type="text" id="feedbackName" maxlength="60" autocomplete="nickname">
+          <label class="feedback-include"><input type="checkbox" id="feedbackTrade"> Include this trade</label>
+          <div class="accept-confirm-error" id="feedbackError" aria-live="polite"></div>
+          <div class="accept-confirm-actions">
+            <button type="button" class="btn" id="feedbackCancel">Cancel</button>
+            <button type="submit" class="btn accept-confirm-button" id="feedbackSend">Send</button>
+          </div>
+        </form>
       </section>
       <section id="howto" class="panel" hidden>
         <div class="rulesintro"><strong>How to use the calculator.</strong> Enter what each team
@@ -420,6 +439,59 @@
             <div class="admin-status" id="ownerLeaguesStatus" aria-live="polite"></div>
             <div id="ownerLeagues"></div>
           </div>
+          <details class="admin-section comm-teams" id="ownerNewPanel">
+            <summary class="comm-teams-summary">
+              <span class="comm-teams-title">New league</span>
+              <span class="comm-teams-hint">Create, connect Snallabot, load teams, set up picks</span>
+            </summary>
+            <form class="owner-form" id="ownerNewForm">
+              <label for="ownerNewName">League name</label>
+              <input type="text" id="ownerNewName" maxlength="100" autocomplete="off" required>
+              <button type="submit" class="btn done" id="ownerNewButton">Create league</button>
+            </form>
+            <div class="admin-status" id="ownerNewStatus" aria-live="polite"></div>
+            <div id="ownerNewResult"></div>
+          </details>
+          <details class="admin-section comm-teams" id="ownerAuditPanel">
+            <summary class="comm-teams-summary">
+              <span class="comm-teams-title">Audit log</span>
+              <span class="comm-teams-hint">Every league</span>
+            </summary>
+            <form class="owner-form owner-filters" id="ownerAuditForm">
+              <label>League<select id="ownerAuditLeague"></select></label>
+              <label>Action<select id="ownerAuditAction"></select></label>
+              <label>Who<select id="ownerAuditRole">
+                <option value="">Anyone</option><option value="SITE_OWNER">Site owner</option>
+                <option value="COMMISSIONER">Commissioner</option><option value="SYSTEM">System</option>
+                <option value="ADMIN">Admin (v1)</option></select></label>
+              <button type="submit" class="btn done">Show</button>
+            </form>
+            <div class="admin-status" id="ownerAuditStatus" aria-live="polite"></div>
+            <div id="ownerAudit"></div>
+          </details>
+          <details class="admin-section comm-teams" id="ownerFeedbackPanel">
+            <summary class="comm-teams-summary">
+              <span class="comm-teams-title">Feedback</span>
+              <span class="comm-teams-count" id="ownerFeedbackCount"></span>
+              <span class="comm-teams-hint">Only you see it</span>
+            </summary>
+            <div class="owner-feedback-switch">
+              <span id="ownerFeedbackState"></span>
+              <button type="button" class="btn" id="ownerFeedbackToggle"></button>
+            </div>
+            <form class="owner-form owner-filters" id="ownerFeedbackForm">
+              <label>Status<select id="ownerFeedbackStatus">
+                <option value="">All</option><option value="NEW">New</option><option value="SEEN">Seen</option>
+                <option value="DONE">Done</option></select></label>
+              <label>Type<select id="ownerFeedbackKind">
+                <option value="">All</option><option value="BUG">Bug</option><option value="IDEA">Idea</option>
+                <option value="OTHER">Other</option></select></label>
+              <label>League<select id="ownerFeedbackLeague"></select></label>
+              <button type="submit" class="btn done">Show</button>
+            </form>
+            <div class="admin-status" id="ownerFeedbackListStatus" aria-live="polite"></div>
+            <div id="ownerFeedback"></div>
+          </details>
         </div>
       </section>
       <section id="commissioner" class="panel" hidden>
@@ -603,5 +675,6 @@
     <script src="./trade-history.js?v=4.5.0"></script>
     <script src="./commissioner.js?v=4.5.0"></script>
     <script src="./owner.js?v=4.5.0"></script>
+    <script src="./feedback.js?v=4.5.0"></script>
   </body>
 </html>

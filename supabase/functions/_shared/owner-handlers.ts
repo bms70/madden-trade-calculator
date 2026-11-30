@@ -11,6 +11,11 @@
 //   { action: "LEAGUES", owner_token }                   -> { leagues: [...] }
 //   { action: "SET_RULESET", owner_token, league_id, ruleset, confirm_name }
 //   { action: "OPEN_COMMISSIONER", owner_token, league_id } -> { session } (commissioner token, owner flag)
+//   Web v5.0 part 2, through owner_web_action: { action, owner_token, league_id?, args? } -> { result }
+//     CREATE_LEAGUE, RENAME, SET_STATUS, SET_PASSWORD, ROTATE_SECRET, LOAD_TEAMS, SETUP_PICKS,
+//     REPLAY_PICKS, BUILD_IMPORT_HISTORY, MOVE_PRE_LEAGUE, IMPORT_HISTORY,
+//     CURVES, CURVE_CHECK, REFIT_CURVE, AUDIT, FEEDBACK_LIST, FEEDBACK_SET, FEEDBACK_ENABLE, SETTINGS
+//   (args may hold a commissioner password; it is passed to the database and never logged)
 
 import {
   failure,
@@ -71,9 +76,10 @@ export async function sha256Hex(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-// Database errors: 28000 = the owner session isn't valid.
+// Database errors: 28000 = the owner session isn't valid; 23505 = already exists.
 function dbFailure(deps: OwnerDeps, what: string, error: { code?: string; message: string }): Response {
   if (error.code === "28000") return failure(signInRequired, 401);
+  if (error.code === "23505") return failure(error.message, 409);
   const status = statusForDatabaseError(error.code);
   if (status !== 500) return failure(error.message, status);
   logger(deps)(`${what} failed:`, error);
@@ -81,6 +87,14 @@ function dbFailure(deps: OwnerDeps, what: string, error: { code?: string; messag
 }
 
 const ownerTokenPattern = /^[A-Za-z0-9_-]{43}$/;
+
+// Actions owner_web_action handles. The ones without a league are listed too.
+export const WEB_ACTIONS = new Set([
+  "CREATE_LEAGUE", "RENAME", "SET_STATUS", "SET_PASSWORD", "ROTATE_SECRET", "LOAD_TEAMS", "SETUP_PICKS",
+  "REPLAY_PICKS", "BUILD_IMPORT_HISTORY", "MOVE_PRE_LEAGUE", "IMPORT_HISTORY",
+  "CURVES", "CURVE_CHECK", "REFIT_CURVE", "AUDIT", "FEEDBACK_LIST", "FEEDBACK_SET", "FEEDBACK_ENABLE", "SETTINGS",
+]);
+const NO_LEAGUE = new Set(["CREATE_LEAGUE", "AUDIT", "FEEDBACK_LIST", "FEEDBACK_SET", "FEEDBACK_ENABLE", "SETTINGS"]);
 
 export async function handleOwner(request: Request, deps: OwnerDeps): Promise<Response> {
   if (request.method === "OPTIONS") return preflight();
@@ -191,6 +205,23 @@ export async function handleOwner(request: Request, deps: OwnerDeps): Promise<Re
         owner: true,
       },
     });
+  }
+
+  if (WEB_ACTIONS.has(action)) {
+    const hasLeague = body.league_id !== undefined && body.league_id !== null && body.league_id !== "";
+    if (hasLeague && !uuidPattern.test(leagueId)) return failure("A valid league is required.", 400);
+    if (!hasLeague && !NO_LEAGUE.has(action)) return failure("A valid league is required.", 400);
+    const args = body.args === undefined || body.args === null ? {} : body.args;
+    if (typeof args !== "object" || Array.isArray(args)) return failure("Invalid request.", 400);
+    if (JSON.stringify(args).length > 4000) return failure("Request too large.", 413);
+    const { data, error } = await deps.rpc("owner_web_action", {
+      p_token_sha256: hash,
+      p_action: action,
+      p_league_id: hasLeague ? leagueId : null,
+      p_args: args,
+    });
+    if (error) return dbFailure(deps, `Owner ${action}`, error);
+    return jsonResponse({ ok: true, result: data ?? null });
   }
 
   return failure("Unknown owner action.", 400);

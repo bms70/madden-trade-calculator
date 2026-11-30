@@ -174,8 +174,8 @@ with open(os.path.join(ROOT, "docs", "roadmap", "v5", "data", "contract-curve-20
     SEED = json.load(f)
 check("seed: one current curve for the league with an export",
       psql(f"select count(*) || ',' || min(method) || ',' || min(season) || ',' || min(week) from contract_curves where league_id = '{LEAGUE_ID}' and is_current;") == "1,SEED,2027,9")
-check("seed: none for a league without an export",
-      psql("select count(*) from contract_curves c join leagues l on l.id = c.league_id where l.name_key = 'empty league';") == "0")
+check("seed: a league without an export gets it too (Web v5.0: every league has a curve)",
+      psql("select count(*) || ',' || min(method) from contract_curves c join leagues l on l.id = c.league_id where l.name_key = 'empty league';") == "1,SEED")
 seeded = json.loads(psql(f"select curve from contract_curves where league_id = '{LEAGUE_ID}';"))
 check("seed: shape and every group match the curve file exactly",
       seeded["shape"] == SEED["shape"] and seeded["groups"] == SEED["groups"])
