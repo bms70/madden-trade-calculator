@@ -401,7 +401,9 @@ export async function handleCommissionerTeams(request: Request, deps: Commission
 
 // ---------------------------------------------------------------------------
 // commissioner-picks (Web v3.0):
-//   { token, league_id?, action: "LIST" }  -> current draft year, rollover hint, active picks
+//   { token, league_id?, action: "LIST" }  -> current draft year, rollover hint, active picks;
+//       Web v5.1 also: lastRollover (the newest Draft complete, automatic or not) and
+//       exportStatus (stale / incomplete), after running a due automatic rollover
 //   { token, league_id?, action: "SET_OWNER", pick_id, owner_team_id, commissioner_name }
 //   { token, league_id?, action: "DRAFT_COMPLETE", expected_year, commissioner_name }
 // ---------------------------------------------------------------------------
@@ -416,6 +418,14 @@ export async function handleCommissionerPicks(request: Request, deps: Commission
   const action = typeof body.action === "string" ? body.action.trim().toUpperCase() : "LIST";
 
   if (action === "LIST") {
+    // Web v5.1: a due automatic rollover runs first, so the list is after it.
+    let status: Record<string, unknown> | null = null;
+    const statusResult = await deps.rpc("commissioner_league_status", { p_league_id: session.leagueId });
+    if (statusResult.error) {
+      logger(deps)("League status failed:", statusResult.error);
+    } else if (statusResult.data && typeof statusResult.data === "object" && !Array.isArray(statusResult.data)) {
+      status = statusResult.data as Record<string, unknown>;
+    }
     const { data, error } = await deps.rpc("commissioner_draft_picks", { p_league_id: session.leagueId });
     if (error) {
       logger(deps)("Pick list failed:", error);
@@ -428,6 +438,8 @@ export async function handleCommissionerPicks(request: Request, deps: Commission
       currentDraftYear: first ? first.current_draft_year : null,
       rolloverDue: first ? first.rollover_due === true : false,
       latestSeason: first ? first.latest_season ?? null : null,
+      lastRollover: status ? status.last_rollover ?? null : null,
+      exportStatus: status ? status.export ?? null : null,
       picks: rows.map((row) => ({
         pickId: row.pick_id,
         draftYear: row.draft_year,
@@ -832,4 +844,79 @@ export async function handleCommissionerShadow(request: Request, deps: Commissio
   }
 
   return failure("Unknown Shadow action.", 400);
+}
+
+// ---------------------------------------------------------------------------
+// commissioner-feedback (Web v5.1): feedback members sent to this league's
+// commissioner (the site owner sees it too, in Owner mode).
+//   { token, league_id?, action: "LIST" }  -> { feedback: [...] }
+//   { token, league_id?, action: "MARK", feedback_id, status, note?, commissioner_name }
+// ---------------------------------------------------------------------------
+const feedbackStatuses = new Set(["NEW", "SEEN", "DONE"]);
+
+export async function handleCommissionerFeedback(request: Request, deps: CommissionerDeps): Promise<Response> {
+  const start = await begin(request, deps);
+  if ("response" in start) return start.response;
+  const { body, secret } = start;
+
+  const session = await requireSession(body, secret, deps);
+  if ("response" in session) return session.response;
+
+  const action = typeof body.action === "string" ? body.action.trim().toUpperCase() : "LIST";
+
+  if (action === "LIST") {
+    const { data, error } = await deps.rpc("commissioner_feedback", { p_league_id: session.leagueId });
+    if (error) {
+      logger(deps)("Feedback list failed:", error);
+      return failure("Feedback could not be loaded.", 500);
+    }
+    const rows = Array.isArray(data) ? data as Record<string, unknown>[] : [];
+    return jsonResponse({
+      ok: true,
+      feedback: rows.map((row) => ({
+        id: row.feedback_id,
+        createdAt: row.created_at,
+        kind: row.kind,
+        message: row.message,
+        name: row.name ?? null,
+        trade: row.trade ?? null,
+        status: row.status,
+        note: row.note ?? null,
+        markedBy: row.marked_by ?? null,
+        markedAt: row.marked_at ?? null,
+      })),
+    });
+  }
+
+  if (action === "MARK") {
+    const feedbackId = typeof body.feedback_id === "string" ? body.feedback_id.trim() : "";
+    const status = typeof body.status === "string" ? body.status.trim().toUpperCase() : "";
+    if (!uuidPattern.test(feedbackId)) return failure("A valid feedback item is required.", 400);
+    if (!feedbackStatuses.has(status)) return failure("Status must be New, Seen or Done.", 400);
+    if (body.note !== undefined && body.note !== null && typeof body.note !== "string") {
+      return failure("The note must be text.", 400);
+    }
+    const noteText = typeof body.note === "string" ? body.note.trim() : "";
+    if (noteText.length > 500) return failure("The note must be 500 characters or fewer.", 400);
+    const note = noteText || null;
+    const commissionerName = actorName(body, session);
+    if (!commissionerName) return failure("Commissioner name must be 1 to 60 characters.", 400);
+
+    const { data, error } = await deps.rpc("commissioner_feedback_mark", {
+      p_league_id: session.leagueId,
+      p_feedback_id: feedbackId,
+      p_status: status,
+      p_note: note,
+      p_commissioner_name: commissionerName,
+    });
+    if (error) {
+      const code = statusForDatabaseError(error.code);
+      logger(deps)("Feedback mark failed:", error);
+      return failure(code === 500 ? "The feedback couldn't be updated." : error.message, code);
+    }
+    const row = firstRow(data);
+    return jsonResponse({ ok: true, feedback: { id: row?.feedback_id ?? feedbackId, status: row?.status ?? status } });
+  }
+
+  return failure("Unknown feedback action.", 400);
 }

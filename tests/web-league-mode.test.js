@@ -187,12 +187,12 @@ const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
     const strip = list => list.map(({ pick_id, pick_number, injury, source, ...x }) => x);
     restA.user_team_assets = strip(restA.user_team_assets);
     restA.cpu_team_assets = strip(restA.cpu_team_assets);
-    if (keysOk && wa === 'v5.0' && wb === 'v1.5.0' && lastKeys && numbersOk && pickIds.every(x => x === null) && JSON.stringify(restA) === JSON.stringify(restB)) same++;
+    if (keysOk && wa === 'v5.1' && wb === 'v1.5.0' && lastKeys && numbersOk && pickIds.every(x => x === null) && JSON.stringify(restA) === JSON.stringify(restB)) same++;
     else mismatch.push(scenario.n);
   }
 
   check(`all ${scenarios.length} parity scenarios produce a snapshot`, compared === scenarios.length, mismatch.join(', '));
-  check('v5.0 snapshot on a v4.4 league = v1.5.0 snapshot apart from web_release, pick_id: null, pick_number, injury and source (league without pick tracking or picker)', same === compared && compared > 0, mismatch.join(', '));
+  check('v5.1 snapshot on a v4.4 league = v1.5.0 snapshot apart from web_release, pick_id: null, pick_number, injury and source (league without pick tracking or picker)', same === compared && compared > 0, mismatch.join(', '));
 
   const w = current();
   setTrade(w, scenarios[0]);
@@ -304,11 +304,11 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   const w = current();
   run(w, "state = { A: [Object.assign(emptyAsset(), { id: 1, type: 'Draft Pick', pick: '1.32', timing: 'Current draft' })], B: [Object.assign(emptyAsset(), { id: 2, type: 'Draft Pick', pick: 'Early 2nd', timing: 'Current draft', pick_number: '1' })] }; render();");
   const v5 = run(w, 'buildTradeSnapshot()');
-  check('Practice mode uses Ruleset v5.0 (1.32 = 56, 2.01 = 47)', v5.ruleset_version === 'v5.0' && v5.web_release === 'v5.0' && Math.abs(v5.user_adjusted_value - 56) < 1e-9 && Math.abs(v5.cpu_adjusted_value - 47) < 1e-9);
-  check('header names the ruleset in use', run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.0 · Ruleset v5.0');
+  check('Practice mode uses Ruleset v5.0 (1.32 = 56, 2.01 = 47)', v5.ruleset_version === 'v5.0' && v5.web_release === 'v5.1' && Math.abs(v5.user_adjusted_value - 56) < 1e-9 && Math.abs(v5.cpu_adjusted_value - 47) < 1e-9);
+  check('header names the ruleset in use', run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.1 · Ruleset v5.0');
   run(w, "Ruleset.state.practice = 'v4.4'; render();");
   const v44 = run(w, 'buildTradeSnapshot()');
-  check('on v4.4 the same trade uses v4.4 values (1.32 = 50, Early 2nd = 30)', v44.ruleset_version === 'v4.4' && Math.abs(v44.user_adjusted_value - 50) < 1e-9 && Math.abs(v44.cpu_adjusted_value - 30) < 1e-9 && run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.0 · Ruleset v4.4');
+  check('on v4.4 the same trade uses v4.4 values (1.32 = 50, Early 2nd = 30)', v44.ruleset_version === 'v4.4' && Math.abs(v44.user_adjusted_value - 50) < 1e-9 && Math.abs(v44.cpu_adjusted_value - 30) < 1e-9 && run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.1 · Ruleset v4.4');
   run(w, "Ruleset.state.practice = 'v5.0'; Ruleset.state.correction = 'v4.4'; render();");
   check('a correction uses the trade\'s ruleset, whatever the page\'s', run(w, 'buildTradeSnapshot()').ruleset_version === 'v4.4');
   run(w, "Ruleset.state.correction = null;");
@@ -363,7 +363,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   el('#submitterNote').value = 'Deadline deal';
   await el('#acceptConfirm').onsubmit({ preventDefault() {} });
   const submitted = calls.find(c => c[0] === 'submit');
-  check('submitted the v5.0 league submission on Ruleset v5.0', submitted && submitted[1].web_release === 'v5.0' && submitted[1].ruleset_version === 'v5.0' && submitted[1].submitter_note === 'Deadline deal' && submitted[1].other_team_id === TEAMS[1].team_id);
+  check('submitted the v5.1 league submission on Ruleset v5.0', submitted && submitted[1].web_release === 'v5.1' && submitted[1].ruleset_version === 'v5.0' && submitted[1].submitter_note === 'Deadline deal' && submitted[1].other_team_id === TEAMS[1].team_id);
   check('confirmation message', el('#status').textContent === 'Logged as trade #42, Unreviewed.');
   check('name remembered, note cleared', w.localStore.get('maddenTrade.submitterName') === 'Sam' && el('#submitterNote').value === '');
 
@@ -601,7 +601,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   reviewReply = { ok: true, data: { ok: true, trade: { tradeNumber: 70, reviewStatus: 'REVIEWED', currentRevision: 1 } }, error: null, status: 200 };
   await cel('#saveCorrection').onclick();
   const correctCall = ccalls.filter(c => c[0] === 'review')[1];
-  check('correction sends CORRECT with the edited v5.0 snapshot, under the trade\'s own ruleset (v4.4)', correctCall && correctCall[1].action === 'CORRECT' && correctCall[1].reason === 'Missing pick' && correctCall[1].trade.web_release === 'v5.0' && correctCall[1].trade.ruleset_version === 'v4.4' && correctCall[1].trade.cpu_team_assets.length === snapA.cpu_team_assets.length + 1);
+  check('correction sends CORRECT with the edited v5.1 snapshot, under the trade\'s own ruleset (v4.4)', correctCall && correctCall[1].action === 'CORRECT' && correctCall[1].reason === 'Missing pick' && correctCall[1].trade.web_release === 'v5.1' && correctCall[1].trade.ruleset_version === 'v4.4' && correctCall[1].trade.cpu_team_assets.length === snapA.cpu_team_assets.length + 1);
   const recomp = ccalls.find(c => c[0] === 'recompute');
   check('correction: the new revision\'s shadow result is recomputed and stored', recomp && recomp[1].revision === 1 && recomp[1].tradeId === correctCall[1].tradeId && recomp[1].shadow.engine === 'v5.0' && recomp[1].shadow.ruleset === 'v5.0' && recomp[1].shadow.assets.B.length === snapA.cpu_team_assets.length + 1);
   check('correction snapshot keeps engine side names', /User Team|CPU Team/.test(JSON.stringify(correctCall[1].trade.trade_intelligence)));
@@ -734,7 +734,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   pel('#submitterName').value = 'Sam';
   await pel('#acceptConfirm').onsubmit({ preventDefault() {} });
   const psub = pcalls.find(c => c[0] === 'submit');
-  check('submission carries each pick_id (players: null)', psub && psub[1].web_release === 'v5.0' && psub[1].user_team_assets.map(a => a.pick_id).join(',') === `${P(4)},${P(2)}` && psub[1].cpu_team_assets[0].pick_id === null);
+  check('submission carries each pick_id (players: null)', psub && psub[1].web_release === 'v5.1' && psub[1].user_team_assets.map(a => a.pick_id).join(',') === `${P(4)},${P(2)}` && psub[1].cpu_team_assets[0].pick_id === null);
   // Hotfix 4.0.5: the picks have moved, but the logged trade keeps its picks
   // (no "Choose whose pick" notice) until it is edited; then the choices reload.
   const choicesBefore = pcalls.filter(c => c[0] === 'choices').length;
@@ -916,7 +916,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   kel('#commPassword').value = 'right';
   loginReply = { ok: true, data: { ok: true, session }, error: null, status: 200 };
   await kel('#commLoginForm').onsubmit({ preventDefault() {} });
-  check('draft picks: summary and rollover hint', kel('#commPicksSummary').textContent === 'current draft 2028 · 1 pick moved' && kel('#commPickRollover').hidden === false && kel('#commPickRollover').textContent.includes('2028 season') && kel('#commPickRollover').textContent.includes('2028 draft is done'));
+  check('draft picks: summary and rollover hint', kel('#commPicksSummary').textContent === 'current draft 2028 · 1 pick moved' && kel('#commPickRollover').hidden === false && kel('#commPickRollover').textContent.includes('2028 draft class on rosters') && kel('#commPickRollover').textContent.includes('rolls over automatically'));
   const lines = () => (kel('#commPicks').innerHTML.match(/comm-pick-line/g) || []).length;
   check('draft picks: by team, all drafts by default, a human team first', kel('#commPickTeam').innerHTML.includes('selected') && vm.runInContext('CommissionerArea', kw.ctx) && kel('#commPickYear').innerHTML.includes('value="ALL" selected') && kel('#commPickYear').innerHTML.includes('2028 (current)') && kel('#commPickYear').innerHTML.includes('All drafts'));
   kel('#commPickTeam').value = DAL; kel('#commPickTeam').onchange();
@@ -1347,11 +1347,110 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     run(w, "state = { A: [Object.assign(emptyAsset(), { id: 1, type: 'Draft Pick', pick: '4th' })], B: [Object.assign(emptyAsset(), { id: 2, type: 'Draft Pick', pick: '5th' })] }; render();");
     await FB.send();
     check('feedback: sent trimmed, with the trade, page version and a browser ID', sent.length === 1 && sent[0].kind === 'BUG' && sent[0].message === 'The pick list is empty'
-      && sent[0].name === null && sent[0].pageVersion === 'v5.0' && sent[0].trade && Array.isArray(sent[0].trade.user_team_assets) && /^[0-9a-f]{32}$/.test(sent[0].client));
+      && sent[0].name === null && sent[0].pageVersion === 'v5.1' && sent[0].trade && Array.isArray(sent[0].trade.user_team_assets) && /^[0-9a-f]{32}$/.test(sent[0].client));
     check('feedback: thanks shown, form closed', el('#status').textContent.startsWith('Thanks') && el('#feedbackForm').hidden === true);
     el('#feedbackMessage').value = '   ';
     await FB.send();
     check('feedback: an empty message is not sent', sent.length === 1 && el('#feedbackError').textContent.includes('1,000'));
+
+    // Web v5.1: Practice mode sends to the site only; League mode offers the commissioner.
+    FB.open();
+    check('v5.1 feedback: Practice mode has no audience choice', el('#feedbackAudienceWrap').hidden === true && el('#feedbackWho').textContent === 'Only the site owner sees it.');
+    vm.runInContext(`LeagueMode.state.mode = 'LEAGUE'; LeagueMode.state.entered = { id: '${LEAGUE.id}', name: 'Sample League', currentDraftYear: null, officialRuleset: 'v5.0' };`, w.ctx);
+    FB.open();
+    el('#feedbackAudience').value = 'LEAGUE';
+    el('#feedbackAudience').onchange();
+    check('v5.1 feedback: League mode offers the league\'s commissioner', el('#feedbackAudienceWrap').hidden === false && el('#feedbackWho').textContent.includes('commissioner of Sample League'));
+    el('#feedbackMessage').value = 'Wrong pick owner';
+    el('#feedbackTrade').checked = false;
+    await FB.send();
+    check('v5.1 feedback: sent to the commissioner, with the league', sent.length === 2 && sent[1].audience === 'LEAGUE' && sent[1].leagueName === 'Sample League' && el('#status').textContent.includes("league's commissioner"));
+    FB.open();
+    el('#feedbackAudience').value = 'SITE';
+    el('#feedbackMessage').value = 'Site idea';
+    await FB.send();
+    check('v5.1 feedback: or to the site', sent.length === 3 && sent[2].audience === 'SITE' && el('#status').textContent.includes('site owner'));
+    vm.runInContext("LeagueMode.state.mode = 'PRACTICE'; LeagueMode.state.entered = null;", w.ctx);
+
+    // Web v5.1: the Owner league list shows the stale warning, draft year and Shadow tally.
+    leagues = [Object.assign({}, leagues[0], { latestExport: '2026-11-26T10:00:00Z', currentDraftYear: 2029,
+      exportStatus: { connected: true, stale: true, incomplete: false, hours_since: 80, stale_hours: 72, newest_complete_at: '2026-11-26T10:00:00Z' },
+      shadowTally: { compared: 6, differ: 2, v5_right: 1, v44_right: 0, neither: 0, waiting: 1 } })];
+    await OM._loadLeagues();
+    check('v5.1 owner: stale warning, current draft and the Shadow tally on the league card', html().includes('⚠ No complete export for 80 hours') && html().includes('Current draft 2029')
+      && html().includes('Shadow: 6 compared, 2 different: v5.0 right 1 · v4.4 right 0 · neither 0 · 1 waiting for a call'));
+    if (OM._owner.manage !== LEAGUE.id) await OM._toggleManage(LEAGUE.id);
+    check('v5.1 owner: Manage has the export-warning hours', OM._owner.manage === LEAGUE.id && html().includes('data-form="SET_STALE_HOURS"') && html().includes('value="72"'));
+    await OM._leagueAction(LEAGUE.id, 'SET_STALE_HOURS', { hours: 96 });
+    check('v5.1 owner: export warning hours sent for that league', acts.some(a => a.action === 'SET_STALE_HOURS' && a.league_id === LEAGUE.id && a.args.hours === 96));
+  }
+
+  // -------------------------------------------------------------------------
+  // 14. Web v5.1: rollover notice, export alert, league feedback, members'
+  //     Draft picks, pick origins in Trade History
+  // -------------------------------------------------------------------------
+  {
+    const fcalls = [];
+    let fbList = [{ id: 'fb-1', createdAt: '2026-11-30T10:00:00Z', kind: 'BUG', message: '<i>Pick</i> wrong', name: 'Pat', trade: { A: [] }, status: 'NEW', note: null, markedBy: null, markedAt: null }];
+    const vstorage = Object.assign({}, kstorage, {
+      commissionerPicks: async () => ({ ok: true, error: null, status: 200, data: { ok: true, currentDraftYear: 2029, rolloverDue: false, latestSeason: 2029, picks: [],
+        lastRollover: { draft_year: 2028, new_current_draft_year: 2029, occurred_at: '2026-11-30T12:00:00Z', automatic: true, export_received_at: '2026-11-30T11:50:00Z', by: 'Automatic (export)' },
+        exportStatus: { connected: true, stale: true, incomplete: false, hours_since: 80, stale_hours: 72, newest_complete_at: '2026-11-27T04:00:00Z' } } }),
+      commissionerFeedback: async (t, id) => { fcalls.push(['list', t, id]); return { ok: true, data: { ok: true, feedback: fbList }, error: null, status: 200 }; },
+      markFeedback: async args => { fcalls.push(['mark', args]); return { ok: true, data: { ok: true, feedback: { id: args.feedbackId, status: args.status } }, error: null, status: 200 }; },
+    });
+    const vw = makeWindow({ storage: vstorage });
+    load(vw, PAGE);
+    const vel = s => vw.document.querySelector(s);
+    const VCA = vm.runInContext('CommissionerArea', vw.ctx);
+    vm.runInContext("LeagueMode.state.mode = 'LEAGUE';", vw.ctx);
+    vel('#leagueInput').value = 'Sample League';
+    await vel('#leagueEntry').onsubmit({ preventDefault() {} });
+    vel('#commPassword').value = 'right';
+    loginReply = { ok: true, data: { ok: true, session }, error: null, status: 200 };
+    await vel('#commLoginForm').onsubmit({ preventDefault() {} });
+    check('v5.1 commissioner: automatic rollover notice in Draft picks', vel('#commPickNotice').hidden === false && vel('#commPickNotice').textContent.startsWith('Draft 2028 completed automatically from the export of') && vel('#commPickNotice').textContent.includes('The current draft is now 2029'));
+    check('v5.1 commissioner: stale-export alert at the top', vel('#commExportAlert').hidden === false && vel('#commExportAlert').textContent.includes('No complete Snallabot export for 80 hours') && vel('#commExportAlert').textContent.includes('manual export'));
+    check('v5.1 commissioner: alert wording for an incomplete export, none yet, and a fresh one',
+      VCA._exportAlertText({ connected: true, incomplete: true }).includes('arrived incomplete') && VCA._exportAlertText({ connected: true, stale: true, newest_complete_at: null }).startsWith('No complete Snallabot export yet')
+      && VCA._exportAlertText({ connected: true, stale: false }) === '' && VCA._exportAlertText({ connected: false, stale: true }) === '');
+    check('v5.1 commissioner: a manual Draft complete reads as such; an older rollover shows nothing',
+      VCA._rolloverNotice({ currentDraftYear: 2029, lastRollover: { draft_year: 2028, new_current_draft_year: 2029, automatic: false, by: 'Commish', occurred_at: '2026-11-30T12:00:00Z' } }).startsWith('Draft 2028 marked complete by Commish on')
+      && VCA._rolloverNotice({ currentDraftYear: 2030, lastRollover: { draft_year: 2028, new_current_draft_year: 2029, automatic: true } }) === '');
+    check('v5.1 commissioner: league feedback listed for the session league, escaped', fcalls[0] && fcalls[0][0] === 'list' && fcalls[0][2] === LEAGUE.id
+      && vel('#commFeedbackList').innerHTML.includes('&lt;i&gt;Pick&lt;/i&gt; wrong') && vel('#commFeedbackList').innerHTML.includes('from Pat') && vel('#commFeedbackSummary').textContent === '1 new · 1 in all');
+    vel('#commName').value = '';
+    await VCA._markFeedback('fb-1', 'DONE');
+    check('v5.1 commissioner: marking feedback needs a name', !fcalls.some(c => c[0] === 'mark') && vel('#commFeedbackStatus').textContent.includes('Add your name'));
+    vel('#commName').value = 'Commish';
+    vel('[data-feedback-note="fb-1"]').value = ' Fixed it ';
+    await VCA._markFeedback('fb-1', 'DONE');
+    const mk = fcalls.find(c => c[0] === 'mark');
+    check('v5.1 commissioner: feedback marked Done with the note and name', mk && mk[1].feedbackId === 'fb-1' && mk[1].status === 'DONE' && mk[1].note === 'Fixed it' && mk[1].commissionerName === 'Commish'
+      && vel('#commFeedbackSummary').textContent === '0 new · 1 in all' && vel('#commFeedbackList').innerHTML.includes('Done · Commish: Fixed it'));
+
+    // Members' Draft picks: the two chosen teams, from the pick choices.
+    const LMV = vm.runInContext('LeagueMode', vw.ctx);
+    vm.runInContext(`LeagueMode.state.entered.currentDraftYear = 2029; LeagueMode.state.teamA = '${DAL}'; LeagueMode.state.teamB = '${OMH}'; LeagueMode.state.correctionTradeId = null;
+      LeagueMode.state.picks = { key: 'k', loading: false, error: '', rows: [
+        { pick_id: 'p1', draft_year: 2029, round: 1, original_team_id: '${DAL}', original_abbreviation: 'DAL', owner_team_id: '${DAL}' },
+        { pick_id: 'p2', draft_year: 2029, round: 2, original_team_id: '${OMH}', original_abbreviation: 'OMH', owner_team_id: '${DAL}' },
+        { pick_id: 'p3', draft_year: 2030, round: 3, original_team_id: '${OMH}', original_abbreviation: 'OMH', owner_team_id: '${OMH}' } ] };`, vw.ctx);
+    LMV.paintPicks();
+    const lp = vel('#leaguePicks');
+    check("v5.1 members' picks: shown for the two teams, own and via", lp.hidden === false && vel('#leaguePicksGrid').innerHTML.includes('2029: 1st, 2nd via OMH') && vel('#leaguePicksGrid').innerHTML.includes('2030: 3rd') && LMV.picksByTeam(DAL).length === 1);
+    vm.runInContext("LeagueMode.state.correctionTradeId = 'trade-1';", vw.ctx);
+    LMV.paintPicks();
+    check("v5.1 members' picks: hidden while correcting", vel('#leaguePicks').hidden === true);
+    vm.runInContext("LeagueMode.state.correctionTradeId = null; LeagueMode.state.entered.currentDraftYear = null;", vw.ctx);
+    LMV.paintPicks();
+    check("v5.1 members' picks: hidden when the league doesn't track picks", vel('#leaguePicks').hidden === true);
+
+    // Trade History: where a tracked pick came from.
+    const lbl = a => vm.runInContext(`historyPickLabel(${JSON.stringify(a)})`, vw.ctx);
+    check('v5.1 history: a tracked pick names its original team', lbl({ pick: 'Mid 2nd', timing: 'Next year', pick_origin: { year: 2029, round: 2, original: 'KC', own: false } }) === "Mid 2nd (2029, KC's pick)"
+      && lbl({ pick: '2nd', timing: 'Current draft', pick_number: 14, pick_origin: { year: 2028, original: 'DAL', own: true } }) === "Pick 2.14 (2028, DAL's pick)"
+      && lbl({ pick: 'Late 3rd', timing: 'Next year' }) === 'Late 3rd');
   }
 
   console.log(`\n${pass} / ${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);

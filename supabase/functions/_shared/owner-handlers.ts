@@ -15,6 +15,8 @@
 //     CREATE_LEAGUE, RENAME, SET_STATUS, SET_PASSWORD, ROTATE_SECRET, LOAD_TEAMS, SETUP_PICKS,
 //     REPLAY_PICKS, BUILD_IMPORT_HISTORY, MOVE_PRE_LEAGUE, IMPORT_HISTORY,
 //     CURVES, CURVE_CHECK, REFIT_CURVE, AUDIT, FEEDBACK_LIST, FEEDBACK_SET, FEEDBACK_ENABLE, SETTINGS
+//   Web v5.1: SET_STALE_HOURS (the stale-export warning, per league); LEAGUES adds the
+//     export status, the shadow tally and the current draft year
 //   (args may hold a commissioner password; it is passed to the database and never logged)
 
 import {
@@ -93,6 +95,7 @@ export const WEB_ACTIONS = new Set([
   "CREATE_LEAGUE", "RENAME", "SET_STATUS", "SET_PASSWORD", "ROTATE_SECRET", "LOAD_TEAMS", "SETUP_PICKS",
   "REPLAY_PICKS", "BUILD_IMPORT_HISTORY", "MOVE_PRE_LEAGUE", "IMPORT_HISTORY",
   "CURVES", "CURVE_CHECK", "REFIT_CURVE", "AUDIT", "FEEDBACK_LIST", "FEEDBACK_SET", "FEEDBACK_ENABLE", "SETTINGS",
+  "SET_STALE_HOURS",
 ]);
 const NO_LEAGUE = new Set(["CREATE_LEAGUE", "AUDIT", "FEEDBACK_LIST", "FEEDBACK_SET", "FEEDBACK_ENABLE", "SETTINGS"]);
 
@@ -154,6 +157,9 @@ export async function handleOwner(request: Request, deps: OwnerDeps): Promise<Re
         latestExportStatus: r.latest_export_status,
         latestExportComplete: r.latest_export_complete,
         createdAt: r.created_at,
+        exportStatus: r.export_status ?? null,
+        shadowTally: r.shadow_tally ?? null,
+        currentDraftYear: r.current_draft_year ?? null,
       })),
     });
   }

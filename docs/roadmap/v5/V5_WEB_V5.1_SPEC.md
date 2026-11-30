@@ -1,6 +1,6 @@
 # V5_WEB_V5.1_SPEC: Web v5.1
 
-**Web Release v5.1 · Ruleset v5.0 (unchanged) · Ruleset v4.4 (shadow).** A minor release: features on the existing structure. No change to values, verdicts or the trade snapshot's fields; `web_release` becomes `v5.1`. **Status: spec agreed (2026-11-29), not built.** Decisions Q49–Q54 below.
+**Web Release v5.1 · Ruleset v5.0 (unchanged) · Ruleset v4.4 (shadow).** A minor release: features on the existing structure. No change to values, verdicts or the trade snapshot's fields; `web_release` becomes `v5.1`. **Status: built 2026-11-29 on `release/web-v5.1`, not yet launched** (`V5_WEB_V5.1_RUNBOOK.md`). Decisions Q49–Q54 below.
 
 Scope chosen 2026-11-29: items 1–5 and 8 of the post-v5.0 list. Bigger text on phones isn't needed (the mobile text is fine). Filling the starter role from the depth chart is tabled for research (Future enhancements in `V5_OPEN_QUESTIONS.md`).
 
@@ -48,9 +48,11 @@ One migration, `20261130010000_web_v5_1.sql`:
 - `feedback.audience` (`SITE` / `LEAGUE`); `commissioner_feedback` and `commissioner_feedback_mark`.
 - `SUPPORTED_RELEASES`: `v5.1` with `v5.0` / `v4.4`; `v5.0` dropped in the cleanup after launch.
 
-Functions to deploy: `snallabot-import` (rookie fields), `accept-trade` and `review-trade` (release pair), every `commissioner-*` function if `_shared/commissioner-handlers.ts` changes (feedback panel), and `owner`.
+Functions to deploy: `accept-trade` and `review-trade` (release pair), every `commissioner-*` function (`_shared/commissioner-handlers.ts` changed), the new `commissioner-feedback`, and `owner`. `snallabot-import` is unchanged: the rookie fields are read by the database's history build.
 
-## Build order (separate sessions, on `release/web-v5.1`)
+**As built (2026-11-29):** `commissioner_draft_complete` is reused (audited as `SYSTEM`, with `automatic`, the export and the rookie count); the curve refits from the triggering export; the Commissioner Draft picks list returns `lastRollover` and `exportStatus` (no separate read); the Web v5.0 `owner_web_action` is kept as `web_v50_owner_action` and the new one handles `SET_STALE_HOURS` and the audience-aware `FEEDBACK_LIST`; league feedback has its own commissioner status and note (`league_status`, `league_note`), separate from the owner's. Tests: `tests/web-v5.1-db.test.py` (51).
+
+## Build order (on `release/web-v5.1`; built in one session, 2026-11-29)
 
 1. **Rollover and stale export:** migration parts, import fields, commissioner notice and warning, Owner stale flag. DB and function tests.
 2. **Picks and history:** member Draft picks list, pick labels in Trade History and the queue.

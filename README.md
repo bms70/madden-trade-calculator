@@ -2,7 +2,7 @@
 
 A responsive web calculator for evaluating Player and Draft Pick trades in a Madden league. League mode logs each league's trades for commissioner review, and a practice mode is available for trying trades freely.
 
-**Current Web Release:** v5.0  
+**Current Web Release:** v5.1  
 **Current Ruleset:** v5.0 (Ruleset v4.4 runs in shadow)
 
 ---
@@ -11,11 +11,13 @@ A responsive web calculator for evaluating Player and Draft Pick trades in a Mad
 
 The current production mapping is:
 
-**Web Release v5.0 | Ruleset v5.0**
+**Web Release v5.1 | Ruleset v5.0**
 
 Web Releases and Rulesets are versioned independently.
 
-Web Release v5.0 makes **Ruleset v5.0 official**: contract value against the league's usual pay, aging by position, durability, per-pick 2nd and 3rd values, long snappers, posture in trades with a CPU team, like-for-like swaps and a 1.5-point tolerance. Ruleset v4.4 runs beside it in **shadow** on every trade, permanently, and each league can be switched back without a deploy. The trade boxes now show what each team **gives**, the desktop page is bigger, and the site owner gets **Owner mode** (sign in with GitHub). A **Feedback** button ships switched off. The Excel workbook is retired. Notes: `docs/releases/RELEASE_NOTES_v5.0.md`.
+Web Release v5.1 (no ruleset change) makes the draft **roll over by itself** once a complete Snallabot export shows the new draft class on rosters, warns commissioners and the site owner when exports fall **behind**, shows members the **draft picks** their two teams own, names **whose pick** each traded pick was in Trade History, adds **league feedback** for commissioners (Feedback is switched on), and puts the **Shadow tally** on the Owner league list. Notes: `docs/releases/RELEASE_NOTES_v5.1.md`.
+
+Web Release v5.0 made **Ruleset v5.0 official**: contract value against the league's usual pay, aging by position, durability, per-pick 2nd and 3rd values, long snappers, posture in trades with a CPU team, like-for-like swaps and a 1.5-point tolerance. Ruleset v4.4 runs beside it in **shadow** on every trade, permanently, and each league can be switched back without a deploy. The trade boxes now show what each team **gives**, the desktop page is bigger, and the site owner gets **Owner mode** (sign in with GitHub). A **Feedback** button ships switched off. The Excel workbook is retired. Notes: `docs/releases/RELEASE_NOTES_v5.0.md`.
 
 Web Release v4.5 added the League-mode **player picker** (fill a player from the league's latest export; every field stays editable and edits are flagged) and the optional **injury rating**, and ran the **Ruleset v5.0 candidate in shadow mode** before v5.0 was adopted.
 
@@ -94,12 +96,12 @@ Calculations use full internal precision. Display rounding does not determine th
 
 1. Type the league's name and select **Enter**. The name is the access: there are no member accounts. Case and spacing don't matter, and the browser remembers the league.
 2. Choose **Your team** and the **Other team**. The teams come from the league's Snallabot export, and human teams are marked.
-3. Build the trade. Headings and Trade Analysis show the chosen team names.
+3. Build the trade. Headings and Trade Analysis show the chosen team names. If the league tracks picks, **Draft picks these two teams own** lists both teams' picks (v5.1).
 4. Select **Submit to league**, enter your name and an optional note, and select **Submit**.
 
 Submitted trades are logged immediately as **Unreviewed**. A trade that isn't FAIR can still be submitted, and it's flagged for the commissioner.
 
-Team names appear **on screen only**. The stored evaluation keeps the engine's User Team / CPU Team wording, so every record is exactly what Ruleset v4.4 produced.
+Team names appear **on screen only**. The stored evaluation keeps the engine's User Team / CPU Team wording, so every record is exactly what the ruleset produced.
 
 ---
 
@@ -152,7 +154,9 @@ The Commissioner area includes:
 - **Correct:** opens the trade in the calculator. The commissioner edits it, the trade's own ruleset re-runs, and **Save correction** (with a required reason) adds a revision.
 - **Reverse:** with a required reason. The trade leaves Trade History but nothing is erased.
 - **Teams** (v2.1): set each team to Human or CPU and give it an owner label (visible only to commissioners). Changes update the team pickers right away and are audited.
-- **Draft picks** (v3.0): who owns each pick, by year and round. Move a pick by hand for a trade made outside the calculator, and select **Draft complete** after the draft. Audited.
+- **Draft picks** (v3.0): who owns each pick, by year and round. Move a pick by hand for a trade made outside the calculator. From v5.1 the draft rolls over by itself when an export shows the new draft class on rosters (the panel says so); **Draft complete** still works. Audited.
+- **Stale-export warning** (v5.1): at the top, when there's been no complete export for 72 hours (changeable by the site owner) or the newest one arrived incomplete.
+- **Feedback** (v5.1): what members sent to this league's commissioner; mark it New, Seen or Done with a note.
 - **Exports** (v3.0): the newest Snallabot exports with their health; **Mark current** records which one the league is on.
 - **League activity** (v4.0): roster moves between exports, trades to check, player linking.
 - **Shadow** (v4.5; both rulesets from v5.0): where the official ruleset and the one in shadow disagree, what drove it, and a call per trade.
@@ -166,9 +170,9 @@ The commissioner's name is self-reported audit metadata, not a verified identity
 
 Only the site owner creates and manages leagues. From Web v5.0 this is **Owner mode** on the website: sign in with GitHub (the owner's account only) from the **Site owner** link at the bottom of the page.
 
-- Every league with its official ruleset and health. **Switch a league to v4.4 or back** (type the league name).
+- Every league with its official ruleset and health, the Shadow tally, a stale-export warning and the current draft (v5.1). **Switch a league to v4.4 or back** (type the league name).
 - **Open Commissioner** in any league with no password. Actions are recorded as the site owner.
-- New league setup (with the Snallabot URL), rename, commissioner password, import secret, archive, teams and draft picks.
+- New league setup (with the Snallabot URL), rename, commissioner password, import secret, archive, teams, draft picks, and the export-warning hours (v5.1).
 - Contract curve: compare, refit, or fit the shape too.
 - Repairs, an audit log across leagues, and the feedback inbox and switch.
 
@@ -307,6 +311,7 @@ The Excel workbook is retired from Web v5.0. The v4.4 workbook was the last one.
 
 Release notes and governed release records.
 
+- `RELEASE_NOTES_v5.1.md`
 - `RELEASE_NOTES_v5.0.md`
 - `RELEASE_NOTES_v4.5.md`
 - `RELEASE_NOTES_v4.0.md`
@@ -436,6 +441,17 @@ A Ruleset version identifies the governed trade-valuation framework.
 ---
 
 ## Release Validation
+
+### Web Release v5.1 / Ruleset v5.0
+
+Full record: `docs/validation/VALIDATION_v5.1.md`.
+
+- Ruleset v4.4 regression: **64 / 64 PASS**. `valuation.js` matches its baseline hash.
+- Ruleset v5.0: **89 / 89 PASS** (engine unchanged)
+- Browser scripts: **306 / 306 PASS**
+- Edge Function logic: **242 / 242 PASS**
+- Web v5.1 database (`tests/web-v5.1-db.test.py`): **51 / 51 PASS**; every earlier database suite passes
+- Launch: `docs/roadmap/v5/V5_WEB_V5.1_RUNBOOK.md`
 
 ### Web Release v5.0 / Ruleset v5.0
 
