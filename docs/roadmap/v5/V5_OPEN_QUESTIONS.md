@@ -2,18 +2,12 @@
 
 Running log of v5.0 planning questions. Questions the commissioner skipped get a stated assumption under "Assumed" until they're confirmed. Answered questions keep their answer and date.
 
-Last updated: 2026-11-29 (Web v5.1 questions Q49–Q54).
+Last updated: 2026-11-29 (Web v5.1 decisions Q49–Q54).
 
 ## Open
 
 | # | Question | Blocks | Doc |
 |---|---|---|---|
-| 49 | **Draft rollover signal:** what tells us the draft has happened? Recommended: 100+ rostered players whose rookie year is the current draft year, in a complete export | Web v5.1 §1 | `V5_WEB_V5.1_SPEC.md` |
-| 50 | **Rollover:** automatic, or a commissioner confirm? Recommended: automatic, audited, with a notice; the Draft complete button stays | Web v5.1 §1 | `V5_WEB_V5.1_SPEC.md` |
-| 51 | **Stale export:** how old can the newest export get before the warning, and how often does the league advance? Recommended: 48 hours for about daily advances | Web v5.1 §2 | `V5_WEB_V5.1_SPEC.md` |
-| 52 | **Members' Draft picks:** the two chosen teams, or every team? Recommended: the two chosen teams | Web v5.1 §4 | `V5_WEB_V5.1_SPEC.md` |
-| 53 | **League feedback:** members choose site or commissioner, and the owner sees everything? Recommended: yes | Web v5.1 §8 | `V5_WEB_V5.1_SPEC.md` |
-| 54 | **Owner tally:** counts only, or also "waiting for a call"? Recommended: both | Web v5.1 §3 | `V5_WEB_V5.1_SPEC.md` |
 
 ## Future enhancements (not scheduled)
 
@@ -44,6 +38,7 @@ Last updated: 2026-11-29 (Web v5.1 questions Q49–Q54).
 
 | Question | Answer |
 |---|---|
+| **Web v5.1 decisions (Q49–Q54)?** (2026-11-29) | **Draft rollover:** automatic when 100+ rostered players have the current draft year as their rookie year, audited with a notice; the Draft complete button stays. **Stale export:** the league advances about every couple of days, but it varies, so the warning comes after **72 hours** (changeable per league). **Members' Draft picks:** the two chosen teams only. **League feedback:** members choose site or commissioner; the owner sees everything. **Owner tally:** counts plus "waiting for a call" (`V5_WEB_V5.1_SPEC.md`) |
 | **Web v5.1 scope?** (2026-11-29) | **Automatic draft rollover, stale-export alert, Owner shadow tally, members' Draft picks, pick origin in Trade History, Feedback on plus league feedback** (`V5_WEB_V5.1_SPEC.md`). Bigger phone text not needed (mobile text is fine). Depth-chart starter role tabled for research |
 | **Web v5.0 launched?** (2026-11-29) | **Yes.** Ruleset v5.0 official, v4.4 in shadow, Owner mode live (owner entry set, sign-ups off), feedback switched off. Only v5.0 pages are accepted (#82) |
 | **Ship v5.0 now? (Q44–Q48)** (2026-11-29) | **Yes, in full, with a safety net** instead of waiting for Gate D. v4.4 runs in shadow **permanently** (whichever ruleset isn't official). Rollback is an **Owner mode toggle per league** (no deploy). A correction to a trade logged under v4.4 is **judged by v4.4** (its own ruleset). The **Excel workbook is retired** (`V5_WEB_V5.0_SPEC.md`) |
