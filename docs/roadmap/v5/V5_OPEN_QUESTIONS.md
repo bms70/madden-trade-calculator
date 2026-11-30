@@ -37,6 +37,7 @@ Last updated: 2026-11-29.
 
 | Question | Answer |
 |---|---|
+| **Web v5.0 launched?** (2026-11-29) | **Yes.** Ruleset v5.0 official, v4.4 in shadow, Owner mode live (owner entry set, sign-ups off), feedback switched off. Only v5.0 pages are accepted (#82) |
 | **Ship v5.0 now? (Q44–Q48)** (2026-11-29) | **Yes, in full, with a safety net** instead of waiting for Gate D. v4.4 runs in shadow **permanently** (whichever ruleset isn't official). Rollback is an **Owner mode toggle per league** (no deploy). A correction to a trade logged under v4.4 is **judged by v4.4** (its own ruleset). The **Excel workbook is retired** (`V5_WEB_V5.0_SPEC.md`) |
 | **Durability in shadow mode?** (2026-11-29) | **Keep as proposed** (88+ none → ×0.92 at 75). The worked examples had no injury ratings; with the export's ratings, trade #19 (Maddox, 81) moves from FAIR to QUESTIONABLE, a known disagreement for shadow mode to judge (`V5_PHASE7_PROPOSAL.md`, Caveats) |
 | **Web v4.5 decisions (Q36–Q43)?** (2026-11-28) | **Named Web v4.5** (not v4.1). Shadow runs and is stored on human-vs-human trades too (hidden by default, not counted for Gate D). Older trades get shadow results with **Recompute**. A correction recomputes the shadow and clears the call. The **injury rating** field is shown in League mode (optional). The picker lists **roster, IR and practice squad**. The contract curve refits on the **first export after Draft complete**. The Shadow list shows **different verdicts or a 2%+ distance change** by default, with an All trades toggle (`V5_WEB_V4.5_SPEC.md`) |

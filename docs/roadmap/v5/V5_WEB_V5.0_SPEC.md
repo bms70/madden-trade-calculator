@@ -1,6 +1,6 @@
 # V5_WEB_V5.0_SPEC: Web v5.0 + Ruleset v5.0
 
-**Web Release v5.0 · Ruleset v5.0 (official) · Ruleset v4.4 (shadow, permanently).** Phase 9. Decided 2026-11-29: ship v5.0 in full now, with v4.4 kept as a safety net (option 1), instead of waiting for Gate D. Rules and values: [`V5_PHASE7_PROPOSAL.md`](V5_PHASE7_PROPOSAL.md) and the decisions since (durability kept as proposed, 2026-11-29).
+**Web Release v5.0 · Ruleset v5.0 (official) · Ruleset v4.4 (shadow, permanently).** Phase 9. **Released 2026-11-29** (#76–#81; cleanup #82 accepts only v5.0 pages). Decided 2026-11-29: ship v5.0 in full now, with v4.4 kept as a safety net (option 1), instead of waiting for Gate D. Rules and values: [`V5_PHASE7_PROPOSAL.md`](V5_PHASE7_PROPOSAL.md) and the decisions since (durability kept as proposed, 2026-11-29).
 
 ## Decisions (2026-11-29)
 
