@@ -279,6 +279,35 @@
     return loadPicks(true);
   }
 
+  // commissioner.js: a correction is judged on the posture stored with the
+  // trade (the records and week at submission), not today's records, so the
+  // verdict doesn't move for reasons unrelated to the correction. The stored
+  // records fill the panel and can still be edited. No stored posture (the FYI
+  // wasn't available at submission) means no posture effect. null restores the
+  // league's current records.
+  let livePosture = null;
+  function setCorrectionPosture(trade) {
+    if (!trade) {
+      if (livePosture) league.posture = livePosture;
+      livePosture = null;
+      return;
+    }
+    if (!livePosture) livePosture = league.posture;
+    let stored = trade.posture && Array.isArray(trade.posture.teams) ? trade.posture : null;
+    let asOf = (stored && stored.as_of) || {};
+    let ids = { A: league.teamA, B: league.teamB };
+    let rows = !stored ? [] : stored.teams.filter(t => ids[t.side]).map(t => ({
+      team_id: ids[t.side], wins: t.wins ?? 0, losses: t.losses ?? 0, ties: t.ties ?? 0,
+      season: asOf.season ?? null, stage_index: asOf.stage_index ?? null, week: asOf.week ?? null,
+      received_at: asOf.received_at ?? null, is_current: asOf.from_current_export === true
+    }));
+    league.posture = {
+      leagueId: league.entered ? league.entered.id : '', loaded: true, loading: false,
+      error: stored ? '' : 'No league context was stored with this trade, so posture doesn\'t count in this correction.',
+      rows, edits: { A: null, B: null }, week: null, stored: true
+    };
+  }
+
   // --------------------------------------------------------------------------
   // Trade posture FYI (Web v4.0). The Ruleset v5.0 roadmap rules for timing:
   // no effect weeks 1-3, a squared ramp to full at week 9; preseason fades
@@ -604,7 +633,7 @@
       </div>
       ${rows}
       ${warnings.map(w => `<div class="posture-warning">⚠ ${escHtml(w.text)}</div>`).join('')}
-      <p class="posture-note">${escHtml(postureNote())} Records are from the ${asOf.from_current ? 'current' : 'newest'} export; correct them if it's behind.</p>`;
+      <p class="posture-note">${escHtml(postureNote())} ${league.posture.stored ? 'Records and week are as stored when the trade was submitted.' : `Records are from the ${asOf.from_current ? 'current' : 'newest'} export; correct them if it's behind.`}</p>`;
     for (let input of panel.querySelectorAll ? panel.querySelectorAll('[data-posture-side]') : []) {
       input.onchange = () => { setPostureRecord(input.dataset.postureSide, input.dataset.postureK, input.value); refresh(); };
     }
@@ -897,6 +926,7 @@
     setPostureRecord,
     setPostureWeek,
     setCorrectionTrade,
+    setCorrectionPosture,
     loadCurve,
     buildShadow,
     pickerFor,

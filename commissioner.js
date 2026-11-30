@@ -1387,6 +1387,8 @@
     };
     // v3.0: the picks this trade moved are offered again with their choices.
     LM.setCorrectionTrade(trade.id);
+    // v5.0: posture as stored with the trade (records and week at submission).
+    if (LM.setCorrectionPosture) LM.setCorrectionPosture(trade);
 
     text('#correctionTitle', `Correcting trade #${trade.trade_number}`);
     $('#correctionReason').value = '';
@@ -1410,6 +1412,7 @@
     }
     state = { A: [], B: [] };
     if (window.LeagueMode) window.LeagueMode.setCorrectionTrade(null);
+    if (window.LeagueMode && window.LeagueMode.setCorrectionPosture) window.LeagueMode.setCorrectionPosture(null);
     render();
   }
 
