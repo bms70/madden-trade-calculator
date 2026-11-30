@@ -446,7 +446,7 @@ Full record: `docs/validation/VALIDATION_v5.0.md`.
 - Browser scripts: **281 / 281 PASS**
 - Edge Function logic: **219 / 219 PASS**
 - Owner mode database (`tests/web-v5.0-owner-db.test.py`, `tests/web-v5.0-owner2-db.test.py`): **51 / 51** and **54 / 54 PASS**
-- Live check: **PENDING release-owner sign-off**
+- Launched 2026-11-29 (`docs/roadmap/v5/V5_WEB_V5.0_RUNBOOK.md`). Cleanup (#82): only Web Release v5.0 pages are accepted.
 
 ### Web Release v4.5 / Ruleset v4.4
 

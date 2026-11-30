@@ -2,7 +2,9 @@
 
 This is a working roadmap, not a frozen ruleset specification. Last updated: 2026-11-21. It supersedes `Madden League Trade Calculator - Ruleset v5.0 Development Roadmap.docx` and the roadmap graphic in this folder, which are kept for reference. **Phase-by-phase scope, releases and decisions are in [`v5/V5_PHASE_PLAN.md`](v5/V5_PHASE_PLAN.md).**
 
-**Principle:** Ruleset v4.4 stays the production baseline. League integration gets built first. A change becomes Ruleset v5.0 only once league-data-driven valuation changes are backed by evidence, regression-tested, and validated in shadow mode.
+**Status (2026-11-29):** Phases 0–9 complete. **Web Release v5.0 / Ruleset v5.0** is live, with Ruleset v4.4 running in shadow permanently. Phase 6, part 2 (calibration from a full season of history) continues for the next ruleset.
+
+**Principle (as planned):** Ruleset v4.4 stays the production baseline. League integration gets built first. A change becomes Ruleset v5.0 only once league-data-driven valuation changes are backed by evidence, regression-tested, and validated in shadow mode.
 
 ## Phase 0–2 documents
 
@@ -67,7 +69,7 @@ Considered and not adopted (2026-11-21): starting the transaction ledger in Phas
 
 **Phase 8 — Shadow mode.** v4.4 stays official while the v5 candidate runs alongside it. The commissioner reviews the differences in Admin.
 
-**Phase 9 — Ruleset v5.0 and Web v5.0 release.** Full release process. `accept-trade` is updated for the v5.0/v5.0 pair before merge, and v4.4 is archived.
+**Phase 9 — Ruleset v5.0 and Web v5.0 release.** Full release process. `accept-trade` is updated for the v5.0/v5.0 pair before merge, and v4.4 is archived. **Released 2026-11-29.** v4.4 was kept in shadow instead of archived (see `v5/V5_WEB_V5.0_SPEC.md`).
 
 ## Decision gates
 

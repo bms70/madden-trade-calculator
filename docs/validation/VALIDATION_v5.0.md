@@ -8,7 +8,7 @@ Recorded 2026-11-29 (America/Chicago) on `release/web-v5.0`.
 | Ruleset v5.0 engine | **PASS**: every number in the Phase 7 proposal. The five worked trades match to 0.01 with their verdicts. With every change off, it matches v4.4 (see `REGRESSION_REPORT_v5.0.md`) |
 | Automated suites | **PASS** (below) |
 | Headless browser check | **PASS** (Chrome, 1,500px and 390px wide, stubbed backend): the "gives" layout, the desktop sizes (phone unchanged), the starter hint, the like-for-like Primary Read, the Owner tab and Manage panel, and the Feedback button ("Coming soon"). No page errors |
-| Launch and live check | **PENDING**: release owner (`V5_WEB_V5.0_RUNBOOK.md`) |
+| Launch | **Done 2026-11-29** (`V5_WEB_V5.0_RUNBOOK.md`): live page shows Web Release v5.0 · Ruleset v5.0; owner entry set and sign-ups closed; cleanup #82 merged |
 
 | Suite | Result |
 |---|---|

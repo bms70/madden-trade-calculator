@@ -121,11 +121,12 @@ Guardrails: every input must be enterable by hand; nothing loosens premium-asset
 ### Phase 8 — Shadow mode · **Web v4.x**
 - v4.4 stays official while the v5 candidate runs alongside it. Differences are logged and shown to the commissioner in Admin.
 - Expanded regression, including posture edge cases.
-- **Exit (Gate D):** stable results, documented disagreements, league approval.
+- **Exit (Gate D):** stable results, documented disagreements, league approval. **Done:** Web v4.5 (2026-11-29). Gate D was replaced by the permanent shadow (Q44–Q48): v5.0 shipped with v4.4 running beside it on every trade.
 
 ### Phase 9 — **Ruleset v5.0 + Web v5.0**
 - CANONICAL_RULESET_v5.0.md, the web and reference-workbook implementations, member guide, regression report, cross-file audit, and release and archive records.
 - `accept-trade` is updated for the v5.0/v5.0 pair before merge, and v4.4 is archived.
+- **Released 2026-11-29 as Web v5.0** (`V5_WEB_V5.0_SPEC.md`). What changed from this plan: v4.4 isn't archived but stays in shadow permanently, and is the official ruleset of any league switched back. `accept-trade` takes v5.0 with v5.0 or v4.4. The reference workbook is retired.
 
 ## Release map
 
