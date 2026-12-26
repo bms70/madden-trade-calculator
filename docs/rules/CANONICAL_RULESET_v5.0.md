@@ -10,7 +10,7 @@
 
 - **Rules and values:** `docs/roadmap/v5/V5_PHASE7_PROPOSAL.md` (agreed 2026-11-28; Gate C), with the decisions recorded there since (durability kept as proposed, 2026-11-29; two edge cases under *Engine notes*).
 - **Code:** `valuation-v5.js` (from Web v5.2: the same engine with the `cornerstone` switch off). The values are unchanged from the shadow-mode candidate (`v5.0-candidate.1`, Web v4.5).
-- **Full worked reference:** *Ruleset v5.0 Complete Reference* (the candidate reference, kept in the owner's project notes); its numbers are the ones below.
+- **Full worked reference:** *Ruleset v5.0 Complete Reference* (kept in the site owner's private archive); its numbers are the ones below.
 - If this document disagrees with the proposal or the engine, those govern and this document is corrected.
 
 ## What v5.0 changes from v4.4

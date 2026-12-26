@@ -1,6 +1,6 @@
 # V5_WEB_V2.0_SPEC
 
-Web Release v2.0 (League mode) design spec. Ruleset v5.0 roadmap, Phase 2. Drafted 2026-11-21. **Ruleset stays v4.4.** This is the plan the v2.0 build follows. It turns the decisions in `V5_IDENTITY_AND_ACCESS.md` and `V5_PHASE_PLAN.md` into screens, flows, an API, a snapshot contract, a migration and a release order. The database design comes from `V5_SAMPLE_SCHEMA.sql` (sections 1–3, 6 and 7). **`leagues` already exists** from the Snallabot connection (`V5_SNALLABOT_CONNECTION.md`, migration `20261122060000`), so v2.0 extends it rather than creating it.
+Web Release v2.0 (League mode) design spec. Ruleset v5.0 roadmap, Phase 2. Drafted 2026-11-21. **Ruleset stays v4.4.** This is the plan the v2.0 build follows. It turns the decisions in `V5_IDENTITY_AND_ACCESS.md` and `V5_PHASE_PLAN.md` into screens, flows, an API, a snapshot contract, a migration and a release order. The database design comes from `archive/roadmap-v5/V5_SAMPLE_SCHEMA.sql` (sections 1–3, 6 and 7). **`leagues` already exists** from the Snallabot connection (`V5_SNALLABOT_CONNECTION.md`, migration `20261122060000`), so v2.0 extends it rather than creating it.
 
 Decisions taken on this spec are logged in `V5_OPEN_QUESTIONS.md` (Q25–Q28, all decided 2026-11-21): practice mode stops logging; team editing in v2.1; login throttling; the main league's name is decided and the site owner sets its password. **The league name is deliberately not written in this public repo** (knowing it is the access); scripts take it as a parameter.
 
@@ -123,7 +123,7 @@ Built in `20261122160000_league_mode.sql`:
 
 ## 6. Data access change
 
-The `trades` table's **"Public can read active trades"** policy is dropped in v2.0. Otherwise anyone could read every league's trades directly, without knowing a league name. Trade History reads `league_trade_history()` instead. Browser roles get no direct table access to league data (`V5_SAMPLE_SCHEMA.sql` §6).
+The `trades` table's **"Public can read active trades"** policy is dropped in v2.0. Otherwise anyone could read every league's trades directly, without knowing a league name. Trade History reads `league_trade_history()` instead. Browser roles get no direct table access to league data (`archive/roadmap-v5/V5_SAMPLE_SCHEMA.sql` §6).
 
 ## 7. Snapshot contract v2
 

@@ -84,7 +84,7 @@ Do these in order. Steps 1–3 don't affect the live site.
 |---|---|
 | `node --experimental-strip-types tests/snallabot-import-logic.test.mjs`: path parsing with all 40 captured paths, body checks, hashing, error mapping | 28 / 28 PASS |
 | `tests/snallabot-import-db.test.py` on a scratch Postgres 16 database: all migrations, the connect script, a replay of the 40 captured requests, health check (29 rosters, TEN / HOU / MIN missing, 2027 week 5), duplicates, rejects, burst splitting, a complete 32-roster export, retention (default 5, changed to 3, below 1 rejected), access, an archived league, v1.4.0 delete still working | 40 / 40 PASS |
-| `V5_SAMPLE_SCHEMA_TESTS.sql` over all migrations, including this one | 33 / 33 PASS |
+| `archive/roadmap-v5/V5_SAMPLE_SCHEMA_TESTS.sql` over all migrations, including this one | 33 / 33 PASS |
 | `node tests/ruleset-v4.4.test.js` | 64 / 64 PASS |
 
 ## Effects on later phases

@@ -9,7 +9,7 @@ Recorded 2026-11-22 (America/Chicago) on `release/web-v2.0` (build steps 1–7, 
 | Valuation unchanged | **PASS**: `valuation.js` byte-identical to `ruleset-v4.4-baseline`; 10 of 12 baseline files unchanged (manifest addendum) |
 | Automated suites | **PASS**: 7 suites, 421 checks, 0 failures |
 | Headless browser checks | **PASS** (stubbed backend; see below) |
-| Launch, history counts and live smoke test | **PENDING**: release owner, following `docs/roadmap/v5/V5_WEB_V2.0_RUNBOOK.md` |
+| Launch, history counts and live smoke test | **Launched 2026-11-22** (GitHub Release `v2.0`). Closed 2026-12-26 from the live records: the pre-league move ran, and v2.0 trades were logged, reviewed, corrected and reversed |
 
 ## Automated suites
 

@@ -42,7 +42,7 @@ These are exactly the fields and validation v4.4 already uses: position, OVR, ag
 
 ## Sample schema
 
-[`V5_SAMPLE_SCHEMA.sql`](V5_SAMPLE_SCHEMA.sql) turns these entities into a sample normalized schema. It's a design draft, not a migration: Web v2.0 and v3.0 turn the relevant parts into real migrations. It applies cleanly on top of the four existing migrations, and [`V5_SAMPLE_SCHEMA_TESTS.sql`](V5_SAMPLE_SCHEMA_TESTS.sql) checks it on a scratch Postgres 16 database (33 / 33 PASS, 2026-11-21).
+[`V5_SAMPLE_SCHEMA.sql`](../../../archive/roadmap-v5/V5_SAMPLE_SCHEMA.sql) turns these entities into a sample normalized schema. It's a design draft, not a migration: Web v2.0 and v3.0 turn the relevant parts into real migrations. It applies cleanly on top of the four existing migrations, and [`V5_SAMPLE_SCHEMA_TESTS.sql`](../../../archive/roadmap-v5/V5_SAMPLE_SCHEMA_TESTS.sql) checks it on a scratch Postgres 16 database (33 / 33 PASS, 2026-11-21).
 
 Main design choices:
 

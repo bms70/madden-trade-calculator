@@ -11,7 +11,6 @@ const fn = (p) => path.join(here, '..', 'supabase/functions', p);
 
 const validation = await import(fn('_shared/trade-validation.ts'));
 const sessions = await import(fn('_shared/commissioner-session.ts'));
-const adminSession = await import(fn('_shared/admin-session.ts'));
 const handlers = await import(fn('_shared/commissioner-handlers.ts'));
 const accept = await import(fn('accept-trade/handler.ts'));
 const owner = await import(fn('_shared/owner-handlers.ts'));
@@ -156,10 +155,6 @@ async function json(response) { return { status: response.status, body: await re
   const v1Sig = Buffer.from(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(v1Payload))).toString('base64url');
   const v1Token = v1Payload + '.' + v1Sig;
   check('v1 Admin token rejected as commissioner', (await sessions.verifyCommissionerSession(v1Token, SECRET, NOW)).reason === 'malformed');
-
-  // And the other way: the old Admin functions must not accept a commissioner token.
-  const asAdmin = await adminSession.verifyAdminSession(token, SECRET);
-  check('commissioner token rejected by old Admin', !asAdmin.valid);
 }
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 // Commissioner session tokens (Web v2.0). Same signing scheme as the v1 Admin
-// session (_shared/admin-session.ts): base64url(JSON payload) "." base64url(
+// session (removed 2026-12-26): base64url(JSON payload) "." base64url(
 // HMAC-SHA256), keyed with ADMIN_SESSION_SECRET. Version 2 adds the league and
 // role, so a token only works for the league it was issued for. v1 Admin
 // tokens are rejected. No Deno or Supabase APIs here (tested in Node).

@@ -9,7 +9,7 @@ Recorded 2026-11-27 (America/Chicago) on `web-v3.0`.
 | Valuation unchanged | **PASS**: `valuation.js` byte-identical to `ruleset-v4.4-baseline` |
 | Automated suites | **PASS**: 13 suites, 0 failures (below) |
 | Headless browser check | **PASS** (stubbed backend), at 1280 px and 390 px. "Whose pick" lists the giving team's picks; submit stays disabled with "Choose whose pick Mid 2nd (Next year) is." until one is chosen, then enables; the card shows "via KC". The Commissioner tab renders Draft picks (rollover hint, filters, owner selects) and Exports (health, Mark current). No page errors |
-| Launch and live check | **PENDING**: release owner (`V5_WEB_V3.0_RUNBOOK.md`) |
+| Launch and live check | **Launched 2026-11-27** (GitHub Release `web-v3.0`). Closed 2026-12-26 from the live records: picks were set up and moved, and exports were marked current, from launch day |
 
 ## Automated suites
 
