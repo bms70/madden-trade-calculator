@@ -3,7 +3,7 @@
 **Public release:** Web Release v1.5.0  
 **Ruleset:** v4.4  
 **Status:** Draft Pick revaluation, continuous value curves, and window-based verdicts  
-**Supersedes:** Ruleset v4.2 (archived in `archive/ruleset-v4.2/`). There is no released Ruleset v4.4.
+**Supersedes:** Ruleset v4.2 (archived in `archive/ruleset-v4.2/`). There is no released Ruleset v4.3.
 
 ## Scope
 Ruleset v4.4 revalues Draft Picks, replaces several step tables with continuous curves, tightens the FAIR window, and measures verdict severity from the FAIR window instead of from an even trade. Player/mixed protection tiers and multipliers, the dev/age table, cap tiers, early-career and role multipliers, QB-to-QB age context, and package credits are unchanged from Ruleset v4.2.

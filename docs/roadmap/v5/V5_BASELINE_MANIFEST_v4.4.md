@@ -190,3 +190,11 @@ Web v4.0 changes `web_release` to `"v4.0"`. The frozen trade snapshot is otherwi
 | # | File | Change | Bytes | SHA-256 | Git blob |
 |---|---|---|---|---|---|
 | 10b | `supabase/functions/_shared/trade-validation.ts` | Accepted pairs: v4.0 / v4.4 only | 7540 | `534f6c3ce31b56d63f0fa60e12f2a468d7ddb175ee98b3de9377625880fe394b` | `8a97a1b9181ed7bee9fcd1e80d09c71d97b37fb0` |
+
+## Addendum: maintenance, typo in the canonical spec (2026-12-26)
+
+The "Supersedes" line said there is no released Ruleset v4.4; it meant **v4.3**. No rule, value or code changed, and `valuation.js` still matches its baseline hash.
+
+| # | File | Change | Bytes | SHA-256 | Git blob |
+|---|---|---|---|---|---|
+| 1 | `docs/rules/CANONICAL_RULESET_v4.4.md` | "v4.4" → "v4.3" in one sentence | 9037 | `21b627f9470b7dc83345327f632bf24f63cccb79d238c0e5073046917d27c4ee` | `54c1565f157d259ea81552c08239bb58aa82dc53` |

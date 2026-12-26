@@ -1,6 +1,6 @@
 # Ruleset v5.0 / Web v5.0 Development Roadmap
 
-This is a working roadmap, not a frozen ruleset specification. Last updated: 2026-11-21. It supersedes `Madden League Trade Calculator - Ruleset v5.0 Development Roadmap.docx` and the roadmap graphic in this folder, which are kept for reference. **Phase-by-phase scope, releases and decisions are in [`v5/V5_PHASE_PLAN.md`](v5/V5_PHASE_PLAN.md).**
+This is a working roadmap, not a frozen ruleset specification. Last updated: 2026-11-21. It supersedes `Madden League Trade Calculator - Ruleset v5.0 Development Roadmap.docx` and the roadmap graphic, both now in `archive/roadmap-v5/`. **Phase-by-phase scope, releases and decisions are in [`v5/V5_PHASE_PLAN.md`](v5/V5_PHASE_PLAN.md).**
 
 **Status (2026-11-29):** Phases 0–9 complete. **Web Release v5.0 / Ruleset v5.0** is live, with Ruleset v4.4 running in shadow permanently. Phase 6, part 2 (calibration from a full season of history) continues for the next ruleset.
 
@@ -17,7 +17,7 @@ This is a working roadmap, not a frozen ruleset specification. Last updated: 202
 | [`v5/V5_DATA_SOURCE_FEASIBILITY.md`](v5/V5_DATA_SOURCE_FEASIBILITY.md) | Companion App status, relay comparison, Snallabot adoption |
 | [`v5/V5_FIELD_MAPPING.md`](v5/V5_FIELD_MAPPING.md) | Madden 27 export fields mapped to v4.4 inputs |
 | [`v5/V5_LEAGUE_DATA_SPEC.md`](v5/V5_LEAGUE_DATA_SPEC.md) | League data entities |
-| [`v5/V5_SAMPLE_SCHEMA.sql`](v5/V5_SAMPLE_SCHEMA.sql) | Sample normalized schema (design draft), with tests in `V5_SAMPLE_SCHEMA_TESTS.sql` |
+| [`V5_SAMPLE_SCHEMA.sql`](../../archive/roadmap-v5/V5_SAMPLE_SCHEMA.sql) | Sample normalized schema (design draft), with tests in `V5_SAMPLE_SCHEMA_TESTS.sql` |
 | [`v5/V5_IDENTITY_AND_ACCESS.md`](v5/V5_IDENTITY_AND_ACCESS.md) | League-name access, commissioner role, trade flow |
 | [`v5/V5_SNALLABOT_CONNECTION.md`](v5/V5_SNALLABOT_CONNECTION.md) | Snallabot connection: backend-only receiver, raw snapshots, health check, retention, setup (before Phase 2) |
 | [`v5/V5_WEB_V2.0_SPEC.md`](v5/V5_WEB_V2.0_SPEC.md) | Web v2.0 (league mode) design spec: screens, API, snapshot v2, migration and release order (Phase 2) |
@@ -53,7 +53,7 @@ Considered and not adopted (2026-11-21): starting the transaction ledger in Phas
 **Phase 1 — League data foundation and identity.**
 - Data source (decided): Snallabot sends to our Supabase receiver, with Companion as a backup. Manual entry plus a commissioner audit is the primary path, and every field stays editable.
 - Identity (decided): members enter a league by its plain name, with no sign-in. Only the commissioner imports data.
-- Done: a sample normalized schema (`v5/V5_SAMPLE_SCHEMA.sql`) and the main-league capture (`v5/capture-2026-11-21/`). Gate A confirmed.
+- Done: a sample normalized schema (`archive/roadmap-v5/V5_SAMPLE_SCHEMA.sql`) and the main-league capture (`v5/capture-2026-11-21/`). Gate A confirmed.
 
 **Phase 2 — League layer and source-independent import layer** (Web v2.0 league mode, then Web v3.0 imports). Exit: one real league snapshot loads without changing v4.4 valuation.
 

@@ -9,7 +9,7 @@ Recorded 2026-11-24 (America/Chicago) on `release/web-v2.1`.
 | Valuation unchanged | **PASS**: `valuation.js` byte-identical to `ruleset-v4.4-baseline` |
 | Automated suites | **PASS**: 8 suites, 0 failures (below) |
 | Headless browser check | **PASS** (stubbed backend). The Teams section renders on desktop and at 390 px, a save sends the right request and shows "NYG saved.", and there are no page errors |
-| Launch and live check | **PENDING**: release owner (`RELEASE_NOTES_v2.1.md`, Launch) |
+| Launch and live check | **Launched 2026-11-24** (GitHub Release `v2.1`). Closed 2026-12-26 from the live records: trades were logged under v2.1 |
 
 ## Automated suites
 

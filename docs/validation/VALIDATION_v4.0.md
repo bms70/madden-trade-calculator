@@ -7,7 +7,7 @@ Recorded 2026-11-27 (America/Chicago) on `web-v4.0`.
 | Valuation unchanged | **PASS**: `valuation.js` byte-identical to `ruleset-v4.4-baseline` |
 | Automated suites | **PASS** (below) |
 | Headless browser check | **PASS** (stubbed backend, 1280 px and 390 px). League context shows DAL "Win-now · strong" (7-1) and OMH "Rebuilding · strong" (1-7), with the selling-while-winning warning; League activity lists Needs a look, Trades to check, Handled and Other moves. No page errors |
-| Launch and live check | **PENDING**: release owner (`V5_WEB_V4.0_RUNBOOK.md`) |
+| Launch and live check | **Launched 2026-11-27** (GitHub Release `v4.0`). Closed 2026-12-26 from the live records: trades were logged under v4.0 and roster moves were marked handled |
 
 | Suite | Result |
 |---|---|

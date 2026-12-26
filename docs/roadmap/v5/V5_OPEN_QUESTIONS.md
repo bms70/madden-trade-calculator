@@ -2,13 +2,14 @@
 
 Running log of v5.0 planning questions. Questions the commissioner skipped get a stated assumption under "Assumed" until they're confirmed. Answered questions keep their answer and date.
 
-Last updated: 2026-12-26 (Q55–Q57 and Q60–Q62 answered; Q58 and Q59 tabled with the pick values; Q63 opened).
+Last updated: 2026-12-26 (Q55–Q57 and Q60–Q62 answered; Q58 and Q59 tabled with the pick values; Q63 and Q64 open; enhancements 31–34 and league feedback moved to Answered, all built).
 
 ## Open
 
 | # | Question | Blocks | Doc |
 |---|---|---|---|
 | 63 | Offseason fade: Q19 says posture steps down at each stage (re-signing, free agency, draft, preseason). Rulesets v5.0 and v5.1 keep it at full strength through every offseason stage and fade it only in preseason. Keep that, or step it down from re-signing on? Changing it is a ruleset change | Needs the real `stageIndex` values (#24) from the first offseason exports | `docs/rules/CANONICAL_RULESET_v5.0.md` |
+| 64 | Contract curve refit: the refit that runs on the first export after **Draft complete** leaves out injured-reserve players and uses the population standard deviation. The current curve (week 9) included injured reserve and used the sample standard deviation. The effect is small (17 of 1,698 players; spreads at most 0.037 lower, in a group of 7). Match the refit to the original method, or leave it? | The refit after this offseason's draft | `docs/validation/VALIDATION_v4.5.md` |
 
 ## Future enhancements (not scheduled)
 
@@ -16,12 +17,7 @@ Last updated: 2026-12-26 (Q55–Q57 and Q60–Q62 answered; Q58 and Q59 tabled w
 |---|---|---|
 | — | **Draft pick values from rookie results** (tabled 2026-12-26): move pick values toward what each rookie class turns out to be worth, `current + classes ÷ (classes + 4) × (curve − current)`. Rookie-draft classes only, never the 54-round fantasy draft. Written and tested; it needed a guard against piling up late picks on CPU teams | **Ask again in the offseason after the 2028 season:** Q58, is LEAGUE-BREAKING right on trade #19 under the new values; Q59, is the late-pick guard OK |
 | — | **Automatic draft rollover signal:** redesign it from a real offseason export (for example, 100+ rookies not seen in any earlier season's export), then decide whether to turn it back on | Off since 2026-12-26 (Q57) |
-| — | **League feedback for commissioners** (future idea, 2026-11-28): feedback about the league itself that the league's commissioner can see, separate from site feedback (owner only) | **Built in Web v5.1** (live 2026-11-29, Q53) |
 | — | **Morale** (future idea, 2026-11-27; tabled 2026-11-29): a 0–99 morale field entered by hand, as a small value factor for players in the last year or two of their contract (unhappy players are likelier to leave). The export has no morale field (`confRating` tracks OVR; `desiredSalary` / `desiredLength` appear only for expiring players), so it would be typed. Proposed 2026-11-29: no effect at 70+ or blank; below 70 a squared penalty up to −5% in the last year (half with 2 years left); never counts on players a CPU team gives up; entries flagged for the commissioner; next ruleset, in shadow first. **Tabled:** the commissioner wants to compare with how morale works in the game first | Not scheduled |
-| 34 | **Per-pick values for 2nd and 3rd rounds:** smooth values for each pick (2.01 ... 3.32), like the 1st round, instead of Early / Mid / Late | **In Ruleset v5.0** (2026-11-27 scope). Web v3.1 records the actual pick number, so the ledger can show whether the three-tier values hold up. Needs a Ruleset change and regression |
-| 33 | **Draft-pick ownership screen** | **Built in Web v3.0** (2026-11-27, reversing the 2026-11-24 deferral). All 7 rounds × 3 draft years; picks move on submit and move back on reversal; members choose **Whose pick** from the giving team's picks; the full table is commissioner only; **Draft complete** by the commissioner (automatic rollover possible later); `owner_replay_pick_trades` for trades logged before tracking. Spec: `V5_WEB_V3.0_SPEC.md` |
-| 32 | **"Gives" layout:** each box shows what that team **gives**, with headings **USER TEAM** (left) and **CPU TEAM** (right), or the team names in League mode. The league found "receives" confusing | **Planned for Web v5.0** (decided 2026-11-23). Display only: the page maps each box to the engine's opposite side, so valuation, the snapshot and stored trades are unchanged. Update How to Use, the wiki and the Excel workbook to match |
-| 31 | **Site-owner screen** on the website: create, rename and archive leagues, set commissioner passwords, fix teams | Needs its own sign-in, stronger than a league password, because it controls every league. Most useful once there are several leagues. Until then: the owner toolkit's SQL commands |
 
 ## Assumed (confirm or change)
 
@@ -40,6 +36,9 @@ Last updated: 2026-12-26 (Q55–Q57 and Q60–Q62 answered; Q58 and Q59 tabled w
 
 | Question | Answer |
 |---|---|
+| **Per-pick 2nd and 3rd values? (Q34)** | **Live in Ruleset v5.0** (2026-11-29): 2.01–2.32 = 47–31, 3.01–3.32 = 18–13 |
+| **"Gives" layout? (Q32)** | **Live in Web v5.0** (2026-11-29). Each box shows what that team gives. Display only; stored trades are unchanged |
+| **League feedback for commissioners?** | **Live in Web v5.1** (2026-11-29, Q53). Members choose the site or their commissioner |
 | **Last season's record in the offseason? (Q62)** (2026-12-26) | **Yes, build it.** In the offseason and preseason, posture uses each team's last regular-season record from `team_history`, so a reset to 0-0 doesn't turn every team into Bubble (`20261226210000_offseason_posture_record.sql`) |
 | **Ruleset v5.1: cornerstones? (Q60, Q61)** (2026-12-26) | **Fade by position:** HB full through 26, gone at 29; CB, WR, TE, S, EDGE 27 / 30; OT, DT, IOL, LB 28 / 31; QB 29 / 32. HBs move toward the OT ages from 90 to 95 OVR. Dev trait × age bands not smoothed. Live in Web v5.2; recheck the ages after the first full offseason of exports |
 | **Automatic draft rollover this offseason? (Q57)** (2026-12-26) | **Off; the commissioner selects Draft complete.** Madden labels this season's rookies with next year, so the automatic signal would have fired before the draft. Draft pick numbers are now stored too (`20261226190000_manual_draft_rollover_and_pick_number.sql`) |
@@ -102,9 +101,9 @@ Last updated: 2026-12-26 (Q55–Q57 and Q60–Q62 answered; Q58 and Q59 tabled w
 | **Main league name and password?** (Q28) | **Name decided** (2026-11-21). It's kept out of this public repo, because knowing the name is what gives access. It's recorded in the site owner's private project notes. **The site owner sets the commissioner password** at release step 2 |
 | **Do the Snallabot connection before league mode?** | **Yes** (2026-11-21): a backend-only receiver first (`V5_SNALLABOT_CONNECTION.md`), then back to Phase 2 |
 | **Snallabot connection live?** | **Yes** (2026-11-22): first main-league export complete, 44 requests, 7.06 MB, all 32 rosters, 2027 week 5. R21 resolved |
-| **Site-owner screen?** (Q31) | **Not now; kept as a future enhancement** (2026-11-22). The SQL commands are fine for now (`V5_OWNER_TOOLKIT.md`). See Future enhancements |
+| **Site-owner screen?** (Q31) | **Live in Web v5.0** (2026-11-29) as **Owner mode**, with Sign in with GitHub. The SQL commands stay as a fallback (`V5_OWNER_TOOLKIT.md`) |
 | **Offseason fade shape?** (Q19) | **Stage by stage** (re-signing → free agency → draft → preseason weeks 1, 2, 3), along the **in-season squared curve in reverse**: it holds strong early and drops faster near the end (2026-11-22) |
 | **Posture effect sizes?** (Q20) | **No starting values: set in Phase 6 calibration** from league history. Human teams stay a very small protective effect; CPU teams raise-only (2026-11-22) |
-| **Draft-pick ownership screen?** (Q33) | **Built in Web v3.0** (2026-11-27), with snapshot review. Spec: `V5_WEB_V3.0_SPEC.md` |
+| **Draft-pick ownership screen?** (Q33) | **Built in Web v3.0** (2026-11-27), with snapshot review. All 7 rounds × 3 draft years; picks move on submit and move back on reversal; the full table is commissioner only; `owner_replay_pick_trades` for trades logged before tracking. Spec: `V5_WEB_V3.0_SPEC.md` |
 | **Import history before the picker?** | **Yes** (2026-11-24): every export is normalized into `player_history` / `team_history` now (about 40 player fields, every export kept with latest per week, no game stats); the picker and pre-fill wait (`V5_IMPORT_HISTORY.md`). Live and backfilled 2026-11-24 |
 | **Retention and auto update?** (Q30) | **Keep full bodies for the newest 5 snapshots** (decided 2026-11-22; a per-league setting, `import_keep_full_snapshots`, changeable without a migration). Snallabot auto update turned on 2026-11-22; its frequency is still unknown and will be read from the snapshot rows. Revisit (for example, also keep one snapshot per week in full) only if exports turn out to be very frequent |

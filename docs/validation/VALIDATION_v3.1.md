@@ -7,7 +7,7 @@ Recorded 2026-11-27 (America/Chicago) on `web-v3.1`.
 | Valuation unchanged | **PASS**: `valuation.js` byte-identical to `ruleset-v4.4-baseline` |
 | Automated suites | **PASS** (below) |
 | Headless browser check | **PASS** (stubbed backend, 1280 px and 390 px). Future pick: Timing / Round / Projected; current pick: Timing / Round / Pick number, titled "Pick 2.14" and valued as Mid 2nd (26.0); Whose pick unchanged. No page errors |
-| Launch and live check | **PENDING**: release owner |
+| Launch and live check | **Launched 2026-11-27** (GitHub Release `v3.1`). Replaced by v4.0 the same day, so no trade was logged under it; its pick entry has been used by every release since |
 
 | Suite | Result |
 |---|---|
