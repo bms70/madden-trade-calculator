@@ -1,14 +1,14 @@
 /*
- * Madden League Trade Calculator - which ruleset the calculator uses (Web v5.0)
+ * Madden League Trade Calculator - which ruleset the calculator uses (Web v5.0, v5.2)
  *
  * Two engines load: valuation.js (Ruleset v4.4, frozen) and valuation-v5.js
- * (Ruleset v5.0). This file decides which one is official on the page and
+ * (Ruleset v5.1, or v5.0 with its cornerstone switch off). This file decides which one is official on the page and
  * points the calculator's totals() and verdict() at it:
- *   - League mode: the league's official ruleset (league_lookup; 'v5.0' unless
+ *   - League mode: the league's official ruleset (league_lookup; 'v5.1' unless
  *     the site owner switched the league back to 'v4.4').
  *   - A commissioner correction: the trade's own ruleset (set by
  *     commissioner.js while correcting).
- *   - Practice mode: v5.0.
+ *   - Practice mode: v5.1.
  * The other ruleset runs in shadow (league-mode.js buildShadow).
  *
  * Load order: valuation.js, valuation-v5.js, league-mode.js, ruleset.js,
@@ -20,10 +20,12 @@
   'use strict';
 
   const V44 = { totals: window.totals, verdict: window.verdict };
-  const RULESETS = ['v4.4', 'v5.0'];
+  const LATEST = 'v5.1';
+  const RULESETS = ['v4.4', 'v5.0', LATEST];
+  const isV5 = r => /^v5\./.test(r || '');
 
   const ruleset = {
-    practice: 'v5.0',          // Practice mode's ruleset
+    practice: LATEST,          // Practice mode's ruleset
     correction: null           // the trade's ruleset while correcting
   };
 
@@ -32,13 +34,13 @@
     let LM = window.LeagueMode;
     if (LM && LM.isLeague() && LM.state.entered) {
       let r = LM.state.entered.officialRuleset;
-      return RULESETS.includes(r) ? r : 'v5.0';
+      return RULESETS.includes(r) ? r : LATEST;
     }
     return ruleset.practice;
   }
 
   function other(r) {
-    return (r || official()) === 'v5.0' ? 'v4.4' : 'v5.0';
+    return isV5(r || official()) ? 'v4.4' : LATEST;
   }
 
   function curve() {
@@ -47,10 +49,15 @@
     return c || null;
   }
 
+  // The engine switches for the official v5 ruleset (none for v5.1).
+  function v5switches() {
+    return window.ValuationV5.switchesFor(official());
+  }
+
   // Asset values before posture: what the posture warnings are judged on.
   function preSides() {
     if (official() === 'v4.4' || !window.ValuationV5) return { A: V44.totals('A').arr, B: V44.totals('B').arr };
-    let v = window.ValuationV5.values(state, { curve: curve(), switches: { posture: false } });
+    let v = window.ValuationV5.values(state, { curve: curve(), switches: Object.assign({}, v5switches(), { posture: false }) });
     return { A: v.A, B: v.B };
   }
 
@@ -62,7 +69,7 @@
   }
 
   function v5ctx() {
-    return { curve: curve(), posture: postureSnapshot() };
+    return { curve: curve(), posture: postureSnapshot(), switches: v5switches() };
   }
 
   // The calculator's totals(side) and verdict(A, B), on the official ruleset.
@@ -76,13 +83,16 @@
     return window.ValuationV5.verdict(A, B, v5ctx());
   };
 
-  // Position choices: v5.0 values long snappers.
+  // Position choices: v5 values long snappers.
   function positions() {
     let list = Object.keys(POS);
-    return official() === 'v5.0' ? list.concat('LS') : list;
+    return isV5(official()) ? list.concat('LS') : list;
   }
 
   window.Ruleset = {
+    LATEST,
+    RULESETS,
+    isV5,
     state: ruleset,
     official,
     other,

@@ -18,7 +18,7 @@
   'use strict';
 
   const STORE_CLIENT = 'madden-feedback-client';
-  const PAGE_VERSION = 'v5.1';
+  const PAGE_VERSION = 'v5.2';
   const MAX = 1000;
   const fb = { enabled: false, sending: false };
 

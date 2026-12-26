@@ -169,7 +169,8 @@ export async function handleOwner(request: Request, deps: OwnerDeps): Promise<Re
   if (action === "SET_RULESET") {
     if (!uuidPattern.test(leagueId)) return failure("A valid league is required.", 400);
     const ruleset = body.ruleset;
-    if (ruleset !== "v4.4" && ruleset !== "v5.0") return failure("Ruleset must be v4.4 or v5.0.", 400);
+    // v5.0: a page from before Web v5.2 (the database keeps it as v5.1).
+    if (ruleset !== "v4.4" && ruleset !== "v5.0" && ruleset !== "v5.1") return failure("Ruleset must be v4.4 or v5.1.", 400);
     const confirmName = trimmedString(body.confirm_name, 100);
     if (!confirmName) return failure("Type the league name exactly to confirm.", 400);
     const { data, error } = await deps.rpc("owner_web_set_official_ruleset", {

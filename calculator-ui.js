@@ -69,7 +69,7 @@ function emptyAsset() {
     projected:'',
     pick_id:'',
     pick_number:'',
-    injury:'',      // Web v4.5: injury rating (League mode; only the v5.0 shadow uses it)
+    injury:'',      // Web v4.5: injury rating (League mode; Ruleset v5 uses it)
     source:null     // Web v4.5: { roster_id, snapshot_id, filled, edited } when chosen with the picker
   }
 }
@@ -242,7 +242,7 @@ function fieldLabel(a,k,label) {
 
 function injuryHtml(a) {
   if(!window.LeagueMode||!window.LeagueMode.isLeague())return '';
-  return `<label title="Optional. Only the Ruleset v5.0 test uses it; it doesn't change this verdict.">${fieldLabel(a,'injury','Injury rating')}<input type="number" min="0" max="99" step="1" inputmode="numeric" data-k="injury" value="${esc(a.injury??'')}"></label>`
+  return `<label title="Optional. A rating below 88 lowers the value a little under Ruleset v5.1; Ruleset v4.4 ignores it.">${fieldLabel(a,'injury','Injury rating')}<input type="number" min="0" max="99" step="1" inputmode="numeric" data-k="injury" value="${esc(a.injury??'')}"></label>`
 }
 
 function card(a,side,val) {
@@ -342,7 +342,7 @@ function buildTradeSnapshot() {
   let requiredTarget= typeof v.requiredTarget==='number' ? v.requiredTarget : null;
   let fairMaximum= typeof v.fairMaximum==='number' ? v.fairMaximum : null;
   return {
-    web_release:'v5.1',
+    web_release:'v5.2',
     ruleset_version:window.Ruleset?window.Ruleset.official():'v4.4',
     user_team_assets:A.arr.map(snapshotAsset),
     cpu_team_assets:B.arr.map(snapshotAsset),
@@ -482,7 +482,7 @@ function render() {
   if(window.LeagueMode&&window.LeagueMode.paintPicks)window.LeagueMode.paintPicks();
   // Web v5.0: the header names the ruleset in use (a league can be on v4.4).
   let ver=document.querySelector('.ver');
-  if(ver)ver.textContent=`Web Release v5.1 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
+  if(ver)ver.textContent=`Web Release v5.2 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
   bindCards()
 }
 
@@ -773,7 +773,7 @@ if(themeToggle) {
 // Initial render
 // ----------------------------------------------------------------------------
 
-// Rules tab: Ruleset v5.0 first-round values (1.17-1.32 differ from v4.4).
+// Rules tab: Ruleset v5 first-round values (1.17-1.32 differ from v4.4).
 $('#pickGrid').innerHTML=Object.entries(PICK_VALUES).filter(([k])=>k.startsWith('1.')).map(([k,v])=> {
   let v5=window.ValuationV5?window.ValuationV5.pickBase({type:'Draft Pick',pick:k,timing:'Current draft'},{}):v;
   return `<div class="pill"><b>${k}</b> = ${Math.round(v5*10)/10}</div>`;

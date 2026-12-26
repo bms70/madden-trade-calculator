@@ -1,0 +1,27 @@
+# Validation — Web Release v5.2 / Ruleset v5.1 (+ Ruleset v4.4 in shadow)
+
+Recorded 2026-12-26 (America/Chicago) on `release/web-v5.2`.
+
+| Gate | Result |
+|---|---|
+| Ruleset v4.4 unchanged | **PASS**: `valuation.js` identical to `ruleset-v4.4-baseline`; the v5 engine with every switch off matches it on the 16 parity scenarios and 500 random trades |
+| Ruleset v5.0 still available | **PASS**: with the `cornerstone` switch off, the worked trades give their v5.0 values and verdicts |
+| Automated suites | **PASS** (below) |
+| Browser check | **PASS** (Chrome, no backend): page loads without errors, header, verdict and the new Rules card |
+| Launch | Pending (`V5_WEB_V5.2_RUNBOOK.md`) |
+
+| Suite | Result |
+|---|---|
+| Ruleset v4.4 regression | 64 / 64 |
+| Ruleset v5 engine (`tests/ruleset-v5.0-candidate.test.js`) | 106 / 106 (17 new) |
+| Browser scripts (`tests/web-league-mode.test.js`) | 308 / 308 (2 new) |
+| Edge Function logic (`tests/web-functions.test.mjs`) | 248 / 248 (4 new) |
+| **Web v5.2 database (new, `tests/web-v5.2-db.test.py`)** | **24 / 24** |
+| Every earlier database suite | all PASS |
+
+**On league data (season 2027, week 20 export):**
+- The nine standing trades get the same values and verdicts under v5.0 and v5.1 (none includes a cornerstone).
+- 45 of 2,059 rostered players change, all upward (+3% to +25%), aged 27 to 31; 40 are on CPU teams.
+- The 15 age-26 cornerstones, same OVR, against today: at 27 −35% → −19%; 28 −40% → −29%; 29 −44% → −39%; 30 −52% → −51% (v5.0 → v5.1).
+
+Tests changed on purpose: labels and defaults that named v5.0 or Web v5.1 as current.

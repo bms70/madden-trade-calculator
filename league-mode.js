@@ -490,9 +490,9 @@
     refresh();
   }
 
-  // Long snappers only where the official ruleset values them (v5.0).
+  // Long snappers only where the official ruleset values them (v5).
   function listed(p) {
-    return p.calc_position !== 'LS' || !window.Ruleset || window.Ruleset.official() === 'v5.0';
+    return p.calc_position !== 'LS' || !window.Ruleset || window.Ruleset.isV5(window.Ruleset.official());
   }
 
   function playerLabel(p) {
@@ -544,8 +544,8 @@
   }
 
   // --------------------------------------------------------------------------
-  // Web v4.5 shadow mode: the Ruleset v5.0 candidate (valuation-v5.js) runs
-  // next to v4.4 on every League submission. Members never see it; a missing
+  // Shadow mode (Web v4.5): the ruleset that isn't official runs next to the
+  // official one on every League submission. Members never see it; a missing
   // engine or curve, or any error, just leaves the shadow out.
   // --------------------------------------------------------------------------
 
@@ -562,24 +562,26 @@
   // The compact shadow result for a trade. sides = { A, B }: the calculator's
   // assets; posture = the FYI snapshot shown (or stored) with the trade;
   // ruleset = the ruleset to run in shadow (the one that isn't official:
-  // v4.4 when v5.0 is official). Web v4.5 always shadowed v5.0.
-  function buildShadow(sides, posture, curve, ruleset) {
+  // v4.4 when a v5 ruleset is official). official = the ruleset it's compared
+  // with (the page's official one unless given).
+  function buildShadow(sides, posture, curve, ruleset, official) {
     try {
       if (!window.ValuationV5) return null;
       let c = curve || league.curve;
-      let shadowRuleset = ruleset || (window.Ruleset ? window.Ruleset.other() : 'v5.0');
+      let shadowRuleset = ruleset || (window.Ruleset ? window.Ruleset.other() : 'v5.1');
       let clean = list => (list || []).map(a => Object.assign({}, a, { injury: a.injury ?? '' }));
       return window.ValuationV5.shadowResult({ A: clean(sides && sides.A), B: clean(sides && sides.B) },
-        { curve: c && c.curve, curveId: (c && c.id) || null, posture: posture || null }, shadowRuleset);
+        { curve: c && c.curve, curveId: (c && c.id) || null, posture: posture || null },
+        shadowRuleset, official || (window.Ruleset ? window.Ruleset.official() : null));
     } catch (error) {
       console.error('Shadow result failed:', error);
       return null;
     }
   }
 
-  // Ruleset v5.0 counts posture in trades between a human and a CPU team.
+  // Ruleset v5 counts posture in trades between a human and a CPU team.
   function postureCounts() {
-    let v5 = !window.Ruleset || window.Ruleset.official() === 'v5.0';
+    let v5 = !window.Ruleset || window.Ruleset.isV5(window.Ruleset.official());
     let teams = [findTeam(league.teamA), findTeam(league.teamB)];
     let humanCpu = teams.every(Boolean) && teams.some(t => t.controlled_by === 'USER') && teams.some(t => t.controlled_by === 'CPU');
     return v5 && humanCpu;
@@ -591,7 +593,7 @@
   }
 
   function postureNote() {
-    let v5 = !window.Ruleset || window.Ruleset.official() === 'v5.0';
+    let v5 = !window.Ruleset || window.Ruleset.isV5(window.Ruleset.official());
     if (postureCounts()) return 'This counts in a trade with a CPU team: a Win-now CPU team asks more for the starters it gives up, and a warned human team needs a little more to reach FAIR.';
     if (v5) return 'Information only between two human teams: it doesn\'t change any value or the verdict.';
     return 'Information only. It doesn\'t change any value or the verdict.';
@@ -824,7 +826,7 @@
         id: found.league.id,
         name: found.league.name,
         currentDraftYear: typeof found.league.currentDraftYear === 'number' ? found.league.currentDraftYear : null,
-        officialRuleset: found.league.officialRuleset === 'v4.4' ? 'v4.4' : 'v5.0'
+        officialRuleset: found.league.officialRuleset
       };
       league.teams = teams.teams;
       league.teamA = '';

@@ -2,8 +2,8 @@
 
 A responsive web calculator for evaluating Player and Draft Pick trades in a Madden league. League mode logs each league's trades for commissioner review, and a practice mode is available for trying trades freely.
 
-**Current Web Release:** v5.1  
-**Current Ruleset:** v5.0 (Ruleset v4.4 runs in shadow)
+**Current Web Release:** v5.2  
+**Current Ruleset:** v5.1 (Ruleset v4.4 runs in shadow)
 
 ---
 
@@ -11,11 +11,13 @@ A responsive web calculator for evaluating Player and Draft Pick trades in a Mad
 
 The current production mapping is:
 
-**Web Release v5.1 | Ruleset v5.0**
+**Web Release v5.2 | Ruleset v5.1**
 
 Web Releases and Rulesets are versioned independently.
 
-Web Release v5.1 (no ruleset change) makes the draft **roll over by itself** once a complete Snallabot export shows the new draft class on rosters, warns commissioners and the site owner when exports fall **behind**, shows members the **draft picks** their two teams own, names **whose pick** each traded pick was in Trade History, adds **league feedback** for commissioners (Feedback is switched on), and puts the **Shadow tally** on the Owner league list. Notes: `docs/releases/RELEASE_NOTES_v5.1.md`.
+Web Release v5.2 makes **Ruleset v5.1 official**: cornerstones fade out by position over two years instead of losing everything at 27, and elite HBs keep more of it. Notes: `docs/releases/RELEASE_NOTES_v5.2.md`.
+
+Web Release v5.1 (no ruleset change) added an automatic draft rollover (turned off 2026-12-26; the commissioner uses Draft complete), warns commissioners and the site owner when exports fall **behind**, shows members the **draft picks** their two teams own, names **whose pick** each traded pick was in Trade History, adds **league feedback** for commissioners (Feedback is switched on), and puts the **Shadow tally** on the Owner league list. Notes: `docs/releases/RELEASE_NOTES_v5.1.md`.
 
 Web Release v5.0 made **Ruleset v5.0 official**: contract value against the league's usual pay, aging by position, durability, per-pick 2nd and 3rd values, long snappers, posture in trades with a CPU team, like-for-like swaps and a 1.5-point tolerance. Ruleset v4.4 runs beside it in **shadow** on every trade, permanently, and each league can be switched back without a deploy. The trade boxes now show what each team **gives**, the desktop page is bigger, and the site owner gets **Owner mode** (sign in with GitHub). A **Feedback** button ships switched off. The Excel workbook is retired. Notes: `docs/releases/RELEASE_NOTES_v5.0.md`.
 
@@ -154,7 +156,7 @@ The Commissioner area includes:
 - **Correct:** opens the trade in the calculator. The commissioner edits it, the trade's own ruleset re-runs, and **Save correction** (with a required reason) adds a revision.
 - **Reverse:** with a required reason. The trade leaves Trade History but nothing is erased.
 - **Teams** (v2.1): set each team to Human or CPU and give it an owner label (visible only to commissioners). Changes update the team pickers right away and are audited.
-- **Draft picks** (v3.0): who owns each pick, by year and round. Move a pick by hand for a trade made outside the calculator. From v5.1 the draft rolls over by itself when an export shows the new draft class on rosters (the panel says so); **Draft complete** still works. Audited.
+- **Draft picks** (v3.0): who owns each pick, by year and round. Move a pick by hand for a trade made outside the calculator. After each draft, select **Draft complete**, then send a new export. Audited.
 - **Stale-export warning** (v5.1): at the top, when there's been no complete export for 72 hours (changeable by the site owner) or the newest one arrived incomplete.
 - **Feedback** (v5.1): what members sent to this league's commissioner; mark it New, Seen or Done with a note.
 - **Exports** (v3.0): the newest Snallabot exports with their health; **Mark current** records which one the league is on.
@@ -203,9 +205,13 @@ Changing appearance does not change:
 
 ---
 
-## Ruleset v5.0
+## Ruleset v5.1
 
-Ruleset v5.0 is the governing valuation framework from Web Release v5.0. The canonical specification is `docs/rules/CANONICAL_RULESET_v5.0.md` (impact: `docs/validation/REGRESSION_REPORT_v5.0.md`; reasoning and worked trades: `docs/roadmap/v5/V5_PHASE7_PROPOSAL.md`).
+Ruleset v5.1 is the governing valuation framework from Web Release v5.2 (`docs/rules/CANONICAL_RULESET_v5.1.md`). It is Ruleset v5.0 with one change:
+
+- **Cornerstones by position:** the ×1.25 bonus and its verdict protection are full through 26 (HB), 27 (CB, WR, TE, S, EDGE), 28 (OT, DT, IOL, LB) or 29 (QB), then fade over two years. HBs above 90 OVR keep more, up to the OT ages at 95.
+
+The rest is Ruleset v5.0, specified in `docs/rules/CANONICAL_RULESET_v5.0.md` (impact: `docs/validation/REGRESSION_REPORT_v5.0.md`; reasoning and worked trades: `docs/roadmap/v5/V5_PHASE7_PROPOSAL.md`).
 
 - **Contract:** cap hit against the league's usual pay for that position, OVR and experience (an S-curve refit from the league's export after each draft). Bargains are worth up to about 5% more and overpays up to about 5% less, with no tiers. An overpay keeps at least three quarters of the control premium.
 - **Aging by position:** HB from 28; WR, CB, S, LB, EDGE and FB from 30; OT, IOL, TE, DT and QB from 31; K, P and LS from 33. One year later for 80+ OVR.
@@ -299,7 +305,8 @@ Canonical and member-facing Ruleset documentation.
 
 Current governed Ruleset files include:
 
-- `CANONICAL_RULESET_v5.0.md`: the official ruleset from Web v5.0
+- `CANONICAL_RULESET_v5.1.md`: the official ruleset from Web v5.2
+- `CANONICAL_RULESET_v5.0.md`: v5.0, the base of v5.1
 - `CANONICAL_RULESET_v4.4.md`
 - `RULESET_v4.4_COMPLETE_REFERENCE.md`: every v4.4 rule, constant and formula in one place (the pre-v5.0 baseline record; it adds no new rules)
 - `Madden League Trade Calculator - Ruleset v4.4 Complete Reference.docx`: Word version of the complete reference, for easier reading
@@ -311,6 +318,7 @@ The Excel workbook is retired from Web v5.0. The v4.4 workbook was the last one.
 
 Release notes and governed release records.
 
+- `RELEASE_NOTES_v5.2.md`
 - `RELEASE_NOTES_v5.1.md`
 - `RELEASE_NOTES_v5.0.md`
 - `RELEASE_NOTES_v4.5.md`
@@ -441,6 +449,16 @@ A Ruleset version identifies the governed trade-valuation framework.
 ---
 
 ## Release Validation
+
+### Web Release v5.2 / Ruleset v5.1
+
+Full record: `docs/validation/VALIDATION_v5.2.md`.
+
+- Ruleset v4.4 regression: **64 / 64 PASS**. `valuation.js` is unchanged.
+- Ruleset v5 engine (v5.1, v5.0 and v4.4 through its switches): **106 / 106 PASS**
+- Browser scripts: **308 / 308 PASS**
+- Edge Function logic: **248 / 248 PASS**
+- Web v5.2 database (`tests/web-v5.2-db.test.py`): **24 / 24 PASS**; every earlier database suite passes
 
 ### Web Release v5.1 / Ruleset v5.0
 

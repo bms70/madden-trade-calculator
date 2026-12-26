@@ -329,7 +329,7 @@ function historyTradeDetail(trade) {
   `;
 }
 
-// Web v4.0: the posture shown when the trade was submitted. Under Ruleset v5.0
+// Web v4.0: the posture shown when the trade was submitted. Under Ruleset v5
 // it counted in a trade between a human team and a CPU team; otherwise FYI.
 function historyPosture(trade) {
   const posture=trade&&typeof trade.posture==='object'&&trade.posture?trade.posture:null;
@@ -338,7 +338,7 @@ function historyPosture(trade) {
   const asOf=posture.as_of||{};
   const warnings=Array.isArray(posture.warnings)?posture.warnings:[];
   const controls=posture.teams.map(t=>t.control==='HUMAN'?'USER':t.control);
-  const counted=trade.ruleset_version==='v5.0'&&controls.includes('USER')&&controls.includes('CPU');
+  const counted=/^v5\./.test(trade.ruleset_version||'')&&controls.includes('USER')&&controls.includes('CPU');
   const warningText={SELLING_WHILE_WINNING:'is Win-now but gave up players for draft picks',BUYING_WHILE_REBUILDING:'is Rebuilding but traded picks or young players for veterans'};
   return `
     <div class="history-posture">

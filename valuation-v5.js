@@ -1,14 +1,18 @@
 /*
- * Madden League Trade Calculator - Ruleset v5.0 engine
+ * Madden League Trade Calculator - Ruleset v5 engine (v5.1, and v5.0)
  *
- * Official from Web v5.0 (each league's official ruleset can be switched back
- * to v4.4 in Owner mode). valuation.js (Ruleset v4.4) stays frozen and runs in
+ * Ruleset v5.1 is official from Web v5.2 (each league's official ruleset can be
+ * switched back to v4.4 in Owner mode). v5.1 = v5.0 plus one change,
+ * "cornerstone": the cornerstone bonus and its verdict protection fade out by
+ * position instead of ending for everyone after age 26. With that switch off
+ * the engine is Ruleset v5.0 exactly (used to correct trades logged under it).
+ * Rules: docs/rules/CANONICAL_RULESET_v5.1.md. valuation.js (Ruleset v4.4) stays frozen and runs in
  * shadow next to it; corrections use the trade's own ruleset. Tested in Node
  * (tests/ruleset-v5.0-candidate.test.js). Shadow-mode engine in Web v4.5
  * (as v5.0-candidate.1); the values are unchanged since.
  *
  * Rules: docs/roadmap/v5/V5_PHASE7_PROPOSAL.md (agreed 2026-11-28, Gate C).
- * The seven changes from v4.4, each with a switch (true = on):
+ * The changes from v4.4, each with a switch (true = on):
  *   posture     trade posture (human vs CPU only)
  *   ls          long snapper position value
  *   picks       new pick values (1.17-1.32, per-pick 2nd/3rd, 4th-7th)
@@ -16,6 +20,7 @@
  *   aging       decline start age by position
  *   contract    contract S-curve (replaces the cap tiers and their control rule)
  *   verdict     like-for-like swap and 1.5-point tolerance
+ *   cornerstone cornerstone ages by position, with a fade (v5.1)
  * With every switch off the engine reproduces Ruleset v4.4 exactly.
  *
  * Everything is inside one function scope: nothing here clashes with
@@ -28,8 +33,8 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 'v5.0';
-  const CHANGES = ['posture', 'ls', 'picks', 'durability', 'aging', 'contract', 'verdict'];
+  const VERSION = 'v5.1';
+  const CHANGES = ['posture', 'ls', 'picks', 'durability', 'aging', 'contract', 'verdict', 'cornerstone'];
   const EPS = 1e-9;
 
   // --------------------------------------------------------------------------
@@ -120,6 +125,19 @@
   const SWAP_WITHIN = 0.05;
   const POINT_TOLERANCE = 1.5;
 
+  // 8. Cornerstone ages by position (v5.1): [full through, gone at]. The share
+  // of the bonus falls in a straight line between the two ages. Positions not
+  // listed (FB, K, P, LS) keep the v5.0 rule: full through 26, then gone.
+  const CORNERSTONE_AGES = {
+    HB: [26, 29],
+    CB: [27, 30], WR: [27, 30], TE: [27, 30], S: [27, 30], EDGE: [27, 30],
+    OT: [28, 31], DT: [28, 31], IOL: [28, 31], LB: [28, 31],
+    QB: [29, 32]
+  };
+  // An elite HB who hasn't fallen off moves toward the OT ages: not at all at
+  // 90 OVR, fully at 95+.
+  const HB_PROTECTED_AGES = CORNERSTONE_AGES.OT, HB_PROTECT_FROM = 90, HB_PROTECT_FULL = 95;
+
   // --------------------------------------------------------------------------
   // Helpers
   // --------------------------------------------------------------------------
@@ -129,6 +147,12 @@
     let given = (ctx && ctx.switches) || {};
     for (let c of CHANGES) s[c] = given[c] !== false;
     return s;
+  }
+
+  // The switches that make this engine a given ruleset.
+  function switchesFor(ruleset) {
+    if (ruleset === 'v4.4') return Object.fromEntries(CHANGES.map(c => [c, false]));
+    return ruleset === 'v5.0' ? { cornerstone: false } : {};
   }
 
   const blank = v => v === '' || v === null || v === undefined;
@@ -280,9 +304,21 @@
     return { mult, control, z, e, usual: u.usual };
   }
 
-  function scarcity(a) {
-    return +a.age <= 26 && +a.ovr >= 87 && ['Superstar', 'X-Factor'].includes(a.dev) ? 1.25 : 1;
+  // How much of the cornerstone treatment applies: 1 full, 0 none. 87+ OVR and
+  // Superstar or X-Factor, then age (by position in v5.1).
+  function ageShare([full, gone], age) { return Math.max(0, Math.min(1, (gone - age) / (gone - full))); }
+
+  function cornerstoneShare(a, sw) {
+    if (blank(a.age) || !(+a.ovr >= 87) || !['Superstar', 'X-Factor'].includes(a.dev)) return 0;
+    let ages = CORNERSTONE_AGES[a.pos];
+    if (!sw.cornerstone || !ages) return +a.age <= 26 ? 1 : 0;
+    let share = ageShare(ages, +a.age);
+    if (a.pos !== 'HB') return share;
+    let kept = Math.max(0, Math.min(1, (+a.ovr - HB_PROTECT_FROM) / (HB_PROTECT_FULL - HB_PROTECT_FROM)));
+    return share + (ageShare(HB_PROTECTED_AGES, +a.age) - share) * kept;
   }
+
+  function scarcity(a, sw) { return 1 + 0.25 * cornerstoneShare(a, sw); }
 
   function early(a) {
     if (blank(a.league)) return 1;
@@ -332,7 +368,7 @@
       position: positionValue(a.pos, sw),
       dev: DEV[a.dev][ageBand(+a.age)],
       contract: c.mult,
-      scarcity: scarcity(a),
+      scarcity: scarcity(a, sw),
       early: early(a),
       role: role(a),
       aging: aging(a, sw),
@@ -417,15 +453,22 @@
   // Verdict
   // --------------------------------------------------------------------------
 
-  function protectionRank(a) {
+  function protectionRank(a, sw) {
     if (a.type !== 'Player' || a.value <= 0) return 0;
-    if (a.pos === 'QB' && +a.age <= 26 && +a.ovr >= 90 && ['Superstar', 'X-Factor'].includes(a.dev)) return 3;
-    if (+a.age <= 26 && +a.ovr >= 87 && ['Superstar', 'X-Factor'].includes(a.dev)) return 2;
-    return 1;
+    if (cornerstoneShare(a, sw) <= 0) return 1;
+    return a.pos === 'QB' && +a.ovr >= 90 ? 3 : 2;
   }
 
-  function candidate(arr) {
-    let ps = arr.filter(a => a.type === 'Player' && a.value > 0).map(a => ({ ...a, rank: protectionRank(a) }));
+  // Standard 1.10, Cornerstone up to 1.20, Elite QB up to 1.30: the extra over
+  // Standard fades with the cornerstone share.
+  function acquisitionMultiplier(a, sw) {
+    let top = a.rank === 3 ? 1.3 : a.rank === 2 ? 1.2 : 1.1;
+    let share = a.rank >= 2 ? cornerstoneShare(a, sw) : 1;
+    return share >= 1 ? top : 1.1 + (top - 1.1) * share;
+  }
+
+  function candidate(arr, sw) {
+    let ps = arr.filter(a => a.type === 'Player' && a.value > 0).map(a => ({ ...a, rank: protectionRank(a, sw) }));
     ps.sort((a, b) => b.value - a.value || b.rank - a.rank || a.id - b.id);
     return ps[0] || null;
   }
@@ -480,7 +523,7 @@
         correction: correctionText(w, weakSide) });
     }
 
-    let ca = candidate(A.arr), cb = candidate(B.arr);
+    let ca = candidate(A.arr, sw), cb = candidate(B.arr, sw);
     if ((ca && cb && ca.value === cb.value) || (!ca && !cb)) return evenPath(ca ? 'POSITIVE_PLAYER_TIE' : 'NO_ELIGIBLE_PLAYER');
     if (sw.verdict && ca && cb && ca.pos === cb.pos &&
         Math.abs(ca.value - cb.value) / Math.max(ca.value, cb.value) <= SWAP_WITHIN + EPS) {
@@ -490,7 +533,7 @@
     let pc = protectedSide === 'A' ? ca : cb;
     let protectedPkg = protectedSide === 'A' ? A.adj : B.adj;
     let counterPkg = protectedSide === 'A' ? B.adj : A.adj;
-    let m = pc.rank === 3 ? 1.3 : pc.rank === 2 ? 1.2 : 1.1;
+    let m = acquisitionMultiplier(pc, sw);
     let target = protectedPkg * m, ceiling = target * (1 + FAIR_WINDOW);
     let counterSide = protectedSide === 'A' ? 'B' : 'A';
     let w = windowRead(counterPkg, target, ceiling, T, protectedSide, counterSide);
@@ -529,16 +572,16 @@
   // The compact result stored with a trade (trades.shadow) and checked by
   // accept-trade's validateShadow. ctx.curveId names the league curve used.
   const r6 = x => Math.round(x * 1e6) / 1e6;
-  // ruleset 'v4.4' gives the v4.4 result (every change switched off, which is
-  // v4.4 exactly) with the same drivers, for v4.4 in shadow.
-  function shadowResult(sides, ctx, ruleset) {
-    let v44 = ruleset === 'v4.4';
-    let r = evaluate(sides, v44 ? { ...ctx, switches: Object.fromEntries(CHANGES.map(c => [c, false])) } : ctx);
+  // ruleset: 'v4.4' (every change switched off), 'v5.0' or 'v5.1' (default).
+  // v5 is the v5 ruleset the drivers explain: the one compared with v4.4.
+  function shadowResult(sides, ctx, ruleset, v5) {
+    let name = ['v4.4', 'v5.0'].includes(ruleset) ? ruleset : VERSION;
+    let r = evaluate(sides, { ...ctx, switches: switchesFor(name) });
     let v = r.verdict;
     if (v.mode === 'INCOMPLETE') return null;
     return {
-      engine: v44 ? 'v4.4' : VERSION,
-      ruleset: v44 ? 'v4.4' : 'v5.0',
+      engine: name,
+      ruleset: name,
       curve_id: (ctx && ctx.curveId) || null,
       A: { raw: r6(r.A.raw), adj: r6(r.A.adj) },
       B: { raw: r6(r.B.raw), adj: r6(r.B.adj) },
@@ -547,13 +590,14 @@
       mode: v.mode,
       tier: v.tier || null,
       favored: v.favored || null,
-      drivers: drivers(sides, ctx),
+      drivers: drivers(sides, { ...ctx, switches: switchesFor(name === 'v4.4' ? v5 : name) }),
       assets: { A: r.A.arr.map(a => r6(a.value)), B: r.B.arr.map(a => r6(a.value)) }
     };
   }
 
   const api = {
-    VERSION, CHANGES, POINT_TOLERANCE, SWAP_WITHIN, DEFAULT_CURVE,
+    VERSION, CHANGES, POINT_TOLERANCE, SWAP_WITHIN, DEFAULT_CURVE, CORNERSTONE_AGES, switchesFor,
+    cornerstoneShare: (a, ctx) => cornerstoneShare(a, switchesOf(ctx)),
     erf, pickValue, pickBase: (a, ctx) => pickBase(a, switchesOf(ctx)), geometricPick, tierAverage,
     usualCap, curveGroup, contract: (a, ctx) => contract(a, ctx, switchesOf(ctx)),
     aging: (a, ctx) => aging(a, switchesOf(ctx)), durability: (a, ctx) => durability(a, switchesOf(ctx)),
