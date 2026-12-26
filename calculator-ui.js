@@ -208,6 +208,21 @@ function esc(s) {
   return String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))
 }
 
+function escAttr(s) {
+  return esc(s).replace(/"/g,'&quot;')
+}
+
+// Every word typed has to appear in the player's label, ignoring case,
+// accents and punctuation: "stingley", "cb 94" and "d'andre" all work.
+function pickerWords(text) {
+  return String(text??'').normalize('NFD').replace(/[\u0300-\u036f.'\u2019-]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+}
+
+function pickerMatches(label,text) {
+  let have=pickerWords(label);
+  return pickerWords(text).every(w=>have.some(h=>h.startsWith(w)))
+}
+
 // Web v3.0: "Whose pick" in League mode (league-mode.js pickField).
 function pickFieldHtml(side,a) {
   let f=window.LeagueMode?window.LeagueMode.pickField(side,a):{tracking:false};
@@ -232,7 +247,10 @@ function pickerHtml(side,a) {
   if(!p.enabled)return '';
   let hint=p.loading?'Loading players...':p.error?p.error:!p.options.length?'No players in the current export':`${p.team} players`;
   let picked=a.source&&a.source.roster_id?' picked':'';
-  return `<label class="picker${picked}">Pick a player<input data-k="pick_player" list="roster-${a.id}" placeholder="${esc(hint)}" autocomplete="off"${p.loading||!p.options.length?' disabled':''}><datalist id="roster-${a.id}">${p.options.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist></label>`
+  let off=p.loading||!p.options.length;
+  // The page's own list (not a browser datalist, which some browsers and
+  // phones don't show or don't report a choice from).
+  return `<div class="picker${picked}"><label>Pick a player<input type="text" data-k="pick_player" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="roster-${a.id}" placeholder="${esc(off?hint:`Search ${hint}`)}" autocomplete="off" autocapitalize="none" spellcheck="false"${off?' disabled':''}></label><div class="picker-list" id="roster-${a.id}" role="listbox" aria-label="${esc(hint)}" hidden>${p.options.map(o=>`<button type="button" role="option" tabindex="-1" class="picker-option" data-pick="${escAttr(o)}">${esc(o)}</button>`).join('')}<div class="picker-none" hidden>No player matches. Fill in the fields by hand, or check the team.</div></div></div>`
 }
 
 function fieldLabel(a,k,label) {
@@ -420,6 +438,8 @@ function render() {
   // A redraw the member didn't ask for (a roster, picks or curve arriving)
   // must not close the card they have open.
   let openId=document.querySelector('.asset.open')?.dataset.id;
+  // ... or lose the name being typed in Pick a player.
+  let typing=document.activeElement?.dataset?.k==='pick_player'?document.activeElement.value:null;
   closeAcceptConfirmation();
   // The outcome line belongs to the trade it was for: editing the trade clears it.
   if(tradeResultKey!==null&&!loggingTrade&&currentSubmissionKey()!==tradeResultKey)showTradeResult('','');
@@ -516,7 +536,78 @@ function render() {
   if(ver)ver.textContent=`Web Release v5.2 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
   if(window.FairTrades)window.FairTrades.paint(waiting?'SET ROLES':v.v);
   bindCards();
-  if(openId)document.querySelector(`.asset[data-id="${openId}"]`)?.classList.add('open')
+  if(openId)document.querySelector(`.asset[data-id="${openId}"]`)?.classList.add('open');
+  if(typing!==null&&typing!==undefined) {
+    let box=document.querySelector(`.asset[data-id="${openId}"] [data-k="pick_player"]`);
+    if(box&&!box.disabled) { box.value=typing; box.focus(); }
+  }
+}
+
+// "Pick a player": opens on focus, narrows as you type, and fills every field
+// (roles excepted) from the player clicked, tapped or chosen with Enter.
+function bindPicker(box) {
+  let input=box.querySelector('input'),
+    list=box.querySelector('.picker-list'),
+    none=box.querySelector('.picker-none'),
+    options=[...box.querySelectorAll('.picker-option')],
+    active=-1;
+  let visible=()=>options.filter(o=>!o.hidden);
+  let mark=i=> {
+    let v=visible();
+    active=v.length?Math.max(0,Math.min(i,v.length-1)):-1;
+    options.forEach(o=>o.setAttribute('aria-selected','false'));
+    if(active>=0) {
+      v[active].setAttribute('aria-selected','true');
+      list.scrollTop=v[active].offsetTop-list.offsetTop-list.clientHeight/2;
+    }
+  };
+  let show=()=> {
+    options.forEach(o=>o.hidden=!pickerMatches(o.dataset.pick,input.value));
+    none.hidden=visible().length>0;
+    list.hidden=false;
+    input.setAttribute('aria-expanded','true');
+    mark(0);
+  };
+  let hide=()=> {
+    list.hidden=true;
+    input.setAttribute('aria-expanded','false');
+  };
+  let choose=label=> {
+    let c=box.closest('.asset'),
+      side=c.dataset.side,
+      a=state[side].find(x=>x.id==c.dataset.id);
+    if(!a||!window.LeagueMode||!window.LeagueMode.applyPick(side,a,label)) {
+      $('#status').textContent='Choose a player from the list.';
+      return;
+    }
+    $('#status').textContent=`Filled in ${a.name}. Now choose both roles.`;
+    input.onblur=null;
+    input.blur();
+    render();
+  };
+  input.onfocus=show;
+  input.onclick=show;
+  input.oninput=show;
+  input.onkeydown=e=> {
+    if(e.key==='ArrowDown'||e.key==='ArrowUp') {
+      e.preventDefault();
+      if(list.hidden)show();
+      else mark(active+(e.key==='ArrowDown'?1:-1));
+    } else if(e.key==='Enter') {
+      e.preventDefault();
+      let v=visible();
+      if(!list.hidden&&v[active])choose(v[active].dataset.pick);
+    } else if(e.key==='Escape')hide();
+  };
+  // Leaving the box fills a name that fits one player; anything else stays typed.
+  input.onblur=()=> {
+    hide();
+    let v=input.value.trim()?options.filter(o=>pickerMatches(o.dataset.pick,input.value)):[];
+    if(v.length===1)setTimeout(()=> { if(input.isConnected)choose(v[0].dataset.pick) },0);
+  };
+  // Keep the focus in the box while a choice is clicked.
+  list.onmousedown=e=>e.preventDefault();
+  options.forEach(o=>o.onclick=()=>choose(o.dataset.pick));
 }
 
 function bindCards() {
@@ -527,7 +618,10 @@ function bindCards() {
     });
     a.classList.toggle('open')
   });
+  $$('.picker').forEach(bindPicker);
   $$('.editor input,.editor select').forEach(el=>el.onchange=()=> {
+    // The picker has its own handlers (bindPicker).
+    if(el.dataset.k==='pick_player')return;
     let card=el.closest('.asset'),
       side=card.dataset.side,
       a=state[side].find(x=>x.id==card.dataset.id);
@@ -535,9 +629,6 @@ function bindCards() {
     if(a.type==='Draft Pick'&&['timing','round','pick_number','tier'].includes(k)) {
       // Web v3.1: rebuild the v4.4 pick label from Timing / Round / Pick number / Projected.
       setPickPart(a,k,el.value);
-    } else if(k==='pick_player') {
-      // Web v4.5: fill every field (roles excepted) from the chosen player.
-      if(!(window.LeagueMode&&window.LeagueMode.applyPick(side,a,el.value)))$('#status').textContent='Choose a player from the list.';
     } else {
       a[k]=el.value;
       // A new Draft Pick starts as pick 1.01 in the current draft.

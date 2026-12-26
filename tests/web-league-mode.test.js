@@ -1574,6 +1574,47 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     check('Try it: refused during a correction', FT.state.active === null && fel('#lessonStatus').textContent.includes('Finish or cancel the correction') && frun('state.A.length') === 1);
     frun('window.CommissionerArea = __area;');
 
+    // Pick a player: the page's own list, searched by any words in the label.
+    const pm = (label, text) => frun(`pickerMatches(${JSON.stringify(label)}, ${JSON.stringify(text)})`);
+    check('picker search: last name, position and OVR, any order or case', pm('Derek Stingley Jr · CB 94', 'stingley') && pm('Derek Stingley Jr · CB 94', 'CB 94') && pm('Derek Stingley Jr · CB 94', 'jr derek') && !pm('Derek Stingley Jr · CB 94', 'safety'));
+    check('picker search: accents, apostrophes and periods are ignored', pm("D'Andre Müller Jr. · WR 88 · IR", 'dandre muller') && pm("D'Andre Müller Jr. · WR 88 · IR", "d'andre") && pm('A.J. Brown · WR 90', 'aj brown') && pm('Anyone · QB 70', ''));
+    check('picker: no browser datalist (it did not report a choice everywhere)', !uiSrc.includes('<datalist') && uiSrc.includes('class="picker-option"'));
+
+    // One card: opening, clicking, Enter, and leaving the box.
+    {
+      const mk = label => ({ dataset: { pick: label }, hidden: false, offsetTop: 0, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } });
+      const opts = ['Al Ace · QB 90', 'Bo Ball · WR 80', 'Bo Bell · CB 70'].map(mk);
+      const input = { value: '', isConnected: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, blur() {} };
+      const list = { hidden: true, scrollTop: 0, offsetTop: 0, clientHeight: 100 };
+      const none = { hidden: true };
+      fw.ctx.__box = { querySelector: q => q === 'input' ? input : q === '.picker-list' ? list : none, querySelectorAll: () => opts, closest: () => ({ dataset: { side: 'B', id: '1' } }) };
+      fw.ctx.__chosen = [];
+      fw.ctx.setTimeout = setTimeout;
+      frun("window.__LM = LeagueMode; window.LeagueMode = Object.assign({}, __LM, { applyPick: (side, a, label) => { __chosen.push(side + '|' + label); a.name = label; return true; } }); state = { A: [], B: [Object.assign(emptyAsset(), { id: 1 })] }; bindPicker(__box);");
+      const key = k => input.onkeydown({ key: k, preventDefault() {} });
+      input.onfocus();
+      check('picker: opens on focus with every player', !list.hidden && opts.every(o => !o.hidden));
+      input.value = 'bo'; input.oninput();
+      check('picker: typing narrows the list', opts.map(o => o.hidden).join() === 'true,false,false');
+      key('ArrowDown'); key('Enter');
+      check('picker: arrows and Enter choose', fw.ctx.__chosen.join() === 'B|Bo Bell · CB 70');
+      frun('bindPicker(__box);');
+      opts[1].onclick();
+      check('picker: clicking a player chooses him', fw.ctx.__chosen.at(-1) === 'B|Bo Ball · WR 80');
+      frun('bindPicker(__box);');
+      input.value = 'ace'; input.onfocus(); input.onblur();
+      await new Promise(r => setTimeout(r, 5));
+      check('picker: leaving the box fills a name that fits one player', fw.ctx.__chosen.at(-1) === 'B|Al Ace · QB 90' && list.hidden);
+      frun('bindPicker(__box);');
+      const n = fw.ctx.__chosen.length;
+      input.value = 'bo'; input.onfocus(); input.onblur();
+      await new Promise(r => setTimeout(r, 5));
+      check('picker: a name that fits several is left as typed', fw.ctx.__chosen.length === n && input.value === 'bo');
+      input.value = 'zzz'; input.onfocus();
+      check('picker: says so when nobody matches', none.hidden === false);
+      frun('window.LeagueMode = __LM;');
+    }
+
     // Both teams chosen: their rosters load before any card is opened.
     const asked = [];
     const rw2 = makeWindow({ storage: { ...storage, leagueRosterPlayers: async (n, id) => { asked.push(id); return { ok: true, players: [] }; } } });
