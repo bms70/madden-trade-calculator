@@ -258,7 +258,7 @@ function rolesText(list) {
 
 function roleHtml(a,k,label) {
   let missing=!a[k]&&needsRoles(a);
-  return `<label${missing?' class="role-needed"':''}>${label}<select data-k="${k}"><option value="">${missing?'Choose...':''}</option>${opts(['Starter','Backup'],a[k])}</select></label>`
+  return `<label${missing?' class="role-needed"':''}>${label}<select data-k="${k}"><option value="">${missing?'Choose':''}</option>${opts(['Starter','Backup'],a[k])}</select></label>`
 }
 
 function injuryHtml(a) {
@@ -417,6 +417,9 @@ function acceptDisabled(v) {
 function render() {
   // A Fair Trades lesson never carries over into League mode.
   if(window.FairTrades)window.FairTrades.guard();
+  // A redraw the member didn't ask for (a roster, picks or curve arriving)
+  // must not close the card they have open.
+  let openId=document.querySelector('.asset.open')?.dataset.id;
   closeAcceptConfirmation();
   // The outcome line belongs to the trade it was for: editing the trade clears it.
   if(tradeResultKey!==null&&!loggingTrade&&currentSubmissionKey()!==tradeResultKey)showTradeResult('','');
@@ -512,7 +515,8 @@ function render() {
   let ver=document.querySelector('.ver');
   if(ver)ver.textContent=`Web Release v5.2 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
   if(window.FairTrades)window.FairTrades.paint(waiting?'SET ROLES':v.v);
-  bindCards()
+  bindCards();
+  if(openId)document.querySelector(`.asset[data-id="${openId}"]`)?.classList.add('open')
 }
 
 function bindCards() {
@@ -578,6 +582,8 @@ $$('.add').forEach(b=>b.onclick=()=> {
   if(state[side].length<6) {
     let a=emptyAsset();
     state[side].push(a);
+    // Only the new card opens.
+    $$('.asset').forEach(x=>x.classList.remove('open'));
     render();
     requestAnimationFrame(()=>document.querySelector(`.asset[data-id="${a.id}"]`).classList.add('open'))
   }
