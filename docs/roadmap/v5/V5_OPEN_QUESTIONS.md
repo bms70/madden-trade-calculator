@@ -2,12 +2,13 @@
 
 Running log of v5.0 planning questions. Questions the commissioner skipped get a stated assumption under "Assumed" until they're confirmed. Answered questions keep their answer and date.
 
-Last updated: 2026-12-26 (Q55–Q57 and Q60–Q62 answered; Q58 and Q59 tabled with the pick values).
+Last updated: 2026-12-26 (Q55–Q57 and Q60–Q62 answered; Q58 and Q59 tabled with the pick values; Q63 opened).
 
 ## Open
 
 | # | Question | Blocks | Doc |
 |---|---|---|---|
+| 63 | Offseason fade: Q19 says posture steps down at each stage (re-signing, free agency, draft, preseason). Rulesets v5.0 and v5.1 keep it at full strength through every offseason stage and fade it only in preseason. Keep that, or step it down from re-signing on? Changing it is a ruleset change | Needs the real `stageIndex` values (#24) from the first offseason exports | `docs/rules/CANONICAL_RULESET_v5.0.md` |
 
 ## Future enhancements (not scheduled)
 
