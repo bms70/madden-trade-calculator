@@ -1500,6 +1500,14 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     frun(`state = { A: [${P1()}, ${P1()}], B: [${P1()}] }; render();`);
     check('roles: three or more are counted, not listed', fel('#gap').textContent === '3 players still need both roles');
 
+    // A redraw nobody asked for (a roster arriving) keeps the open card open.
+    const cardEl = fakeElement('.asset');
+    cardEl.dataset = { id: '4242' };
+    fw.document.elements.set('.asset.open', cardEl);
+    frun('render();');
+    check('redraw: the open card is opened again', fel('.asset[data-id="4242"]').classList.contains('open'));
+    fw.document.elements.delete('.asset.open');
+
     // The same rule in League mode: Submit stays off, and the form will not open.
     frun("LeagueMode.state.mode = 'LEAGUE'; LeagueMode.state.entered = " + JSON.stringify({ ...LEAGUE, officialRuleset: 'v5.1' }) + "; LeagueMode.state.teams = " + JSON.stringify(TEAMS) + `; LeagueMode.state.teamA = '${TEAMS[0].team_id}'; LeagueMode.state.teamB = '${TEAMS[1].team_id}';`);
     frun(`state = { A: [${P1()}], B: [${PK}] }; render(); document.querySelector('#acceptConfirm').hidden = true; openAcceptConfirmation();`);
@@ -1565,6 +1573,16 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     FT.tryIt(btn);
     check('Try it: refused during a correction', FT.state.active === null && fel('#lessonStatus').textContent.includes('Finish or cancel the correction') && frun('state.A.length') === 1);
     frun('window.CommissionerArea = __area;');
+
+    // Both teams chosen: their rosters load before any card is opened.
+    const asked = [];
+    const rw2 = makeWindow({ storage: { ...storage, leagueRosterPlayers: async (n, id) => { asked.push(id); return { ok: true, players: [] }; } } });
+    load(rw2, PAGE);
+    vm.runInContext("LeagueMode.state.mode = 'LEAGUE';", rw2.ctx);
+    rw2.document.querySelector('#leagueInput').value = 'Sample League';
+    await rw2.document.querySelector('#leagueEntry').onsubmit({ preventDefault() {} });
+    for (const [id, t] of [['#teamA', TEAMS[0]], ['#teamB', TEAMS[1]]]) { const s2 = rw2.document.querySelector(id); s2.value = t.team_id; s2.onchange(); }
+    check('picker: both rosters are fetched once both teams are chosen', asked.slice().sort().join() === [TEAMS[0].team_id, TEAMS[1].team_id].sort().join(), asked.join());
 
     const page = read('index.html');
     const panel = page.slice(page.indexOf('<section id="fair"'), page.indexOf('<section id="rules"'));

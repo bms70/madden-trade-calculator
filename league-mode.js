@@ -921,6 +921,9 @@
         refresh();
         loadPicks();
         loadPosture();
+        // Both teams chosen: fetch their players now, so Pick a player is ready
+        // when the first card opens.
+        if (teamsReady()) { loadRoster(league.teamA); loadRoster(league.teamB); }
       };
     }
 
