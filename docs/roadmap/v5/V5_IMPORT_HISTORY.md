@@ -36,7 +36,7 @@ Key: (`payload_id`, `roster_id`). `roster_id` is Madden's `rosterId`, which is s
 | Contract | `contract_length`, `contract_salary`, `contract_bonus` (dollars, totals), `cap_release_penalty` (units of $10,000), `cap_release_net_savings` (dollars), `re_sign_status` |
 | Bookkeeping | `league_id`, `snapshot_id`, `received_at` |
 
-Values that aren't whole numbers or true/false are stored as blank, not guessed. `draftRound`, `draftPick` and `rookieYear` are left out because they're unreliable (see `V5_FIELD_MAPPING.md`).
+Values that aren't whole numbers or true/false are stored as blank, not guessed. `rookieYear` and `draftRound` are kept since Web v5.1 and `draftPick` since 2026-12-26 (as `rookie_year`, `draft_round` and `draft_pick`), all as exported. Read `V5_FIELD_MAPPING.md` before using them: round and pick are stored one too high, and `rookieYear` is unreliable.
 
 ### `team_history`: one row per team per standings payload
 

@@ -149,6 +149,9 @@ TEAM_IDS = [t["teamId"] for t in json.loads(LEAGUETEAMS)["leagueTeamInfoList"]]
 record("leagueteams", LEAGUETEAMS)
 act("LOAD_TEAMS", LEAGUE_ID)
 act("SETUP_PICKS", LEAGUE_ID, {"draft_year": 2028})
+# Off by default since 20261226190000 (tests/manual-draft-rollover-db.test.py);
+# turned on here to test the automatic rollover itself.
+psql(f"update leagues set auto_draft_rollover = true where id = '{LEAGUE_ID}';")
 TEAM_A, TEAM_B = psql(f"select string_agg(id::text, ',' order by external_team_id) from (select id, external_team_id from league_teams where league_id = '{LEAGUE_ID}' order by external_team_id limit 2) x;").split(",")
 psql(f"update league_teams set controlled_by = 'USER' where id = '{TEAM_A}'; update league_teams set controlled_by = 'CPU' where id = '{TEAM_B}';")
 

@@ -2,7 +2,7 @@
 
 Running log of v5.0 planning questions. Questions the commissioner skipped get a stated assumption under "Assumed" until they're confirmed. Answered questions keep their answer and date.
 
-Last updated: 2026-11-29 (Web v5.1 decisions Q49–Q54).
+Last updated: 2026-12-26 (offseason decisions Q55–Q57).
 
 ## Open
 
@@ -37,6 +37,9 @@ Last updated: 2026-11-29 (Web v5.1 decisions Q49–Q54).
 
 | Question | Answer |
 |---|---|
+| **Automatic draft rollover this offseason? (Q57)** (2026-12-26) | **Off; the commissioner selects Draft complete.** Madden labels this season's rookies with next year, so the automatic signal would have fired before the draft. Draft pick numbers are now stored too (`20261226190000_manual_draft_rollover_and_pick_number.sql`) |
+| **Trading expiring players after the season? (Q55)** (2026-12-26) | **Believed not possible:** they have to be traded by the in-season deadline, then they re-sign or become free agents (to confirm in the first offseason). No calculator change |
+| **Is trade #20 real? (Q56)** (2026-12-26) | **Yes**, a real trade that was also used as a test. It stands |
 | **Starter role from the export?** (2026-11-29) | **Dropped.** Snallabot's export has no depth chart (checked all 40 routes and 133 player fields). A depth chart rebuilt from OVR by position was proposed and declined. Roles stay typed |
 | **Web v5.1 decisions (Q49–Q54)?** (2026-11-29) | **Draft rollover:** automatic when 100+ rostered players have the current draft year as their rookie year, audited with a notice; the Draft complete button stays. **Stale export:** the league advances about every couple of days, but it varies, so the warning comes after **72 hours** (changeable per league). **Members' Draft picks:** the two chosen teams only. **League feedback:** members choose site or commissioner; the owner sees everything. **Owner tally:** counts plus "waiting for a call" (`V5_WEB_V5.1_SPEC.md`) |
 | **Web v5.1 scope?** (2026-11-29) | **Automatic draft rollover, stale-export alert, Owner shadow tally, members' Draft picks, pick origin in Trade History, Feedback on plus league feedback** (`V5_WEB_V5.1_SPEC.md`). Bigger phone text not needed (mobile text is fine). Depth-chart starter role tabled for research |
