@@ -2,7 +2,7 @@
 
 Running log of v5.0 planning questions. Questions the commissioner skipped get a stated assumption under "Assumed" until they're confirmed. Answered questions keep their answer and date.
 
-Last updated: 2026-12-26 (Q55–Q57, Q60–Q62 and Q64 answered; Q58 and Q59 tabled with the pick values; Q63 open; enhancements 31–34 and league feedback moved to Answered, all built).
+Last updated: 2026-12-26 (Q55–Q57, Q60–Q62, Q64 and Q65 answered; Q58 and Q59 tabled with the pick values; Q63 open; enhancements 31–34 and league feedback moved to Answered, all built).
 
 ## Open
 
@@ -35,6 +35,7 @@ Last updated: 2026-12-26 (Q55–Q57, Q60–Q62 and Q64 answered; Q58 and Q59 tab
 
 | Question | Answer |
 |---|---|
+| **Quantity for quality below the cornerstone line? (Q65)** (2026-12-26) | **Require both roles, and flag the pile for the commissioner.** With roles blank, four 76 OVR players were FAIR for an 87 OVR Star WR; set honestly, backups come out UNFAIR or LEAGUE-BREAKING. No ruleset change. Known limits: a wrong role can't be detected (the export has no depth chart), and five 78 OVR backups are still FAIR for that WR. If the **Check these roles** flag keeps coming up, consider a stronger package discount in the next ruleset |
 | **Contract curve refit method? (Q64)** (2026-12-26) | **Match the original.** The refit after Draft complete, and Owner mode's Compare and Refit, use roster and injured-reserve players and the sample standard deviation, as the week 9 curve did (`20261226220000_contract_curve_refit_method.sql`). On the week 20 export the old method would have moved player values by 0.05% on average and about 1% at most (groups under 10 players not measured) |
 | **Per-pick 2nd and 3rd values? (Q34)** | **Live in Ruleset v5.0** (2026-11-29): 2.01–2.32 = 47–31, 3.01–3.32 = 18–13 |
 | **"Gives" layout? (Q32)** | **Live in Web v5.0** (2026-11-29). Each box shows what that team gives. Display only; stored trades are unchanged |

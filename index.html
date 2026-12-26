@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=5.2.1">
+    <link rel="stylesheet" href="styles.css?v=5.2.2">
   </head>
   <body>
     <header class="top">
@@ -22,6 +22,7 @@
         <nav class="tabs" aria-label="Primary">
           <button type="button" class="tab active" data-tab="calc">Calculator</button>
           <button type="button" class="tab" data-tab="howto">How to Use</button>
+          <button type="button" class="tab" data-tab="fair">Fair Trades</button>
           <button type="button" class="tab" data-tab="rules">Rules</button>
           <button type="button" class="tab" data-tab="history">Trade History</button>
           <button type="button" class="tab" data-tab="commissioner">Commissioner</button>
@@ -61,6 +62,17 @@
             <button type="button" class="btn accept-confirm-button" id="saveCorrection">Save correction</button>
           </div>
           <div class="correction-status" id="correctionStatus"></div>
+        </section>
+        <section class="lesson-bar" id="lessonBar" aria-live="polite" hidden>
+          <strong id="lessonTitle"></strong>
+          <span id="lessonText"></span>
+          <span class="lesson-hint" id="lessonHint"></span>
+          <div class="lesson-actions">
+            <button type="button" class="btn" id="lessonAnswer">Show a fair version</button>
+            <button type="button" class="btn" id="lessonRestart">Start over</button>
+            <button type="button" class="btn" id="lessonNext">Next lesson</button>
+            <button type="button" class="btn" id="lessonEnd">End lesson</button>
+          </div>
         </section>
         <section class="result">
           <div class="score"><small id="alabel">USER TEAM GIVES</small><strong id="atotal">0.0</strong></div>
@@ -152,14 +164,16 @@
         <div class="rulesintro"><strong>How to use the calculator.</strong> Enter what each team
           <em>gives</em>, complete the required fields, and use Adjusted Value, the verdict, and Trade
           Analysis to understand the deal. Want more detail? See the
-          <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Using-the-Calculator" target="_blank" rel="noopener">full guide on the wiki</a>.</div>
+          <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Using-the-Calculator" target="_blank" rel="noopener">full guide on the wiki</a>.
+          Not sure what to offer? Start with
+          <button type="button" class="link-button" id="openFairTrades">Fair Trades</button>.</div>
         <div class="rulesgrid">
           <div class="rulecard">
             <h2>Quick Start</h2>
             <ol>
               <li>Add assets under the team that gives them up.</li>
               <li>Choose Player or Draft Pick for each asset.</li>
-              <li>Complete the fields for that asset.</li>
+              <li>Complete the fields for that asset. Every player needs both roles.</li>
               <li>Review the adjusted values and verdict.</li>
               <li>Expand Trade Analysis when you want the explanation.</li>
               <li>In League mode, select <b>Submit to league</b> once the trade is agreed.</li>
@@ -193,9 +207,9 @@
           <div class="rulecard">
             <h2>Adding a Player</h2>
             <p>Choose <b>Player</b>. The card will show the player fields. OVR, age, position, and development
-              trait are required before the player contributes value.</p>
-            <p>Cap hit, years remaining, years in league, current role, and projected role refine the
-              valuation.</p>
+              trait are required before the player contributes value, and both roles are required before
+              you see a verdict.</p>
+            <p>Cap hit, years remaining, and years in league refine the valuation.</p>
             <p><b>Years left</b> must be 1 or more; enter 1 for a contract in its final year.</p>
             <p><b>Rookie note:</b> enter <b>0</b> for Years in League to apply Year 0 rookie treatment. Blank
               is not Year 0.</p>
@@ -206,7 +220,9 @@
             <p><b>Injury rating</b> (optional) is filled by the picker in League mode. Under Ruleset v5.1 a
               rating below 88 lowers the player's value a little (down to 8% at 75 or below); blank means no
               change.</p>
-            <p><b>Current role / Projected role:</b> a <b>starter</b> is first on the depth chart at his spot. See
+            <p><b>Current role / Projected role</b> (both required): a <b>starter</b> is first on the depth chart
+              at his spot. Current is his spot now; Projected is his spot on the new team. A backup is worth
+              less than a starter. The verdict says <b>SET ROLES</b> until every player has both. See
               <b>Who Counts as a Starter</b> below.</p>
           </div>
           <div class="rulecard">
@@ -236,7 +252,7 @@
             <ul>
               <li>Blank Years in League is neutral and is not Year 0.</li>
               <li>Blank Years Remaining counts as a contract in its final year (no control premium).</li>
-              <li>Either blank role means no role adjustment.</li>
+              <li>Roles have no default: every player needs both.</li>
               <li>Blank Draft Timing means Current draft, except a Future 1st, which means Next year.</li>
               <li>Blank cap hit: under Ruleset v5.1 it counts as the usual price for that player (so does $0);
                 under v4.4 it counts as $0M.</li>
@@ -298,8 +314,9 @@
           <div class="rulecard">
             <h2>Common Mistakes</h2>
             <ul>
-              <li>Entering assets on the side sending them instead of receiving them.</li>
+              <li>Entering an asset under the team that gets it. Put it under the team that gives it up.</li>
               <li>Leaving required player information blank.</li>
+              <li>Marking a player as a starter when he won't start for the new team. The commissioner checks.</li>
               <li>Leaving Years in League blank when you mean Year 0.</li>
               <li>Looking only at Raw Value.</li>
               <li>Assuming more low-value assets automatically fix a trade.</li>
@@ -316,6 +333,49 @@
         </div>
         <p class="disclosure">Calculations use full internal precision. Display rounding does not determine
           the verdict. For valuation policy, thresholds, multipliers, and point values, use the Rules tab.</p>
+      </section>
+      <section id="fair" class="panel" hidden>
+        <div class="rulesintro"><strong>How to build a fair trade.</strong> Fair doesn't mean even. The team
+          getting the best player in the deal pays extra for him. These trades are made up; select
+          <b>Try it</b> to fix one yourself in Practice mode. Nothing is logged.</div>
+        <div class="rulesgrid">
+          <div class="rulecard">
+            <h2>Do This Every Time</h2>
+            <ol>
+              <li><b>Find the best player in the deal.</b> Whoever gets him pays extra: about 10%, and up to
+                30% for a young superstar.</li>
+              <li><b>Pay with one strong piece first,</b> then add something small. Each extra piece counts for
+                less than the one before it.</li>
+              <li><b>Read the verdict.</b> The team it favors is getting too much.</li>
+              <li><b>Fix one piece at a time.</b> Add a little to the side that's short, or take a little off
+                the side that's over. Stop when it says FAIR.</li>
+            </ol>
+          </div>
+          <div class="rulecard">
+            <h2>Reading the Verdict</h2>
+            <p><b>FAIR:</b> you're done.</p>
+            <p><b>QUESTIONABLE:</b> close. A small piece usually fixes it.</p>
+            <p><b>UNFAIR:</b> you're off by a real piece. Add or remove one good asset.</p>
+            <p><b>LEAGUE-BREAKING:</b> start over with a different main piece.</p>
+            <p>If it <b>favors you</b>, give more. If it <b>favors them</b>, you're overpaying. Open
+              <b>Trade Analysis</b> and read <b>Suggested Correction</b> to see how many points you're off.</p>
+          </div>
+          <div class="rulecard wide">
+            <h2>Before You Offer It</h2>
+            <ul>
+              <li>Set both roles honestly. Will he really start for the new team?</li>
+              <li>Check the age. Players lose value fast once they start to decline.</li>
+              <li>Enter the years left. A longer contract is worth more.</li>
+              <li>Choose the right draft. A pick next year or later is worth less than one now.</li>
+              <li>Would you say yes if you ran the other team? Ask that most of all with a CPU team.</li>
+            </ul>
+          </div>
+        </div>
+        <h2 class="lesson-heading">Four trades to fix</h2>
+        <div class="status" id="lessonStatus" aria-live="polite"></div>
+        <div class="rulesgrid" id="lessonList"></div>
+        <p class="disclosure">Trading is hard on purpose. For the values and thresholds, use the Rules tab.
+          This guide is also <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Build-a-Fair-Trade" target="_blank" rel="noopener">on the wiki</a>.</p>
       </section>
       <section id="rules" class="panel" hidden>
         <div class="rulesintro"><strong>Ruleset v5.1 member guide.</strong> Ruleset v5.1 is the official ruleset
@@ -748,17 +808,18 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=5.2.1"></script>
-    <script src="./storage.js?v=5.2.1"></script>
-    <script src="./theme.js?v=5.2.1"></script>
-    <script src="./valuation.js?v=5.2.1"></script>
-    <script src="./valuation-v5.js?v=5.2.1"></script>
-    <script src="./league-mode.js?v=5.2.1"></script>
-    <script src="./ruleset.js?v=5.2.1"></script>
-    <script src="./calculator-ui.js?v=5.2.1"></script>
-    <script src="./trade-history.js?v=5.2.1"></script>
-    <script src="./commissioner.js?v=5.2.1"></script>
-    <script src="./owner.js?v=5.2.1"></script>
-    <script src="./feedback.js?v=5.2.1"></script>
+    <script src="./supabase-config.js?v=5.2.2"></script>
+    <script src="./storage.js?v=5.2.2"></script>
+    <script src="./theme.js?v=5.2.2"></script>
+    <script src="./valuation.js?v=5.2.2"></script>
+    <script src="./valuation-v5.js?v=5.2.2"></script>
+    <script src="./league-mode.js?v=5.2.2"></script>
+    <script src="./ruleset.js?v=5.2.2"></script>
+    <script src="./calculator-ui.js?v=5.2.2"></script>
+    <script src="./fair-trades.js?v=5.2.2"></script>
+    <script src="./trade-history.js?v=5.2.2"></script>
+    <script src="./commissioner.js?v=5.2.2"></script>
+    <script src="./owner.js?v=5.2.2"></script>
+    <script src="./feedback.js?v=5.2.2"></script>
   </body>
 </html>

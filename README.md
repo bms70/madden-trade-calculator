@@ -29,19 +29,24 @@ Trading is difficult on purpose. The calculator teaches members to build fair tr
 
 Notes for each release are in `docs/releases/`, and test results are in `docs/validation/`. Older releases are in `archive/`.
 
-Since v5.2 launched, two fixes went live the same day: the automatic draft rollover from v5.1 is switched off (the commissioner selects **Draft complete**), and last season's record counts in the offseason and preseason.
+Since v5.2 launched, on 2026-12-26:
+
+- The automatic draft rollover from v5.1 is switched off. The commissioner selects **Draft complete**.
+- Last season's record counts in the offseason and preseason.
+- The **Fair Trades** tab teaches how to build a fair trade, with four made-up trades to fix.
+- Every player needs both roles before there's a verdict.
 
 ---
 
 ## Using It
 
-**Practice** is the default. Try any trade; nothing is logged.
+**Practice** is the default. Try any trade; nothing is logged. New to this? Start with the **Fair Trades** tab.
 
 **League mode:**
 
 1. Type the league's name and select **Enter**. The name is the access: there are no member accounts.
 2. Choose **Your team** and the **Other team**.
-3. Build the trade. Each box shows what that team **gives**. **Pick a player** fills a player from the league's latest export, and every field stays editable.
+3. Build the trade. Each box shows what that team **gives**. **Pick a player** fills a player from the league's latest export, and every field stays editable. Set each player's current and projected role yourself; there's no verdict until every player has both.
 4. Select **Submit to league** and enter your name.
 
 Trades are logged right away as **Unreviewed**. A trade that isn't FAIR can still be submitted, and it's flagged for the commissioner. **Trade History** shows the league's active trades with their review status.
@@ -52,7 +57,7 @@ The calculator takes up to six assets a side and shows each asset's value, both 
 
 Each league has its own commissioner password. A session lasts 30 minutes, and 5 wrong passwords lock sign-in for 15 minutes. The Commissioner tab has:
 
-- **Review queue** and **All trades:** mark a trade reviewed, correct it, or reverse it with a reason. Nothing is erased; every version of a trade is kept.
+- **Review queue** and **All trades:** mark a trade reviewed, correct it, or reverse it with a reason. Flags point out what to check, including three or more players marked as starters for the same new team. Nothing is erased; every version of a trade is kept.
 - **Teams**, **Draft picks** and **Exports:** who's human, who owns each pick, and which Snallabot export is current. After each draft, select **Draft complete**, then send a new export.
 - **League activity**, **Shadow** and **Feedback:** unlogged roster moves, trades where the two rulesets disagree, and what members sent.
 - **Audit log:** every action, newest first.
@@ -89,6 +94,7 @@ Each trade keeps the ruleset it was submitted under, and its stored evaluation i
 | `valuation.js` | Ruleset v4.4 engine. Frozen at the tag `ruleset-v4.4-baseline`; never edit it |
 | `calculator-ui.js` | The calculator and the saved trade snapshot |
 | `league-mode.js` | Practice / League switch, teams, player picker, submission, and the shadow result |
+| `fair-trades.js` | The Fair Trades lessons and **Try it** |
 | `trade-history.js`, `commissioner.js`, `owner.js`, `feedback.js` | The other tabs and the feedback form |
 | `storage.js`, `supabase-config.js` | Calls to the backend, and its public settings |
 | `supabase/migrations/` | Database tables and functions, in order |

@@ -14,7 +14,7 @@ Recorded 2026-12-26 (America/Chicago) on `release/web-v5.2`.
 |---|---|
 | Ruleset v4.4 regression | 64 / 64 |
 | Ruleset v5 engine (`tests/ruleset-v5.0-candidate.test.js`) | 106 / 106 (17 new) |
-| Browser scripts (`tests/web-league-mode.test.js`) | 313 / 313 (2 new, then 5 with the 2026-12-26 posture fix) |
+| Browser scripts (`tests/web-league-mode.test.js`) | 345 / 345 (2 new, then 5 with the 2026-12-26 posture fix, then 32 with Fair Trades and required roles: every lesson's verdicts come from the live engine) |
 | Edge Function logic (`tests/web-functions.test.mjs`) | 249 / 249 (4 new, then 1 at the cleanup). 248 since the 2026-12-26 repo cleanup, which removed the check on the retired Admin code |
 | **Web v5.2 database (new, `tests/web-v5.2-db.test.py`)** | **24 / 24** |
 | Offseason records (`tests/offseason-posture-db.test.py`, 2026-12-26 posture fix) | 16 / 16 |
@@ -26,4 +26,6 @@ Recorded 2026-12-26 (America/Chicago) on `release/web-v5.2`.
 - 45 of 2,059 rostered players change, all upward (+3% to +25%), aged 27 to 31; 40 are on CPU teams.
 - The 15 age-26 cornerstones, same OVR, against today: at 27 −35% → −19%; 28 −40% → −29%; 29 −44% → −39%; 30 −52% → −51% (v5.0 → v5.1).
 
-Tests changed on purpose: labels and defaults that named v5.0 or Web v5.1 as current.
+Tests changed on purpose: labels and defaults that named v5.0 or Web v5.1 as current. With required roles (2026-12-26), the submission tests now set both roles.
+
+Fair Trades and required roles were also checked in Chrome on desktop and phone sizes, light and dark: all four lessons, a lesson fixed by hand, SET ROLES, and switching to League mid-lesson.
