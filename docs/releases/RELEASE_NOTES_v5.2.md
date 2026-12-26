@@ -32,3 +32,7 @@ The **Rules** tab has a new **Franchise Cornerstones** card.
 ## Compatibility
 
 - `accept-trade` and `review-trade` take Web Release v5.2 with Ruleset v5.1 (v5.0 and v4.4 for corrections and switched-back leagues). Web v5.1 pages are no longer accepted (cleanup after the launch): a page left open from before the update says "Unsupported Web Release version"; reload and submit again.
+
+## Maintenance
+
+- **2026-12-26, last season's record counts in the offseason:** posture is meant to use last season's record after the season, fading out by preseason week 3, but the calculator only read the record in the league's current export. If Madden resets records to 0-0, every team would have read as Bubble. Now, in the offseason and preseason, each team's last regular-season record is used (migration `20261226210000_offseason_posture_record.sql`), and the League context box says so. Regular-season records, values, verdict rules and stored trades don't change. `web_release` stays v5.2; cache tags `?v=5.2.1`. No function deploy.

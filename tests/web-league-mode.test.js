@@ -858,6 +858,16 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     check('earlier week lowers the strength (week 4)', close(PLM2.postureFor('A').weight, 1 / 36));
     PLM2.setPostureWeek('9');
     check('typing the export week clears the override', vm.runInContext('LeagueMode.state.posture.week', pw.ctx) === null);
+    // The offseason: last season's final records, stage 2, full strength.
+    check('during the season the panel says the records are from the export', (prun('render();'), pel('#posturePanel').innerHTML.includes('Records are from the current export')));
+    vm.runInContext(`var _keepRows = LeagueMode.state.posture.rows; LeagueMode.state.posture.rows = _keepRows.map(r => Object.assign({}, r, { stage_index: 2, week: 1, last_season: true, record_season: 2027 }));`, pw.ctx);
+    prun('render();');
+    check("offseason: last season's record still counts in full", PLM2.postureFor('A').label === 'WIN_NOW' && PLM2.postureFor('A').weight === 1);
+    check("offseason: the panel says whose records they are", pel('#posturePanel').innerHTML.includes("Records are each team's final 2027 record"));
+    check("offseason: a submission says so", PLM2.postureSnapshot(vm.runInContext("({ A: totals('A').arr, B: totals('B').arr })", pw.ctx)).as_of.last_season_records === true);
+    vm.runInContext('LeagueMode.state.posture.rows = _keepRows;', pw.ctx);
+    prun('render();');
+    check('in season: a submission has no last-season mark', !('last_season_records' in PLM2.postureSnapshot(vm.runInContext("({ A: totals('A').arr, B: totals('B').arr })", pw.ctx)).as_of));
     // Submission carries the posture.
     pcalls.length = 0;
     prun(`state.A[0].pick_id = '${P(4)}'; render();`);
