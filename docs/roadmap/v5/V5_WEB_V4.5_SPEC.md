@@ -100,7 +100,7 @@ Four parts: the v5.0 candidate engine, shadow mode, the player picker and the co
 ## Build order (separate sessions)
 
 1. **Engine and its tests.** No DB, no deploy. **Done 2026-11-29:** `valuation-v5.js`, `tests/ruleset-v5.0-candidate.test.js`.
-2. **Shadow mode and the curve.** Migration, functions, the Shadow panel. **Done 2026-11-29** (on `release/web-v4.5`, not deployed).
+2. **Shadow mode and the curve.** Migration, functions, the Shadow panel. **Done 2026-11-29** (on `release/web-v4.5`; live with Web v4.5 the same day).
 3. **Picker.** Then release bumps, runbook, docs and wiki. **Done 2026-11-29** (`20261129020000_web_v4_5_player_picker.sql`; runbook `V5_WEB_V4.5_RUNBOOK.md`). Long snappers are left out of the picker until Ruleset v5.0.
 
 ## Decisions (Q36–Q43, 2026-11-28)
