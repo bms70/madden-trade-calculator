@@ -18,6 +18,7 @@ Recorded 2026-12-26 (America/Chicago) on `release/web-v5.2`.
 | Edge Function logic (`tests/web-functions.test.mjs`) | 249 / 249 (4 new, then 1 at the cleanup). 248 since the 2026-12-26 repo cleanup, which removed the check on the retired Admin code |
 | **Web v5.2 database (new, `tests/web-v5.2-db.test.py`)** | **24 / 24** |
 | Offseason records (`tests/offseason-posture-db.test.py`, 2026-12-26 posture fix) | 16 / 16 |
+| Contract curve refit method (`tests/contract-curve-refit-db.test.py`, 2026-12-26 fix) | 20 / 20 |
 | Every earlier database suite | all PASS |
 
 **On league data (season 2027, week 20 export):**
