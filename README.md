@@ -456,8 +456,9 @@ Full record: `docs/validation/VALIDATION_v5.2.md`.
 
 - Ruleset v4.4 regression: **64 / 64 PASS**. `valuation.js` is unchanged.
 - Ruleset v5 engine (v5.1, v5.0 and v4.4 through its switches): **106 / 106 PASS**
-- Browser scripts: **308 / 308 PASS**
-- Edge Function logic: **248 / 248 PASS**
+- Browser scripts: **313 / 313 PASS**
+- Edge Function logic: **249 / 249 PASS**
+- Last season's record in the offseason (`tests/offseason-posture-db.test.py`): **16 / 16 PASS**
 - Web v5.2 database (`tests/web-v5.2-db.test.py`): **24 / 24 PASS**; every earlier database suite passes
 - Launched 2026-12-26 (`docs/roadmap/v5/V5_WEB_V5.2_RUNBOOK.md`). Cleanup: only Web Release v5.2 pages are accepted.
 

@@ -2,18 +2,21 @@
 
 Running log of v5.0 planning questions. Questions the commissioner skipped get a stated assumption under "Assumed" until they're confirmed. Answered questions keep their answer and date.
 
-Last updated: 2026-12-26 (offseason decisions Q55–Q57).
+Last updated: 2026-12-26 (Q55–Q57 and Q60–Q62 answered; Q58 and Q59 tabled with the pick values; Q63 opened).
 
 ## Open
 
 | # | Question | Blocks | Doc |
 |---|---|---|---|
+| 63 | Offseason fade: Q19 says posture steps down at each stage (re-signing, free agency, draft, preseason). Rulesets v5.0 and v5.1 keep it at full strength through every offseason stage and fade it only in preseason. Keep that, or step it down from re-signing on? Changing it is a ruleset change | Needs the real `stageIndex` values (#24) from the first offseason exports | `docs/rules/CANONICAL_RULESET_v5.0.md` |
 
 ## Future enhancements (not scheduled)
 
 | # | Enhancement | Notes |
 |---|---|---|
-| — | **League feedback for commissioners** (future idea, 2026-11-28): feedback about the league itself that the league's commissioner can see, separate from site feedback (owner only) | **Planned for Web v5.1** (2026-11-29, Q53) |
+| — | **Draft pick values from rookie results** (tabled 2026-12-26): move pick values toward what each rookie class turns out to be worth, `current + classes ÷ (classes + 4) × (curve − current)`. Rookie-draft classes only, never the 54-round fantasy draft. Written and tested; it needed a guard against piling up late picks on CPU teams | **Ask again in the offseason after the 2028 season:** Q58, is LEAGUE-BREAKING right on trade #19 under the new values; Q59, is the late-pick guard OK |
+| — | **Automatic draft rollover signal:** redesign it from a real offseason export (for example, 100+ rookies not seen in any earlier season's export), then decide whether to turn it back on | Off since 2026-12-26 (Q57) |
+| — | **League feedback for commissioners** (future idea, 2026-11-28): feedback about the league itself that the league's commissioner can see, separate from site feedback (owner only) | **Built in Web v5.1** (live 2026-11-29, Q53) |
 | — | **Morale** (future idea, 2026-11-27; tabled 2026-11-29): a 0–99 morale field entered by hand, as a small value factor for players in the last year or two of their contract (unhappy players are likelier to leave). The export has no morale field (`confRating` tracks OVR; `desiredSalary` / `desiredLength` appear only for expiring players), so it would be typed. Proposed 2026-11-29: no effect at 70+ or blank; below 70 a squared penalty up to −5% in the last year (half with 2 years left); never counts on players a CPU team gives up; entries flagged for the commissioner; next ruleset, in shadow first. **Tabled:** the commissioner wants to compare with how morale works in the game first | Not scheduled |
 | 34 | **Per-pick values for 2nd and 3rd rounds:** smooth values for each pick (2.01 ... 3.32), like the 1st round, instead of Early / Mid / Late | **In Ruleset v5.0** (2026-11-27 scope). Web v3.1 records the actual pick number, so the ledger can show whether the three-tier values hold up. Needs a Ruleset change and regression |
 | 33 | **Draft-pick ownership screen** | **Built in Web v3.0** (2026-11-27, reversing the 2026-11-24 deferral). All 7 rounds × 3 draft years; picks move on submit and move back on reversal; members choose **Whose pick** from the giving team's picks; the full table is commissioner only; **Draft complete** by the commissioner (automatic rollover possible later); `owner_replay_pick_trades` for trades logged before tracking. Spec: `V5_WEB_V3.0_SPEC.md` |
@@ -37,6 +40,8 @@ Last updated: 2026-12-26 (offseason decisions Q55–Q57).
 
 | Question | Answer |
 |---|---|
+| **Last season's record in the offseason? (Q62)** (2026-12-26) | **Yes, build it.** In the offseason and preseason, posture uses each team's last regular-season record from `team_history`, so a reset to 0-0 doesn't turn every team into Bubble (`20261226210000_offseason_posture_record.sql`) |
+| **Ruleset v5.1: cornerstones? (Q60, Q61)** (2026-12-26) | **Fade by position:** HB full through 26, gone at 29; CB, WR, TE, S, EDGE 27 / 30; OT, DT, IOL, LB 28 / 31; QB 29 / 32. HBs move toward the OT ages from 90 to 95 OVR. Dev trait × age bands not smoothed. Live in Web v5.2; recheck the ages after the first full offseason of exports |
 | **Automatic draft rollover this offseason? (Q57)** (2026-12-26) | **Off; the commissioner selects Draft complete.** Madden labels this season's rookies with next year, so the automatic signal would have fired before the draft. Draft pick numbers are now stored too (`20261226190000_manual_draft_rollover_and_pick_number.sql`) |
 | **Trading expiring players after the season? (Q55)** (2026-12-26) | **Believed not possible:** they have to be traded by the in-season deadline, then they re-sign or become free agents (to confirm in the first offseason). No calculator change |
 | **Is trade #20 real? (Q56)** (2026-12-26) | **Yes**, a real trade that was also used as a test. It stands |

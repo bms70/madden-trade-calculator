@@ -366,6 +366,21 @@
     };
   }
 
+  // After the season the records shown are last season's final ones
+  // (league_posture_inputs falls back to them). Null during the season.
+  function postureLastSeason() {
+    let row = ['A', 'B'].map(side => league.posture.rows.find(r => r.team_id === (side === 'A' ? league.teamA : league.teamB)))
+      .find(r => r && r.last_season === true);
+    return row ? { season: row.record_season ?? null } : null;
+  }
+
+  function postureRecordNote() {
+    if (league.posture.stored) return 'Records and week are as stored when the trade was submitted.';
+    let last = postureLastSeason();
+    if (last) return `Records are each team's final ${last.season ? `${last.season} ` : ''}record, which fades out by preseason week 3; correct them if they're wrong.`;
+    return `Records are from the ${postureAsOf().from_current ? 'current' : 'newest'} export; correct them if it's behind.`;
+  }
+
   function postureRecord(side) {
     let teamId = side === 'A' ? league.teamA : league.teamB;
     let row = league.posture.rows.find(r => r.team_id === teamId);
@@ -421,7 +436,8 @@
     return {
       version: 1,
       as_of: { season: asOf.season, stage_index: asOf.stage_index, week: asOf.week, export_week: asOf.export_week,
-               received_at: asOf.received_at, from_current_export: asOf.from_current },
+               received_at: asOf.received_at, from_current_export: asOf.from_current,
+               ...(postureLastSeason() ? { last_season_records: true } : {}) },
       teams: ['A', 'B'].map(side => {
         let p = postureFor(side);
         let team = findTeam(side === 'A' ? league.teamA : league.teamB);
@@ -663,7 +679,7 @@
       </div>
       ${rows}
       ${warnings.map(w => `<div class="posture-warning">⚠ ${escHtml(w.text)}</div>`).join('')}
-      <p class="posture-note">${escHtml(postureNote())} ${league.posture.stored ? 'Records and week are as stored when the trade was submitted.' : `Records are from the ${asOf.from_current ? 'current' : 'newest'} export; correct them if it's behind.`}</p>`;
+      <p class="posture-note">${escHtml(postureNote())} ${escHtml(postureRecordNote())}</p>`;
     for (let input of panel.querySelectorAll ? panel.querySelectorAll('[data-posture-side]') : []) {
       input.onchange = () => { setPostureRecord(input.dataset.postureSide, input.dataset.postureK, input.value); refresh(); };
     }
