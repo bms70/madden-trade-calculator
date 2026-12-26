@@ -2708,3 +2708,144 @@ textarea:focus-visible {
     font-size: 14px;
   }
 }
+
+/* Fair Trades lessons and required roles (2026-12-26) */
+.tabs {
+  flex-wrap: wrap;
+}
+
+.fields label.role-needed select {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 1px var(--orange);
+}
+
+.lesson-bar {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  background: var(--rules-bg);
+  border: 1px solid var(--rules-line);
+  border-radius: 14px;
+  color: var(--rules-text);
+  font-size: 12px;
+}
+
+.lesson-bar[hidden] {
+  display: none;
+}
+
+.lesson-bar strong {
+  color: var(--navy);
+  font-size: 14px;
+}
+
+.lesson-bar .lesson-hint {
+  font-weight: 700;
+}
+
+.lesson-bar.solved .lesson-hint {
+  color: var(--green);
+}
+
+.lesson-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.lesson-actions .btn {
+  background: var(--secondary-bg);
+  color: var(--secondary-text);
+  cursor: pointer;
+}
+
+.lesson-heading {
+  margin: 18px 0 4px;
+  color: var(--navy);
+  font-size: 16px;
+}
+
+#fair .rulecard.wide {
+  grid-column: 1 / -1;
+}
+
+#lessonStatus:empty {
+  display: none;
+}
+
+.lesson-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  font-size: 11px;
+}
+
+.lesson-verdict {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.lesson-verdict.fair {
+  background: var(--fair-bg);
+  color: var(--green);
+}
+
+.lesson-verdict.unfair {
+  background: var(--unfair-bg);
+  color: var(--orange);
+}
+
+.lesson-verdict.league-breaking {
+  background: var(--danger-bg);
+  color: var(--red);
+}
+
+.lesson-try {
+  margin-top: 6px;
+  background: var(--blue);
+  color: #fff;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .lesson-try {
+  color: #0f172a;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (min-width: 701px) {
+  .lesson-bar {
+    font-size: 14px;
+  }
+  .lesson-bar strong {
+    font-size: 17px;
+  }
+  .lesson-heading {
+    font-size: 19px;
+  }
+  .lesson-row {
+    font-size: 14px;
+  }
+  .lesson-verdict {
+    font-size: 12px;
+  }
+}

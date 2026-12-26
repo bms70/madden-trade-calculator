@@ -240,6 +240,27 @@ function fieldLabel(a,k,label) {
   return `${label}${edited?' <span class="edited-mark">edited</span>':''}`
 }
 
+// Both roles are required for every player: without them a pile of backups
+// would count as if every one of them started. Corrections are exempt, so a
+// trade logged before this rule can still be corrected.
+function needsRoles(a) {
+  return a.type==='Player'&&(!a.current||!a.projected)&&!window.CommissionerArea?.isCorrecting()
+}
+
+function rolesMissing() {
+  return [...state.B,...state.A].filter(needsRoles)
+}
+
+function rolesText(list) {
+  let who=a=>a.name||(a.ovr?`${a.ovr} OVR ${a.pos}`:'the new player');
+  return list.length>2?`${list.length} players still need both roles`:`Choose both roles for ${list.map(who).join(' and ')}`
+}
+
+function roleHtml(a,k,label) {
+  let missing=!a[k]&&needsRoles(a);
+  return `<label${missing?' class="role-needed"':''}>${label}<select data-k="${k}"><option value="">${missing?'Choose...':''}</option>${opts(['Starter','Backup'],a[k])}</select></label>`
+}
+
 function injuryHtml(a) {
   if(!window.LeagueMode||!window.LeagueMode.isLeague())return '';
   return `<label title="Optional. A rating below 88 lowers the value a little under Ruleset v5.1; Ruleset v4.4 ignores it.">${fieldLabel(a,'injury','Injury rating')}<input type="number" min="0" max="99" step="1" inputmode="numeric" data-k="injury" value="${esc(a.injury??'')}"></label>`
@@ -247,8 +268,8 @@ function injuryHtml(a) {
 
 function card(a,side,val) {
   let label=a.type==='Draft Pick'?pickTitle(a):(a.name||'Player'),
-    meta=a.type==='Draft Pick'?`Draft Pick · ${a.timing}${pickMeta(side,a)}`:`${a.pos} · ${a.ovr||'—'} OVR · ${a.dev}`;
-  return `<div class="asset" data-id="${a.id}" data-side="${side}"><button type="button" class="summary toggle"><div><div class="aname">${esc(label)}</div><div class="meta">${esc(meta)}</div></div><div class="aval">${val?val.toFixed(1):'—'}</div></button><div class="editor"><div class="fields"><label>Asset type<select data-k="type">${opts(['Player','Draft Pick'],a.type)}</select></label>${a.type==='Draft Pick'?`${pickFieldsHtml(a)}${pickFieldHtml(side,a)}`:`${pickerHtml(side,a)}<label>${fieldLabel(a,'name','Player name')}<input data-k="name" value="${esc(a.name)}"></label><label>${fieldLabel(a,'ovr','OVR')}<input type="number" min="0" max="99" data-k="ovr" value="${a.ovr}"></label><label>${fieldLabel(a,'age','Age')}<input type="number" min="18" max="60" data-k="age" value="${a.age}"></label><label>${fieldLabel(a,'pos','Position')}<select data-k="pos">${opts(window.Ruleset?window.Ruleset.positions():Object.keys(POS),a.pos)}</select></label><label>${fieldLabel(a,'dev','Dev trait')}<select data-k="dev">${opts(Object.keys(DEV),a.dev)}</select></label><label>${fieldLabel(a,'cap','Cap hit $M')}<input type="number" min="0" data-k="cap" value="${a.cap}"></label><label>${fieldLabel(a,'years','Years left')}<input type="number" min="1" max="10" step="1" inputmode="numeric" data-k="years" value="${a.years}"></label><label>${fieldLabel(a,'league','Years in league')}<input type="number" min="0" max="40" data-k="league" value="${a.league}"></label><label>Current role<select data-k="current"><option value=""></option>${opts(['Starter','Backup'],a.current)}</select></label><label>Projected role<select data-k="projected"><option value=""></option>${opts(['Starter','Backup'],a.projected)}</select></label><details class="starter-hint"><summary>Who counts as a starter?</summary><p>The player listed first at his depth-chart spot: ${STARTERS}. Everyone else is a backup.</p></details>${injuryHtml(a)}`}</div><div class="acts"><button type="button" class="btn remove">Remove</button><button type="button" class="btn done">Done</button></div></div></div>`
+    meta=a.type==='Draft Pick'?`Draft Pick · ${a.timing}${pickMeta(side,a)}`:`${a.pos} · ${a.ovr||'—'} OVR · ${a.dev}${needsRoles(a)?' · set roles':''}`;
+  return `<div class="asset" data-id="${a.id}" data-side="${side}"><button type="button" class="summary toggle"><div><div class="aname">${esc(label)}</div><div class="meta">${esc(meta)}</div></div><div class="aval">${val?val.toFixed(1):'—'}</div></button><div class="editor"><div class="fields"><label>Asset type<select data-k="type">${opts(['Player','Draft Pick'],a.type)}</select></label>${a.type==='Draft Pick'?`${pickFieldsHtml(a)}${pickFieldHtml(side,a)}`:`${pickerHtml(side,a)}<label>${fieldLabel(a,'name','Player name')}<input data-k="name" value="${esc(a.name)}"></label><label>${fieldLabel(a,'ovr','OVR')}<input type="number" min="0" max="99" data-k="ovr" value="${a.ovr}"></label><label>${fieldLabel(a,'age','Age')}<input type="number" min="18" max="60" data-k="age" value="${a.age}"></label><label>${fieldLabel(a,'pos','Position')}<select data-k="pos">${opts(window.Ruleset?window.Ruleset.positions():Object.keys(POS),a.pos)}</select></label><label>${fieldLabel(a,'dev','Dev trait')}<select data-k="dev">${opts(Object.keys(DEV),a.dev)}</select></label><label>${fieldLabel(a,'cap','Cap hit $M')}<input type="number" min="0" data-k="cap" value="${a.cap}"></label><label>${fieldLabel(a,'years','Years left')}<input type="number" min="1" max="10" step="1" inputmode="numeric" data-k="years" value="${a.years}"></label><label>${fieldLabel(a,'league','Years in league')}<input type="number" min="0" max="40" data-k="league" value="${a.league}"></label>${roleHtml(a,'current','Current role')}${roleHtml(a,'projected','Projected role')}<details class="starter-hint"><summary>Who counts as a starter?</summary><p>The player listed first at his depth-chart spot: ${STARTERS}. Everyone else is a backup. <b>Current role</b> is his spot now; <b>Projected role</b> is his spot on the new team.</p></details>${injuryHtml(a)}`}</div><div class="acts"><button type="button" class="btn remove">Remove</button><button type="button" class="btn done">Done</button></div></div></div>`
 }
 
 // ----------------------------------------------------------------------------
@@ -389,10 +410,13 @@ function acceptDisabled(v) {
     loggingTrade||
     !window.LeagueMode?.teamsReady()||
     !picksCheck().ok||
+    rolesMissing().length>0||
     (lastLoggedSnapshotKey!==null&&currentSubmissionKey()===lastLoggedSnapshotKey);
 }
 
 function render() {
+  // A Fair Trades lesson never carries over into League mode.
+  if(window.FairTrades)window.FairTrades.guard();
   closeAcceptConfirmation();
   // The outcome line belongs to the trade it was for: editing the trade clears it.
   if(tradeResultKey!==null&&!loggingTrade&&currentSubmissionKey()!==tradeResultKey)showTradeResult('','');
@@ -423,6 +447,9 @@ function render() {
   let A=totals('A'),
     B=totals('B'),
     v=verdict(A,B);
+  // No verdict until every player has both roles.
+  let missing=rolesMissing(),
+    waiting=v.mode!=='INCOMPLETE'&&missing.length>0;
   let acceptBtn=$('#acceptTrade');
   if(acceptBtn) {
     acceptBtn.hidden=!leagueMode||correcting;
@@ -440,15 +467,16 @@ function render() {
   // Team A gives what side B receives, and the reverse.
   $('#atotal').textContent=B.adj.toFixed(1);
   $('#btotal').textContent=A.adj.toFixed(1);
-  $('#verdict').textContent=v.v;
-  $('#gap').textContent=v.v==='ADD ASSETS'?'':shown(`Fairness ${scoreText(v)} / 100${v.favored?` · favors ${teamName(v.favored)}`:''}`);
-  $('#vbox').className='verdict '+v.v.toLowerCase().replace(' ','-');
+  $('#verdict').textContent=waiting?'SET ROLES':v.v;
+  $('#gap').textContent=waiting?rolesText(missing):v.v==='ADD ASSETS'?'':shown(`Fairness ${scoreText(v)} / 100${v.favored?` · favors ${teamName(v.favored)}`:''}`);
+  $('#vbox').className='verdict '+(waiting?'set-roles':v.v.toLowerCase().replace(' ','-'));
   let all=[...A.arr,...B.arr],
     bestA=A.sorted[0],
     bestB=B.sorted[0],
     draftA=A.arr.filter(x=>x.type==='Draft Pick').reduce((s,x)=>s+x.value,0),
     draftB=B.arr.filter(x=>x.type==='Draft Pick').reduce((s,x)=>s+x.value,0);
   let primary=v.mode==='INCOMPLETE'?'Add assets to both sides.':v.mode==='DRAFT_ONLY'?'Draft trade-up protection and the 5% acceptance window apply.':v.mode==='POSITIVE_PLAYER_TIE'?'Exact protected-player value tie; the 5% adjusted-value window applies.':v.mode==='NO_ELIGIBLE_PLAYER'?'No eligible positive-value Player; the 5% adjusted-value window applies.':v.mode==='LIKE_FOR_LIKE_SWAP'?'Like-for-like swap: comparable players at the same position, so the 5% adjusted-value window applies.':v.tier==='ELITE_QB'?`Elite QB acquisition protection governs ${teamName(v.protectedSide)}.`:v.tier==='CORNERSTONE'?`Franchise Cornerstone acquisition protection governs ${teamName(v.protectedSide)}.`:`Standard player acquisition protection governs ${teamName(v.protectedSide)}.`;
+  if(waiting)primary='Choose both roles for every player to see the verdict.';
   $('#primary').innerHTML='<b>Primary Read:</b> '+shown(primary,true);
   let reads=[
     [
@@ -471,8 +499,8 @@ function render() {
       'PACKAGE STRUCTURE',
       state.A.length>=3||state.B.length>=3?'Quantity-for-quality protection is active.':'Package compression is limited in this deal.'
     ],
-    ['FAIRNESS SCORE',v.mode==='INCOMPLETE'?'Add assets to both sides.':fairnessRead(v)],
-    ['SUGGESTED CORRECTION',v.correction]
+    ['FAIRNESS SCORE',v.mode==='INCOMPLETE'?'Add assets to both sides.':waiting?'Set the roles first.':fairnessRead(v)],
+    ['SUGGESTED CORRECTION',waiting?'Set the roles first.':v.correction]
   ];
   $('#reads').innerHTML=reads.map(r=>`<div class="read"><b>${r[0]}</b><span>${shown(r[1],true)}</span></div>`).join('');
   // Web v4.0: League context (posture). Ruleset v5.0 counts it in human-vs-CPU trades.
@@ -483,6 +511,7 @@ function render() {
   // Web v5.0: the header names the ruleset in use (a league can be on v4.4).
   let ver=document.querySelector('.ver');
   if(ver)ver.textContent=`Web Release v5.2 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
+  if(window.FairTrades)window.FairTrades.paint(waiting?'SET ROLES':v.v);
   bindCards()
 }
 
@@ -589,6 +618,11 @@ function openAcceptConfirmation() {
     $('#status').textContent=pc.error;
     return;
   }
+  let missing=rolesMissing();
+  if(missing.length) {
+    $('#status').textContent=`${rolesText(missing)}.`;
+    return;
+  }
   let panel=$('#acceptConfirm');
   if(!panel)return;
   let warning=$('#acceptWarning');
@@ -660,6 +694,12 @@ async function logAcceptedTrade(name,note) {
   let snapshot=buildTradeSnapshot();
   if(!snapshot) {
     $('#status').textContent= 'Complete both sides of the trade before submitting it.';
+    render();
+    return;
+  }
+  let missing=rolesMissing();
+  if(missing.length) {
+    $('#status').textContent=`${rolesText(missing)}.`;
     render();
     return;
   }

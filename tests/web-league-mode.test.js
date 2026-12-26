@@ -109,7 +109,7 @@ const commSrc = read('commissioner.js');
 const baselineUiSrc = execFileSync('git', ['show', 'ruleset-v4.4-baseline:calculator-ui.js'], { cwd: root, encoding: 'utf8' });
 
 const valuationV5Src = read('valuation-v5.js');
-const PAGE = [['valuation.js', valuationSrc], ['valuation-v5.js', valuationV5Src], ['league-mode.js', leagueSrc], ['ruleset.js', read('ruleset.js')], ['calculator-ui.js', uiSrc], ['trade-history.js', historySrc], ['commissioner.js', commSrc]];
+const PAGE = [['valuation.js', valuationSrc], ['valuation-v5.js', valuationV5Src], ['league-mode.js', leagueSrc], ['ruleset.js', read('ruleset.js')], ['calculator-ui.js', uiSrc], ['fair-trades.js', read('fair-trades.js')], ['trade-history.js', historySrc], ['commissioner.js', commSrc]];
 const current = () => { const w = makeWindow(); load(w, PAGE); return w; };
 const baseline = () => { const w = makeWindow(); load(w, [['valuation.js', valuationSrc], ['calculator-ui.js', baselineUiSrc]]); return w; };
 const run = (w, code) => vm.runInContext(code, w.ctx);
@@ -119,6 +119,9 @@ function toAsset(a, id) {
   if (a.t === 'Draft Pick') return { id, type: 'Draft Pick', name: '', pick: a.pick, timing: a.timing || 'Current draft', ovr: '', age: '', pos: 'QB', dev: 'Normal', cap: '', years: '', league: '', current: '', projected: '' };
   return { id, type: 'Player', name: a.name || '', pick: '1.01', timing: 'Current draft', ovr: String(a.ovr ?? ''), age: String(a.age ?? ''), pos: a.pos, dev: a.dev, cap: a.cap === undefined ? '' : String(a.cap), years: a.years === undefined ? '' : String(a.years), league: a.league === undefined ? '' : String(a.league), current: a.current || '', projected: a.projected || '' };
 }
+
+// Both roles are required to submit (2026-12-26); the parity scenarios leave them blank.
+const roled = sc => ({ ...sc, A: sc.A.map(a => ({ ...a, current: 'Starter', projected: 'Starter' })), B: sc.B.map(a => ({ ...a, current: 'Starter', projected: 'Starter' })) });
 
 function setTrade(w, scenario) {
   let id = 0;
@@ -140,6 +143,7 @@ function enterLeague(w, a = TEAMS[0].team_id, b = TEAMS[1].team_id) {
 }
 
 const scenarios = JSON.parse(read('tests/parity-scenarios-v4.4.json'));
+const withRoles = roled(scenarios[0]);
 
 // ---------------------------------------------------------------------------
 // 1. Governed files
@@ -255,7 +259,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
 {
   const w = current();
   const el = s => w.document.querySelector(s);
-  setTrade(w, scenarios[0]);
+  setTrade(w, withRoles);
   check('practice: submit hidden, note shown', el('#acceptTrade').hidden === true && el('#practiceNote').hidden === false);
 
   run(w, "LeagueMode.state.mode = 'LEAGUE'; render();");
@@ -276,7 +280,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
 // ---------------------------------------------------------------------------
 {
   const w = current();
-  setTrade(w, scenarios[0]);
+  setTrade(w, withRoles);
   enterLeague(w);
   const LM = run(w, 'LeagueMode');
   const snap = run(w, 'buildTradeSnapshot()');
@@ -354,7 +358,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   el('#teamB').value = TEAMS[1].team_id; el('#teamB').onchange();
   check('ready once both teams are chosen', LM.teamsReady() && el('#leagueStatus').textContent === '');
 
-  setTrade(w, scenarios[0]);
+  setTrade(w, withRoles);
   run(w, 'openAcceptConfirmation()');
   check('submit form opens', el('#acceptConfirm').hidden === false);
   const verdict = run(w, 'buildTradeSnapshot().verdict');
@@ -378,7 +382,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   check('messages sit above the Submit button', (() => { const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'); const html = page.slice(page.indexOf('class="trade-actions"')); const at = id => html.indexOf(`id="${id}"`); return at('practiceNote') < at('acceptTrade') && at('pickNotice') < at('acceptTrade') && at('tradeResult') < at('acceptTrade'); })());
   // A refusal with a reason: nothing saved.
   const submitOk = storage.submitLeagueTrade;
-  const another = sub => { setTrade(w, sub); run(w, 'openAcceptConfirmation()'); el('#submitterName').value = 'Sam'; return el('#acceptConfirm').onsubmit({ preventDefault() {} }); };
+  const another = sub => { setTrade(w, roled(sub)); run(w, 'openAcceptConfirmation()'); el('#submitterName').value = 'Sam'; return el('#acceptConfirm').onsubmit({ preventDefault() {} }); };
   storage.submitLeagueTrade = async s => { calls.push(['submit', s]); return { ok: false, trade: null, error: 'Unsupported Web Release version.', uncertain: false }; };
   await another(scenarios[1]);
   check('refused: says it did not go through, nothing saved', el('#tradeResult').className === 'trade-result error' && el('#tradeResult').textContent === '✗ The trade did not go through: Unsupported Web Release version. Nothing was saved.');
@@ -397,7 +401,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   await another(scenarios[4] || scenarios[1]);
   check("unclear error, Trade History unreadable: says so", el('#tradeResult').textContent.startsWith('? The trade may not have gone through'));
   // Editing the trade clears the line.
-  setTrade(w, scenarios[0]);
+  setTrade(w, withRoles);
   check('editing the trade clears the result line', el('#tradeResult').hidden === true);
   storage.submitLeagueTrade = submitOk; delete storage.leagueHistory;
 
@@ -707,7 +711,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
 
   // DAL receives OMH's "Late 3rd, Next year" (one fit) and gives a player.
   const pickAsset = (id, pick, timing) => `Object.assign(emptyAsset(), { id: ${id}, type: 'Draft Pick', pick: '${pick}', timing: '${timing}' })`;
-  const player = id => `Object.assign(emptyAsset(), { id: ${id}, type: 'Player', name: 'Vet', pos: 'WR', ovr: '82', age: '27', dev: 'Normal' })`;
+  const player = id => `Object.assign(emptyAsset(), { id: ${id}, type: 'Player', name: 'Vet', pos: 'WR', ovr: '82', age: '27', dev: 'Normal', current: 'Starter', projected: 'Starter' })`;
   prun(`state = { A: [${pickAsset(901, 'Late 3rd', 'Next year')}], B: [${player(902)}] }; render();`);
   check('one fitting pick is chosen automatically', prun('state.A[0].pick_id') === P(4));
   const aHtml = pel('.side[data-side="A"]').querySelector('.assets').innerHTML;
@@ -840,7 +844,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     check('human vs CPU on Ruleset v5.1: heading has no (FYI)', panel.innerHTML.includes('<b>League context</b>') && !panel.innerHTML.includes('League context (FYI)'));
     // OMH (Rebuilding, made human here) gets a 30-year-old for a pick: buying while rebuilding.
     vm.runInContext(`LeagueMode.state.teams = LeagueMode.state.teams.map(t => t.team_id === '${OMH}' ? Object.assign({}, t, { controlled_by: 'USER' }) : t);`, pw.ctx);
-    prun(`state = { A: [${pickAsset(953, 'Late 3rd', 'Next year')}], B: [Object.assign(emptyAsset(), { id: 954, type: 'Player', name: 'Vet', pos: 'WR', ovr: '85', age: '30', dev: 'Normal' })] }; render();`);
+    prun(`state = { A: [${pickAsset(953, 'Late 3rd', 'Next year')}], B: [Object.assign(emptyAsset(), { id: 954, type: 'Player', name: 'Vet', pos: 'WR', ovr: '85', age: '30', dev: 'Normal', current: 'Starter', projected: 'Starter' })] }; render();`);
     check('two human teams: heading says (FYI)', pel('#posturePanel').innerHTML.includes('League context (FYI)'));
     const warns = PLM2.postureWarnings(vm.runInContext("({ A: totals('A').arr, B: totals('B').arr })", pw.ctx));
     check('buying-while-rebuilding warning for the human Rebuilding team', warns.some(w => w.team === 'OMH' && w.code === 'BUYING_WHILE_REBUILDING'));
@@ -1466,6 +1470,107 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     check('v5.1 history: a tracked pick names its original team', lbl({ pick: 'Mid 2nd', timing: 'Next year', pick_origin: { year: 2029, round: 2, original: 'KC', own: false } }) === "Mid 2nd (2029, KC's pick)"
       && lbl({ pick: '2nd', timing: 'Current draft', pick_number: 14, pick_origin: { year: 2028, original: 'DAL', own: true } }) === "Pick 2.14 (2028, DAL's pick)"
       && lbl({ pick: 'Late 3rd', timing: 'Next year' }) === 'Late 3rd');
+  }
+
+  // -------------------------------------------------------------------------
+  // Required roles, the commissioner's role flag and the Fair Trades lessons
+  // (2026-12-26)
+  // -------------------------------------------------------------------------
+  {
+    const fw = makeWindow({ storage });
+    load(fw, PAGE);
+    const fel = q => fw.document.querySelector(q);
+    const frun = code => vm.runInContext(code, fw.ctx);
+    const P1 = extra => `Object.assign(emptyAsset(), { type: 'Player', name: 'Vet', pos: 'WR', ovr: '82', age: '27', dev: 'Normal' }, ${JSON.stringify(extra || {})})`;
+    const PK = "Object.assign(emptyAsset(), { type: 'Draft Pick', pick: '1.28', timing: 'Current draft', pick_number: '28' })";
+    const boxA = () => fel('.side[data-side="A"]').querySelector('.assets').innerHTML;
+
+    frun(`state = { A: [${P1()}], B: [${PK}] }; render();`);
+    check('roles: no verdict while a player has no roles', fel('#verdict').textContent === 'SET ROLES' && fel('#gap').textContent === 'Choose both roles for Vet' && fel('#vbox').className === 'verdict set-roles');
+    check('roles: Trade Analysis gives no score or correction either', /Choose both roles for every player/.test(fel('#primary').innerHTML) && (fel('#reads').innerHTML.match(/Set the roles first\./g) || []).length === 2);
+    check('roles: both fields are marked on the card', (boxA().match(/class="role-needed"/g) || []).length === 2 && boxA().includes('set roles'));
+    frun("state.A[0].current = 'Starter'; render();");
+    check('roles: one of two is not enough', fel('#verdict').textContent === 'SET ROLES' && (boxA().match(/class="role-needed"/g) || []).length === 1);
+    frun("state.A[0].projected = 'Backup'; render();");
+    check('roles: both set, the verdict shows', ['FAIR', 'QUESTIONABLE', 'UNFAIR', 'LEAGUE-BREAKING'].includes(fel('#verdict').textContent) && !boxA().includes('role-needed'));
+    frun(`state = { A: [${PK}], B: [${PK}] }; render();`);
+    check('roles: a trade of picks needs none', fel('#verdict').textContent === 'FAIR');
+    frun(`state = { A: [${P1()}], B: [] }; render();`);
+    check('roles: one empty side still says ADD ASSETS', fel('#verdict').textContent === 'ADD ASSETS');
+    frun(`state = { A: [${P1()}, ${P1()}], B: [${P1()}] }; render();`);
+    check('roles: three or more are counted, not listed', fel('#gap').textContent === '3 players still need both roles');
+
+    // The same rule in League mode: Submit stays off, and the form will not open.
+    frun("LeagueMode.state.mode = 'LEAGUE'; LeagueMode.state.entered = " + JSON.stringify({ ...LEAGUE, officialRuleset: 'v5.1' }) + "; LeagueMode.state.teams = " + JSON.stringify(TEAMS) + `; LeagueMode.state.teamA = '${TEAMS[0].team_id}'; LeagueMode.state.teamB = '${TEAMS[1].team_id}';`);
+    frun(`state = { A: [${P1()}], B: [${PK}] }; render(); document.querySelector('#acceptConfirm').hidden = true; openAcceptConfirmation();`);
+    check('roles: League submit is off and says why', fel('#acceptTrade').disabled === true && fel('#acceptConfirm').hidden === true && fel('#status').textContent === 'Choose both roles for Vet.');
+    const sentBefore = calls.filter(c => c[0] === 'submit').length;
+    await frun("logAcceptedTrade('Sam', '')");
+    check('roles: nothing is sent without them', calls.filter(c => c[0] === 'submit').length === sentBefore);
+    frun("state.A[0].current = 'Backup'; state.A[0].projected = 'Backup'; render();");
+    check('roles: League submit is on once they are set', fel('#acceptTrade').disabled === false);
+
+    // A trade logged before this rule can still be corrected with blank roles.
+    frun(`window.__area = CommissionerArea; window.CommissionerArea = Object.assign({}, __area, { isCorrecting: () => true }); state = { A: [${P1()}], B: [${PK}] }; render();`);
+    check('roles: a correction still shows a verdict with blank roles', fel('#verdict').textContent !== 'SET ROLES' && !boxA().includes('role-needed'));
+    frun('window.CommissionerArea = __area;');
+
+    // Commissioner flag.
+    const T = frun('CommissionerArea')._tradeFlags;
+    const starter = (name, projected = 'Starter') => ({ type: 'Player', name, pos: 'CB', ovr: '76', current: 'Starter', projected });
+    const flag = list => T({ id: 'r1', verdict: 'FAIR', submitting_team: 'Dallas Cowboys', other_team: 'Omaha', ...list }, []).filter(f => f.startsWith('Check these roles'));
+    check('role flag: three starters for the team receiving them', flag({ user_team_assets: ['A', 'B', 'C'].map(n => starter(n)), cpu_team_assets: [starter('Star')] }).join() === 'Check these roles: A, B, C all marked as starters for Dallas Cowboys');
+    check('role flag: the other side is checked too', flag({ user_team_assets: [starter('Star')], cpu_team_assets: ['A', 'B', 'C', 'D'].map(n => starter(n)) }).join() === 'Check these roles: A, B, C, D all marked as starters for Omaha');
+    check('role flag: two starters, backups and picks do not count', flag({ user_team_assets: [starter('A'), starter('B'), starter('C', 'Backup'), { type: 'Draft Pick', pick: '4th' }], cpu_team_assets: [starter('Star')] }).length === 0);
+    check('role flag: a player without a name is described', flag({ user_team_assets: [starter('A'), starter('B'), starter('')], cpu_team_assets: [] })[0].includes('76 OVR CB'));
+
+    // Lessons: what the tab says must be what the engine says.
+    frun("LeagueMode.state.mode = 'PRACTICE'; state = { A: [], B: [] }; render();");
+    const FT = frun('FairTrades');
+    const shownVerdict = () => fel('#verdict').textContent;
+    for (const l of FT.LESSONS) {
+      FT.start(l.id);
+      const bad = shownVerdict();
+      const kept = fel('#lessonHint').textContent === l.hint;
+      const listed = fel('#lessonList').innerHTML.includes(`<strong class="lesson-verdict ${l.verdict.toLowerCase()}">${l.verdict}</strong>`);
+      FT.showAnswer();
+      check(`lesson "${l.id}": bad offer ${l.verdict}, fair offer FAIR`, bad === l.verdict && kept && listed && shownVerdict() === 'FAIR' && fel('#lessonBar').hidden === false, `${bad} -> ${shownVerdict()}`);
+    }
+    FT.start('even');
+    frun("state.B.push(Object.assign(emptyAsset(), { type: 'Draft Pick', pick: '5th', timing: 'Current draft', pick_number: '16' })); render();");
+    check('lesson: fixing it yourself says so', fel('#lessonHint').textContent === "That's FAIR. Nice work." && fel('#lessonBar').classList.contains('solved'));
+    frun("FairTrades.start('even'); state.A[0].ovr = '79'; state.B = [Object.assign(emptyAsset(), state.A[0], { id: 9999 })]; render();");
+    check('lesson: changing the player you want is not a fix', shownVerdict() === 'FAIR' && fel('#lessonHint').textContent.includes('different deal') && !fel('#lessonBar').classList.contains('solved'), fel('#lessonHint').textContent);
+    FT.end();
+    check('lesson: ending it clears the trade and the bar', fel('#lessonBar').hidden === true && frun('state.A.length + state.B.length') === 0 && FT.state.active === null);
+
+    // A lesson trade never reaches a league.
+    FT.start('quantity');
+    frun("LeagueMode.league();");
+    check('lesson: switching to League clears it, so it cannot be submitted', frun('state.A.length + state.B.length') === 0 && FT.state.active === null && fel('#acceptTrade').disabled === true);
+    FT.start('quantity');
+    check('lesson: started from League, it runs in Practice', frun('LeagueMode.isLeague()') === false && shownVerdict() === 'LEAGUE-BREAKING');
+    FT.end();
+    check('lesson: ending it goes back to League', frun('LeagueMode.isLeague()') === true && frun('state.A.length') === 0);
+
+    // Try it asks before replacing a trade in progress.
+    frun(`LeagueMode.practice(); state = { A: [${PK}], B: [] }; render();`);
+    const btn = { dataset: { lesson: 'overpay' }, textContent: 'Try it' };
+    FT.tryIt(btn);
+    check('Try it: asks before replacing your trade', btn.textContent === 'Replace your current trade?' && FT.state.active === null && frun('state.A.length') === 1);
+    FT.tryIt(btn);
+    check('Try it: the second click replaces it', btn.textContent === 'Try it' && FT.state.active === 'overpay');
+    FT.end();
+    frun(`window.CommissionerArea = Object.assign({}, __area, { isCorrecting: () => true }); state = { A: [${PK}], B: [${PK}] };`);
+    FT.tryIt(btn);
+    check('Try it: refused during a correction', FT.state.active === null && fel('#lessonStatus').textContent.includes('Finish or cancel the correction') && frun('state.A.length') === 1);
+    frun('window.CommissionerArea = __area;');
+
+    const page = read('index.html');
+    const panel = page.slice(page.indexOf('<section id="fair"'), page.indexOf('<section id="rules"'));
+    check('How to Use: assets go under the team that gives them (the old line was backwards)', !page.includes('side sending them instead of receiving') && page.includes('Put it under the team that gives it up.'));
+    check('Fair Trades tab, and its script loads after the calculator', page.includes('data-tab="fair">Fair Trades') && panel.includes('id="lessonList"') && page.indexOf('fair-trades.js') > page.indexOf('calculator-ui.js'));
+    check('every local file has the same cache tag', new Set([...page.matchAll(/\?v=([\d.]+)/g)].map(m => m[1])).size === 1);
   }
 
   console.log(`\n${pass} / ${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);

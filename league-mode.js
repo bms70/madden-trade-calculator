@@ -942,6 +942,9 @@
     NOTE_MAX,
     init,
     isLeague: () => league.mode === 'LEAGUE',
+    // Fair Trades lessons (fair-trades.js) run in Practice mode, then go back.
+    practice: () => setMode('PRACTICE'),
+    league: () => setMode('LEAGUE'),
     reloadTeams,
     teamsReady,
     findTeam,

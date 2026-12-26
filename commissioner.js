@@ -96,6 +96,8 @@
 
   const CONTROL = { USER: 'Human', CPU: 'CPU' };
 
+  // Players marked Starter on the new team, on one side, before the roles are flagged.
+  const ROLE_CHECK_PLAYERS = 3;
   const ASSET_FIELDS = ['type', 'name', 'pick', 'timing', 'ovr', 'age', 'pos', 'dev', 'cap', 'years', 'league', 'current', 'projected', 'pick_id', 'pick_number', 'injury', 'source'];
   const EDITED_NAMES = { name: 'name', pos: 'position', ovr: 'OVR', age: 'age', dev: 'dev trait', cap: 'cap hit', years: 'years left', league: 'years in league', injury: 'injury rating' };
 
@@ -171,6 +173,15 @@
       .filter(x => x && x.source && Array.isArray(x.source.edited) && x.source.edited.length)
       .map(x => `${x.name || 'player'}: ${x.source.edited.map(k => EDITED_NAMES[k] || k).join(', ')}`);
     if (edited.length) flags.push(`Hand-edited (${edited.join('; ')})`);
+    // One side gives three or more players marked as starters for their new
+    // team. The export has no depth chart, so only the commissioner can check.
+    // user_team_assets is what the submitting team receives.
+    for (let [list, team] of [[trade.user_team_assets, trade.submitting_team], [trade.cpu_team_assets, trade.other_team]]) {
+      let starters = (Array.isArray(list) ? list : []).filter(x => x && x.type === 'Player' && x.projected === 'Starter');
+      if (starters.length >= ROLE_CHECK_PLAYERS) {
+        flags.push(`Check these roles: ${starters.map(x => x.name || `${x.ovr || '?'} OVR ${x.pos || 'player'}`).join(', ')} all marked as starters for ${team || 'their new team'}`);
+      }
+    }
     // v4.5: the shadow ruleset gave a different verdict (information only).
     let shadowRow = area.shadow && area.shadow.trades.find(t => String(t.tradeId) === String(trade.id));
     if (shadowRow && shadowInfo(shadowRow).verdictDiffers) flags.push(`${shadowRow.shadow.ruleset || 'v5.0'} differs (${shadowRow.shadow.verdict})`);
