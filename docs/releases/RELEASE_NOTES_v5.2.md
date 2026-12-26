@@ -31,4 +31,4 @@ The **Rules** tab has a new **Franchise Cornerstones** card.
 
 ## Compatibility
 
-- `accept-trade` and `review-trade` take Web Release v5.2 with Ruleset v5.1 (v5.0 and v4.4 for corrections and switched-back leagues). Web v5.1 pages are accepted until the cleanup after launch.
+- `accept-trade` and `review-trade` take Web Release v5.2 with Ruleset v5.1 (v5.0 and v4.4 for corrections and switched-back leagues). Web v5.1 pages are no longer accepted (cleanup after the launch): a page left open from before the update says "Unsupported Web Release version"; reload and submit again.

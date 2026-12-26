@@ -8,7 +8,7 @@ Recorded 2026-12-26 (America/Chicago) on `release/web-v5.2`.
 | Ruleset v5.0 still available | **PASS**: with the `cornerstone` switch off, the worked trades give their v5.0 values and verdicts |
 | Automated suites | **PASS** (below) |
 | Browser check | **PASS** (Chrome, no backend): page loads without errors, header, verdict and the new Rules card |
-| Launch | Pending (`V5_WEB_V5.2_RUNBOOK.md`) |
+| Launch | **Done 2026-12-26** (`V5_WEB_V5.2_RUNBOOK.md`): release PR #95, migration and four functions live; this cleanup accepts only Web Release v5.2 |
 
 | Suite | Result |
 |---|---|
