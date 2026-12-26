@@ -459,6 +459,7 @@ Full record: `docs/validation/VALIDATION_v5.2.md`.
 - Browser scripts: **308 / 308 PASS**
 - Edge Function logic: **248 / 248 PASS**
 - Web v5.2 database (`tests/web-v5.2-db.test.py`): **24 / 24 PASS**; every earlier database suite passes
+- Launched 2026-12-26 (`docs/roadmap/v5/V5_WEB_V5.2_RUNBOOK.md`). Cleanup: only Web Release v5.2 pages are accepted.
 
 ### Web Release v5.1 / Ruleset v5.0
 
