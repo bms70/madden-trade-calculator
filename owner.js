@@ -89,7 +89,7 @@
   function tallyText(t) {
     if (!t || typeof t !== 'object') return '';
     if (!t.compared) return 'Shadow: no human-vs-CPU trades compared yet';
-    let other = (t.differ ?? 0) ? `: v5.0 right ${t.v5_right ?? 0} · v4.4 right ${t.v44_right ?? 0} · neither ${t.neither ?? 0}${t.waiting ? ` · ${t.waiting} waiting for a call` : ''}` : '';
+    let other = (t.differ ?? 0) ? `: v5 right ${t.v5_right ?? 0} · v4.4 right ${t.v44_right ?? 0} · neither ${t.neither ?? 0}${t.waiting ? ` · ${t.waiting} waiting for a call` : ''}` : '';
     return `Shadow: ${t.compared} compared, ${t.differ ?? 0} different${other}`;
   }
 
@@ -104,7 +104,7 @@
 
   function leagueCard(l) {
     let v44 = l.officialRuleset === 'v4.4';
-    let other = v44 ? 'v5.0' : 'v4.4';
+    let other = v44 ? 'v5.1' : 'v4.4';
     let exportLine = l.latestExport
       ? `Last export ${formatHistoryDate(l.latestExport)}${l.latestExportComplete === false ? ' (incomplete)' : ''}`
       : (l.snallabotConnected ? 'No exports yet' : 'Snallabot not connected');
@@ -376,7 +376,7 @@
       b.onclick = () => {
         let l = owner.leagues.find(x => x.id === b.dataset.switch);
         if (!l) return;
-        owner.confirm = { leagueId: l.id, ruleset: l.officialRuleset === 'v4.4' ? 'v5.0' : 'v4.4' };
+        owner.confirm = { leagueId: l.id, ruleset: l.officialRuleset === 'v4.4' ? 'v5.1' : 'v4.4' };
         owner.notice = '';
         paint();
         document.querySelector(`#ownerLeagues [data-confirm="${CSS.escape(l.id)}"] [data-confirm-name]`)?.focus();

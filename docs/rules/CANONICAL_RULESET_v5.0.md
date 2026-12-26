@@ -2,13 +2,14 @@
 
 **Public release:** Web Release v5.0
 **Ruleset:** v5.0
-**Status:** Official from Web v5.0 in every league, unless the site owner switches a league back to v4.4 (Owner mode). The ruleset that isn't official runs in shadow on every League trade.
+**Superseded by:** Ruleset v5.1 from Web v5.2 (`CANONICAL_RULESET_v5.1.md`). v5.0 still governs corrections of trades logged under it.
+**Status:** Official from Web v5.0 to v5.1 in every league, unless the site owner switches a league back to v4.4 (Owner mode). The ruleset that isn't official runs in shadow on every League trade.
 **Supersedes:** Ruleset v4.4 (`CANONICAL_RULESET_v4.4.md`), which stays in force for trades logged under it: a correction to such a trade is judged by v4.4.
 
 ## Authority
 
 - **Rules and values:** `docs/roadmap/v5/V5_PHASE7_PROPOSAL.md` (agreed 2026-11-28; Gate C), with the decisions recorded there since (durability kept as proposed, 2026-11-29; two edge cases under *Engine notes*).
-- **Code:** `valuation-v5.js` (`VERSION = 'v5.0'`). The values are unchanged from the shadow-mode candidate (`v5.0-candidate.1`, Web v4.5).
+- **Code:** `valuation-v5.js` (from Web v5.2: the same engine with the `cornerstone` switch off). The values are unchanged from the shadow-mode candidate (`v5.0-candidate.1`, Web v4.5).
 - **Full worked reference:** *Ruleset v5.0 Complete Reference* (the candidate reference, kept in the owner's project notes); its numbers are the ones below.
 - If this document disagrees with the proposal or the engine, those govern and this document is corrected.
 

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=5.1.0">
+    <link rel="stylesheet" href="styles.css?v=5.2.0">
   </head>
   <body>
     <header class="top">
@@ -12,7 +12,7 @@
         <div class="brandrow">
           <div>
             <div class="brand">MADDEN LEAGUE TRADE CALCULATOR</div>
-            <div class="ver">Web Release v5.1 · Ruleset v5.0</div>
+            <div class="ver">Web Release v5.2 · Ruleset v5.1</div>
           </div>
           <div class="brand-actions">
             <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false">Dark mode</button>
@@ -203,7 +203,7 @@
               the list: it shows the team giving the player, from the league's latest export (IR and practice
               squad players are tagged). It fills every field except the two roles, which you still choose. You
               can change any field; a changed field is marked <b>edited</b> and the commissioner sees it.</p>
-            <p><b>Injury rating</b> (optional) is filled by the picker in League mode. Under Ruleset v5.0 a
+            <p><b>Injury rating</b> (optional) is filled by the picker in League mode. Under Ruleset v5.1 a
               rating below 88 lowers the player's value a little (down to 8% at 75 or below); blank means no
               change.</p>
             <p><b>Current role / Projected role:</b> a <b>starter</b> is first on the depth chart at his spot. See
@@ -216,7 +216,7 @@
               <li><b>Timing:</b> Current draft, Next year, or Two years away.</li>
               <li><b>Round:</b> 1 to 7.</li>
               <li><b>Current draft:</b> choose the <b>Pick number</b> (1–32), as Madden shows it. A 1st-round pick is
-                valued at its exact slot. Under Ruleset v5.0, 2nd and 3rd-round picks are too; under v4.4 they
+                valued at its exact slot. Under Ruleset v5.1, 2nd and 3rd-round picks are too; under v4.4 they
                 count as Early (picks 1–10), Mid (11–21) or Late (22–32). Rounds 4–7 have one value per
                 round.</li>
               <li><b>Next year or Two years away:</b> choose where the pick is <b>Projected</b>: Early, Mid or Late
@@ -238,7 +238,7 @@
               <li>Blank Years Remaining counts as a contract in its final year (no control premium).</li>
               <li>Either blank role means no role adjustment.</li>
               <li>Blank Draft Timing means Current draft, except a Future 1st, which means Next year.</li>
-              <li>Blank cap hit: under Ruleset v5.0 it counts as the usual price for that player (so does $0);
+              <li>Blank cap hit: under Ruleset v5.1 it counts as the usual price for that player (so does $0);
                 under v4.4 it counts as $0M.</li>
               <li>Blank injury rating means no durability change.</li>
             </ul>
@@ -272,7 +272,7 @@
             <p>Records come from the league's latest Snallabot export. If it's behind, correct the record or the
               week in the box. A human team trading against its situation (selling players for picks while
               winning, or buying veterans while rebuilding) gets a warning, and the commissioner sees it too.</p>
-            <p><b>Under Ruleset v5.0</b>, in a trade between a human team and a CPU team, a Win-now CPU team's
+            <p><b>Under Ruleset v5.1</b>, in a trade between a human team and a CPU team, a Win-now CPU team's
               starters cost more (up to about 13%), and what a warned human team receives counts a little less (up to
               about 5%). Between two human teams, and under Ruleset v4.4, it's information only. It's saved with
               the trade.</p>
@@ -289,7 +289,7 @@
               acquisition side. Standard, Cornerstone, or Elite QB protection sets the directional target.</p>
             <p><b>Exact Player-value tie:</b> protection tier does not break a cross-package tie; the 5%
               Adjusted Gap path applies.</p>
-            <p><b>Like-for-like swap</b> (Ruleset v5.0): the two best players play the same position and are
+            <p><b>Like-for-like swap</b> (Ruleset v5.1): the two best players play the same position and are
               within 5% of each other, so it's treated as a straight swap and the 5% window applies.</p>
             <p><b>Draft-only:</b> the stronger pick can trigger 1.15x, 1.08x, 1.04x, or 1.00x protection with
               the 5% acceptance window.</p>
@@ -317,8 +317,8 @@
           the verdict. For valuation policy, thresholds, multipliers, and point values, use the Rules tab.</p>
       </section>
       <section id="rules" class="panel" hidden>
-        <div class="rulesintro"><strong>Ruleset v5.0 member guide.</strong> Ruleset v5.0 is the official ruleset
-          from Web Release v5.0 (the header shows which one your league uses). A league can be switched back to
+        <div class="rulesintro"><strong>Ruleset v5.1 member guide.</strong> Ruleset v5.1 is the official ruleset
+          from Web Release v5.2 (the header shows which one your league uses). A league can be switched back to
           v4.4; its guide is on the <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Ruleset-Overview" target="_blank" rel="noopener">wiki</a>.
           Combined formulas and implementation code are intentionally not shown.</div>
         <div class="rulesgrid">
@@ -363,14 +363,28 @@
             <p>From then, players under 80 OVR lose about 10% of value per year, and 80+ about 8%. Applies to
               every development trait.</p>
           </div>
+          <div class="rulecard" id="cornerstones">
+            <h2>Franchise Cornerstones</h2>
+            <p>A <b>cornerstone</b> is a Superstar or X-Factor rated 87+ in his prime. He's worth up to 1.25x, and
+              the team giving him up is owed more. Both fade over two years instead of ending on one birthday:</p>
+            <ul>
+              <li>HB: full through 26, two-thirds at 27, one-third at 28, gone at 29.</li>
+              <li>CB, WR, TE, S, EDGE: full through 27, fading at 28 and 29, gone at 30.</li>
+              <li>OT, DT, IOL, LB: full through 28, fading at 29 and 30, gone at 31.</li>
+              <li>QB: full through 29, fading at 30 and 31, gone at 32.</li>
+              <li>FB, K, P, LS: through 26 only.</li>
+            </ul>
+            <p><b>Elite HBs:</b> a back still rated above 90 keeps more of it, up to the OT ages at 95 or higher.
+              If his rating drops, so does the protection.</p>
+          </div>
           <div class="rulecard">
             <h2>Directional Player Protection</h2>
             <p>The highest eligible positive-value Player in each package is compared. Same-package
               exact-value ties use Elite QB &gt; Franchise Cornerstone &gt; Standard, then input order.</p>
             <ul>
-              <li>Elite QB: age ≤26, 90+ OVR, Superstar/X-Factor; 1.30x acquisition requirement.</li>
-              <li>Franchise Cornerstone: age ≤26, 87+ OVR, Superstar/X-Factor; 1.25x scarcity treatment and
-                1.20x acquisition requirement.</li>
+              <li>Elite QB: a cornerstone QB rated 90+; up to 1.30x acquisition requirement.</li>
+              <li>Franchise Cornerstone: 87+ OVR, Superstar/X-Factor, and young enough for his position (see
+                <b>Franchise Cornerstones</b>); up to 1.20x acquisition requirement.</li>
               <li>Standard player acquisition: 1.10x required return.</li>
               <li><b>Like-for-like swap:</b> when the two best players play the same position and are within 5%
                 of each other, it's a straight swap: no premium, and the 5% window applies.</li>
@@ -733,17 +747,17 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=5.1.0"></script>
-    <script src="./storage.js?v=5.1.0"></script>
-    <script src="./theme.js?v=5.1.0"></script>
-    <script src="./valuation.js?v=5.1.0"></script>
-    <script src="./valuation-v5.js?v=5.1.0"></script>
-    <script src="./league-mode.js?v=5.1.0"></script>
-    <script src="./ruleset.js?v=5.1.0"></script>
-    <script src="./calculator-ui.js?v=5.1.0"></script>
-    <script src="./trade-history.js?v=5.1.0"></script>
-    <script src="./commissioner.js?v=5.1.0"></script>
-    <script src="./owner.js?v=5.1.0"></script>
-    <script src="./feedback.js?v=5.1.0"></script>
+    <script src="./supabase-config.js?v=5.2.0"></script>
+    <script src="./storage.js?v=5.2.0"></script>
+    <script src="./theme.js?v=5.2.0"></script>
+    <script src="./valuation.js?v=5.2.0"></script>
+    <script src="./valuation-v5.js?v=5.2.0"></script>
+    <script src="./league-mode.js?v=5.2.0"></script>
+    <script src="./ruleset.js?v=5.2.0"></script>
+    <script src="./calculator-ui.js?v=5.2.0"></script>
+    <script src="./trade-history.js?v=5.2.0"></script>
+    <script src="./commissioner.js?v=5.2.0"></script>
+    <script src="./owner.js?v=5.2.0"></script>
+    <script src="./feedback.js?v=5.2.0"></script>
   </body>
 </html>

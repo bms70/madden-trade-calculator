@@ -1,4 +1,4 @@
-// Ruleset v5.0 candidate engine checks (Web v4.5 shadow mode, Phase 8).
+// Ruleset v5 engine checks: v5.1, and v5.0 / v4.4 through its switches.
 // Run from the repo root: node tests/ruleset-v5.0-candidate.test.js
 //
 // 1. Each change against the numbers in V5_PHASE7_PROPOSAL.md.
@@ -161,7 +161,7 @@ check('drivers name the changes that move a trade', (() => {
 
 check('shadowResult: the stored shape', (() => {
   let r = V5.shadowResult({ A: [pick('Mid 2nd', 'Current draft', 14)], B: [pick('Late 2nd', 'Current draft', 30)] }, { curve, curveId: 'c-1' });
-  return r.engine === 'v5.0' && r.ruleset === 'v5.0' && r.curve_id === 'c-1' && typeof r.A.adj === 'number' && r.verdict && r.mode === 'DRAFT_ONLY' &&
+  return r.engine === 'v5.1' && r.ruleset === 'v5.1' && r.curve_id === 'c-1' && typeof r.A.adj === 'number' && r.verdict && r.mode === 'DRAFT_ONLY' &&
     Array.isArray(r.drivers) && r.assets.A.length === 1 && JSON.stringify(r).length < 8000;
 })());
 check('shadowResult for v4.4: the all-off result with v5 drivers', (() => {
@@ -177,6 +177,42 @@ check('suggested correction includes the tolerance', (() => {
   return r.correction === `Increase CPU Team received package by ${(0.1).toFixed(4)} adjusted-value points.`;
 })());
 check('shadowResult: incomplete trade -> null', V5.shadowResult({ A: [pick('4th')], B: [] }, ctx) === null);
+
+// Cornerstone ages by position (Ruleset v5.1)
+const V50 = { curve, switches: V5.switchesFor('v5.0') };
+const share = (pos, age, ovr = 90, dev = 'X-Factor', c = ctx) => V5.cornerstoneShare(player({ pos, ovr, age, dev }), c);
+const row = (pos, ovr) => [26, 27, 28, 29, 30, 31, 32].map(a => share(pos, a, ovr).toFixed(2)).join(' ');
+check('HB: full 26, 2/3, 1/3, gone at 29', row('HB', 90) === '1.00 0.67 0.33 0.00 0.00 0.00 0.00');
+check('CB/WR/TE/S/EDGE: full 27, 2/3, 1/3, gone at 30', ['CB', 'WR', 'TE', 'S', 'EDGE'].every(p => row(p, 90) === '1.00 1.00 0.67 0.33 0.00 0.00 0.00'));
+check('OT/DT/IOL/LB: full 28, 2/3, 1/3, gone at 31', ['OT', 'DT', 'IOL', 'LB'].every(p => row(p, 90) === '1.00 1.00 1.00 0.67 0.33 0.00 0.00'));
+check('QB: full 29, 2/3, 1/3, gone at 32', row('QB', 90) === '1.00 1.00 1.00 1.00 0.67 0.33 0.00');
+check('FB/K/P/LS keep age 26', ['FB', 'K', 'P', 'LS'].every(p => share(p, 26) === 1 && share(p, 27) === 0));
+check('HB protection: 95+ follows the OT ages, 90 none, 91 at 27 = 0.73', row('HB', 95) === row('OT', 90) && row('HB', 99) === row('OT', 90) &&
+  near(share('HB', 27, 91), 2 / 3 + (1 / 3) * 0.2, 1e-12) && share('HB', 30, 90) === 0 && share('HB', 31, 99) === 0);
+check('still 87+ and Superstar / X-Factor only', share('CB', 24, 86) === 0 && share('CB', 24, 90, 'Star') === 0 && share('CB', 24, 87, 'Superstar') === 1);
+check('blank age: no cornerstone', V5.cornerstoneShare(player({ pos: 'CB', ovr: 95, age: '', dev: 'X-Factor' }), ctx) === 0);
+check('v5.0 (cornerstone off): everyone full through 26, then gone', ['HB', 'CB', 'OT', 'QB', 'K'].every(p => share(p, 26, 95, 'X-Factor', V50) === 1 && share(p, 27, 95, 'X-Factor', V50) === 0));
+check('value: the bonus is x(1 + 0.25 x share) and nothing else moves', (() => {
+  let ok = true;
+  for (let pos of ['HB', 'CB', 'OT', 'QB', 'K']) for (let age = 22; age <= 34; age++) for (let ovr of [86, 88, 93, 97]) {
+    let a = player({ pos, ovr, age, dev: 'Superstar' }), was = V5.playerValue(a, V50), now = V5.playerValue(a, ctx);
+    let base = was / (age <= 26 && ovr >= 87 ? 1.25 : 1);
+    if (!near(now, base * (1 + 0.25 * V5.cornerstoneShare(a, ctx)), 1e-9) || now < was - 1e-9) ok = false;
+  }
+  return ok;
+})());
+check('verdict protection fades with it: Cornerstone 1.20 to 1.10, Elite QB 1.30 to 1.10', (() => {
+  let mult = (pos, ovr, age, c = ctx) => { let v = vOf([player({ pos, ovr, age, dev: 'X-Factor' })], [pick('1.10')], c); let A = V5.totals({ A: [player({ pos, ovr, age, dev: 'X-Factor' })], B: [] }, c).A.adj; return [v.requiredTarget / A, v.tier]; };
+  let is = (got, m, tier) => near(got[0], m, 1e-9) && got[1] === tier;
+  return is(mult('CB', 90, 27), 1.2, 'CORNERSTONE') && is(mult('CB', 90, 28), 1.1 + 0.1 * 2 / 3, 'CORNERSTONE') && is(mult('CB', 90, 30), 1.1, 'STANDARD') &&
+    is(mult('QB', 95, 29), 1.3, 'ELITE_QB') && is(mult('QB', 95, 31), 1.1 + 0.2 / 3, 'ELITE_QB') && is(mult('QB', 88, 29), 1.2, 'CORNERSTONE') && is(mult('QB', 95, 32), 1.1, 'STANDARD') &&
+    is(mult('CB', 90, 27, V50), 1.1, 'STANDARD') && is(mult('QB', 95, 26, V50), 1.3, 'ELITE_QB');
+})());
+check('shadowResult for v5.0; the cornerstone change is named as a driver', (() => {
+  let sides = { A: [player({ pos: 'CB', ovr: 95, age: 27, dev: 'X-Factor' })], B: [pick('1.10')] };
+  let v50 = V5.shadowResult(sides, { curve }, 'v5.0'), v44 = V5.shadowResult(sides, { curve }, 'v4.4', 'v5.1'), v44b = V5.shadowResult(sides, { curve }, 'v4.4', 'v5.0');
+  return v50.engine === 'v5.0' && v50.ruleset === 'v5.0' && !v50.drivers.includes('cornerstone') && v44.drivers.includes('cornerstone') && !v44b.drivers.includes('cornerstone');
+})());
 
 // ---------------------------------------------------------------------------
 // 2. Every switch off = valuation.js (v4.4), exactly
@@ -236,7 +272,9 @@ const fixturePath = path.join(__dirname, 'fixtures', 'v5-worked-trades.json');
 if (fs.existsSync(fixturePath)) {
   const fixtures = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
   for (const f of fixtures) {
-    let r = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture });
+    let r = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture, switches: V5.switchesFor('v5.0') });
+    let r51 = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture });
+    check(`#${f.trade}: same values and verdict under v5.1 (no cornerstones in it)`, r51.verdict.v === r.verdict.v && r51.A.adj === r.A.adj && r51.B.adj === r.B.adj);
     let off = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture, switches: OFF });
     check(`#${f.trade} v4.4 (switches off): ${f.expect.v44.A} / ${f.expect.v44.B}`, near(off.A.adj, f.expect.v44.A) && near(off.B.adj, f.expect.v44.B), `${off.A.adj} / ${off.B.adj}`);
     check(`#${f.trade} v5.0: ${f.expect.v5.A} / ${f.expect.v5.B}`, near(r.A.adj, f.expect.v5.A) && near(r.B.adj, f.expect.v5.B), `${r.A.adj} / ${r.B.adj}`);

@@ -717,7 +717,7 @@ async function json(response) { return { status: response.status, body: await re
   r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v4.4', confirm_name: ' L ' }), d));
   check('ruleset: switched, typed name passed to the database', r.status === 200 && r.body.league.changed && db.calls[0].args.p_confirm_name === 'L' && db.calls[0].args.p_ruleset === 'v4.4');
   r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v3.0', confirm_name: 'L' }), d));
-  check('ruleset: only v4.4 or v5.0', r.status === 400);
+  check('ruleset: only v4.4 or v5.1', r.status === 400);
   r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v4.4' }), d));
   check('ruleset: the typed name is required', r.status === 400 && r.body.error.includes('Type the league name'));
   ({ d } = deps({ owner_web_set_official_ruleset: { data: null, error: { code: '22023', message: 'Type the league name exactly to confirm.' } } }));
@@ -843,6 +843,13 @@ async function json(response) { return { status: response.status, body: await re
   check('owner: SET_STALE_HOURS passed through', r.status === 200 && odb.calls.at(-1).args.p_action === 'SET_STALE_HOURS' && odb.calls.at(-1).args.p_args.hours === 96 && r.body.result.export_stale_hours === 96);
 
   const v = (t) => validation.validateTradePayload(t);
+  check('v5.2 / v5.1 accepted (Web v5.2)', v(snapshot({ web_release: 'v5.2', ruleset_version: 'v5.1' })).valid);
+  check('v5.2 / v5.0 and v5.2 / v4.4 accepted (corrections, a league switched back)', v(snapshot({ web_release: 'v5.2', ruleset_version: 'v5.0' })).valid && v(snapshot({ web_release: 'v5.2', ruleset_version: 'v4.4' })).valid);
+  check('v5.1 / v5.1 refused (the older page has no v5.1 engine)', !v(snapshot({ web_release: 'v5.1', ruleset_version: 'v5.1' })).valid);
+  check('shadow: v5.1 engine and the cornerstone driver accepted, unknown ones refused', (() => {
+    const S = { engine: 'v5.1', ruleset: 'v5.1', curve_id: null, A: { raw: 1, adj: 1 }, B: { raw: 1, adj: 1 }, verdict: 'FAIR', distance: 0, mode: 'DIRECTIONAL', favored: null, drivers: ['cornerstone'], assets: { A: [1], B: [1] } };
+    return validation.validateShadow(S).valid && !validation.validateShadow({ ...S, engine: 'v5.2' }).valid && !validation.validateShadow({ ...S, drivers: ['vibes'] }).valid;
+  })());
   check('v5.1 / v5.0 accepted', v(snapshot({ web_release: 'v5.1', ruleset_version: 'v5.0' })).valid);
   check('v5.1 / v4.4 accepted (a league switched back, or a v4.4 trade corrected)', v(snapshot({ web_release: 'v5.1', ruleset_version: 'v4.4' })).valid);
   check('v5.1 / v4.2 refused', !v(snapshot({ web_release: 'v5.1', ruleset_version: 'v4.2' })).valid);
