@@ -2262,6 +2262,51 @@ textarea:focus-visible {
   border-style: dashed;
 }
 
+.fields .picker input {
+  width: 100%;
+}
+
+.picker-list {
+  max-height: 260px;
+  margin-top: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+}
+
+.picker-list[hidden],
+.picker-option[hidden],
+.picker-none[hidden] {
+  display: none;
+}
+
+.picker-option {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.picker-option:hover,
+.picker-option[aria-selected="true"] {
+  background: var(--rules-bg);
+}
+
+.picker-none {
+  padding: 9px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .edited-mark {
   margin-left: 4px;
   padding: 0 5px;

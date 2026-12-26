@@ -14,7 +14,7 @@ Recorded 2026-12-26 (America/Chicago) on `release/web-v5.2`.
 |---|---|
 | Ruleset v4.4 regression | 64 / 64 |
 | Ruleset v5 engine (`tests/ruleset-v5.0-candidate.test.js`) | 106 / 106 (17 new) |
-| Browser scripts (`tests/web-league-mode.test.js`) | 347 / 347 (2 new, then 5 with the 2026-12-26 posture fix, then 32 with Fair Trades and required roles: every lesson's verdicts come from the live engine, then 2 for the player card staying open) |
+| Browser scripts (`tests/web-league-mode.test.js`) | 357 / 357 (2 new, then 5 with the 2026-12-26 posture fix, then 32 with Fair Trades and required roles: every lesson's verdicts come from the live engine, then 2 for the player card staying open, then 10 for the picker's own list) |
 | Edge Function logic (`tests/web-functions.test.mjs`) | 249 / 249 (4 new, then 1 at the cleanup). 248 since the 2026-12-26 repo cleanup, which removed the check on the retired Admin code |
 | **Web v5.2 database (new, `tests/web-v5.2-db.test.py`)** | **24 / 24** |
 | Offseason records (`tests/offseason-posture-db.test.py`, 2026-12-26 posture fix) | 16 / 16 |
