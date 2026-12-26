@@ -2,14 +2,13 @@
 
 Running log of v5.0 planning questions. Questions the commissioner skipped get a stated assumption under "Assumed" until they're confirmed. Answered questions keep their answer and date.
 
-Last updated: 2026-12-26 (Q55–Q57 and Q60–Q62 answered; Q58 and Q59 tabled with the pick values; Q63 and Q64 open; enhancements 31–34 and league feedback moved to Answered, all built).
+Last updated: 2026-12-26 (Q55–Q57, Q60–Q62 and Q64 answered; Q58 and Q59 tabled with the pick values; Q63 open; enhancements 31–34 and league feedback moved to Answered, all built).
 
 ## Open
 
 | # | Question | Blocks | Doc |
 |---|---|---|---|
 | 63 | Offseason fade: Q19 says posture steps down at each stage (re-signing, free agency, draft, preseason). Rulesets v5.0 and v5.1 keep it at full strength through every offseason stage and fade it only in preseason. Keep that, or step it down from re-signing on? Changing it is a ruleset change | Needs the real `stageIndex` values (#24) from the first offseason exports | `docs/rules/CANONICAL_RULESET_v5.0.md` |
-| 64 | Contract curve refit: the refit that runs on the first export after **Draft complete** leaves out injured-reserve players and uses the population standard deviation. The current curve (week 9) included injured reserve and used the sample standard deviation. The effect is small (17 of 1,698 players; spreads at most 0.037 lower, in a group of 7). Match the refit to the original method, or leave it? | The refit after this offseason's draft | `docs/validation/VALIDATION_v4.5.md` |
 
 ## Future enhancements (not scheduled)
 
@@ -36,6 +35,7 @@ Last updated: 2026-12-26 (Q55–Q57 and Q60–Q62 answered; Q58 and Q59 tabled w
 
 | Question | Answer |
 |---|---|
+| **Contract curve refit method? (Q64)** (2026-12-26) | **Match the original.** The refit after Draft complete, and Owner mode's Compare and Refit, use roster and injured-reserve players and the sample standard deviation, as the week 9 curve did (`20261226220000_contract_curve_refit_method.sql`). On the week 20 export the old method would have moved player values by 0.05% on average and about 1% at most (groups under 10 players not measured) |
 | **Per-pick 2nd and 3rd values? (Q34)** | **Live in Ruleset v5.0** (2026-11-29): 2.01–2.32 = 47–31, 3.01–3.32 = 18–13 |
 | **"Gives" layout? (Q32)** | **Live in Web v5.0** (2026-11-29). Each box shows what that team gives. Display only; stored trades are unchanged |
 | **League feedback for commissioners?** | **Live in Web v5.1** (2026-11-29, Q53). Members choose the site or their commissioner |
