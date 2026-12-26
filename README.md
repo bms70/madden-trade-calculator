@@ -35,6 +35,7 @@ Since v5.2 launched, on 2026-12-26:
 - Last season's record counts in the offseason and preseason.
 - The **Fair Trades** tab teaches how to build a fair trade, with four made-up trades to fix.
 - Every player needs both roles before there's a verdict.
+- **Pick a player** has its own list. Search by name, position or OVR.
 
 ---
 
