@@ -106,8 +106,8 @@ One row per team (32). Confirmed fields:
 
 ## Data quirks found
 
-- **Draft info is garbled.** `draftRound` runs up to 64, with `draftPick` 0/13/22. Don't use these fields.
-- **`rookieYear` is unreliable.** One player has `yearsPro` 10 but `rookieYear` 2026. `yearsPro` looks right.
+- **Draft info is stored one too high** (decoded 2026-12-26). `draftRound` 2 with `draftPick` 2 is pick 1.01; `draftRound` 64 with `draftPick` 0 is undrafted. In a league started with a fantasy draft, the original players carry their fantasy-draft round and pick, so only rookie-draft classes can be used to check pick values. The team that made the pick isn't exported.
+- **`rookieYear` is unreliable.** One player has `yearsPro` 10 but `rookieYear` 2026. `yearsPro` looks right. In season 2027, that season's rookies (`yearsPro` 0) carry `rookieYear` 2028, so it doesn't identify the next draft class.
 - **Mixed money units.** `capHit` and `capReleasePenalty` look like units of $10,000. `contractSalary`, `contractBonus`, `capReleaseNetSavings` and the standings cap fields are raw dollars (contract fields are totals).
 - `playerBestOvr` and `playerSchemeOvr` matched on both sampled teams (63 + 65 players). Watch whether they ever differ.
 - **`durabilityGrade` is 0 for every player** on the main-league sample. A Phase 7 durability factor would need `injuryRating` (75–96 on the sample) instead.

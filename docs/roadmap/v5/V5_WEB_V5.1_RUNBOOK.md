@@ -19,6 +19,6 @@ Web Release v5.1 launch (minor; Ruleset v5.0 unchanged). **Database and function
 | 13 | Cleanup PR (after launch) | Drop v5.0 from `SUPPORTED_RELEASES`. Redeploy `accept-trade` and `review-trade` | Old pages say "Unsupported Web Release version" and the member reloads |
 | 14 | Release | Tag `v5.1` and publish the release. Push the wiki | — |
 
-**After the draft:** the first complete export with the draft class on rosters rolls the draft over by itself. Check Commissioner → Draft picks for "completed automatically" and Owner → Manage → contract curve for an **AUTO** fit from that export. If it doesn't happen within a day of the draft, select **Draft complete** and report it.
+**After the draft** (changed 2026-12-26, the automatic rollover is off): select Commissioner → Draft picks → **Draft complete**, then send a new export from Snallabot. Check Owner → Manage → contract curve for an **AUTO** fit from that export.
 
 **Rollback of the page:** revert the merge on `main`. The database and functions stay; they're compatible with the v5.0 page.

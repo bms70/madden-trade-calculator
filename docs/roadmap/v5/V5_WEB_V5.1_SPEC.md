@@ -6,6 +6,8 @@ Scope chosen 2026-11-29: items 1–5 and 8 of the post-v5.0 list. Bigger text on
 
 ## 1. Automatic draft rollover
 
+> **Turned off 2026-12-26** (`20261226190000_manual_draft_rollover_and_pick_number.sql`). A real export showed 223 rostered players already carrying the current draft year as their `rookieYear`: Madden labels this season's rookies with next year. The signal would have come true at the start of the new league year, before the draft. The commissioner selects **Draft complete** instead. The code stays behind `leagues.auto_draft_rollover` (default false) until an offseason export shows a reliable signal.
+
 Today the commissioner selects **Draft complete**, which retires the current draft's picks, moves the current draft year forward and creates the picks three years out (`commissioner_draft_complete`). The first complete export after it refits the contract curve (`maybe_refit_contract_curve`). `draft_rollover_due()` (Web v3.0) is the hook for doing this automatically, but its test (the export's season has reached the draft year) turns true at the start of the new league year, **before** the draft.
 
 - **Signal (Q49, agreed):** the draft has happened when a complete export shows at least **100 rostered players whose `rookieYear` is the current draft year** (a full draft adds 224). Snallabot's roster export carries `rookieYear` and `draftRound`; import history starts storing `rookie_year` (and `draft_round`) in `player_history`. The season test stays as a first check.
