@@ -2,7 +2,7 @@
 
 Running log of v5.0 planning questions. Questions the commissioner skipped get a stated assumption under "Assumed" until they're confirmed. Answered questions keep their answer and date.
 
-Last updated: 2026-12-28 (automatic Mark current logged as a future idea; Q55–Q57, Q60–Q62, Q64 and Q65 answered; Q58 and Q59 tabled with the pick values; Q63 open; enhancements 31–34 and league feedback moved to Answered, all built).
+Last updated: 2026-12-28 (Q66 answered; automatic Mark current logged as a future idea; Q55–Q57, Q60–Q62, Q64 and Q65 answered; Q58 and Q59 tabled with the pick values; Q63 open; enhancements 31–34 and league feedback moved to Answered, all built).
 
 ## Open
 
@@ -36,6 +36,7 @@ Last updated: 2026-12-28 (automatic Mark current logged as a future idea; Q55–
 
 | Question | Answer |
 |---|---|
+| **Future picks: Early, Mid or Late? (Q66)** (2026-12-28) | **None of them: one value per round,** the average of its 32 picks (1st 79.6, 2nd 38.5, 3rd 15.4 before timing), with the same discount for next year and two years away. Ruleset v5.2, Web v5.3. Rejected: keeping Unknown's 83.9 with no ruleset change |
 | **Show the current export on the calculator page?** (2026-12-28) | **Yes, built.** One line under the league name in League mode. Page only |
 | **Quantity for quality below the cornerstone line? (Q65)** (2026-12-26) | **Require both roles, and flag the pile for the commissioner.** With roles blank, four 76 OVR players were FAIR for an 87 OVR Star WR; set honestly, backups come out UNFAIR or LEAGUE-BREAKING. No ruleset change. The export has no depth chart, so the commissioner checks the roles. If the **Check these roles** flag keeps coming up, consider a stronger package discount in the next ruleset |
 | **Contract curve refit method? (Q64)** (2026-12-26) | **Match the original.** The refit after Draft complete, and Owner mode's Compare and Refit, use roster and injured-reserve players and the sample standard deviation, as the week 9 curve did (`20261226220000_contract_curve_refit_method.sql`). On the week 20 export the old method would have moved player values by 0.05% on average and about 1% at most (groups under 10 players not measured) |

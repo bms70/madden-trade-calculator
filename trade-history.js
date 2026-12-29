@@ -108,10 +108,15 @@ function formatHistoryDate(value) {
 
 // Web v3.1: a current-draft pick with its actual number reads "Pick 2.14".
 // Web v5.1: a tracked pick also says whose it was: "Mid 2nd (2029, KC's pick)".
-function historyPickLabel(asset) {
+// Ruleset v5.2: a future 1st, 2nd or 3rd has one value, so it's named by round
+// only: "2nd (2029, KC's pick)". Earlier trades keep their Early / Mid / Late.
+function historyPickLabel(asset,ruleset) {
   let n=Number(asset.pick_number);
   let round=typeof window.LeagueMode?.pickRound==='function'?window.LeagueMode.pickRound(asset.pick):null;
   let label=asset.pick||'Draft Pick';
+  if(round&&round<=3&&(asset.timing||'Current draft')!=='Current draft'&&ruleset&&window.Ruleset?.oneFutureValue(ruleset)) {
+    label=['Future 1st','2nd','3rd'][round-1];
+  }
   if(Number.isInteger(n)&&n>=1&&n<=32&&round&&(asset.timing||'Current draft')==='Current draft') {
     label=`Pick ${round}.${String(n).padStart(2,'0')}`;
   }
@@ -122,32 +127,32 @@ function historyPickLabel(asset) {
   return label;
 }
 
-function historyAssetLabel(asset) {
+function historyAssetLabel(asset,ruleset) {
   if(!asset||typeof asset!=='object') {
     return 'Unknown asset';
   }
   if(asset.type==='Draft Pick') {
-    return historyPickLabel(asset);
+    return historyPickLabel(asset,ruleset);
   }
   return asset.name||'Player';
 }
 
-function historyPackageSummary(assets) {
+function historyPackageSummary(assets,ruleset) {
   if(!Array.isArray(assets)||!assets.length) {
     return 'No stored assets';
   }
   if(assets.length===1) {
-    return historyAssetLabel(assets[0]);
+    return historyAssetLabel(assets[0],ruleset);
   }
-  let first=historyAssetLabel(assets[0]);
+  let first=historyAssetLabel(assets[0],ruleset);
   return `${first} + ${assets.length-1} more`;
 }
 
 function historySummaryCard(trade) {
   const tradeNumber=Number.isInteger(trade.trade_number) ? `Trade #${trade.trade_number}` : 'Trade';
   const verdict=typeof trade.verdict==='string' ? trade.verdict : 'UNKNOWN';
-  const userSummary=historyPackageSummary(trade.user_team_assets);
-  const cpuSummary=historyPackageSummary(trade.cpu_team_assets);
+  const userSummary=historyPackageSummary(trade.user_team_assets,trade.ruleset_version);
+  const cpuSummary=historyPackageSummary(trade.cpu_team_assets,trade.ruleset_version);
   const webRelease=typeof trade.web_release==='string' ? trade.web_release : 'Unknown release';
   const ruleset=typeof trade.ruleset_version==='string' ? trade.ruleset_version : 'Unknown ruleset';
   const fairness=historyFairness(trade);
@@ -192,7 +197,7 @@ function historyValue(value,digits=4) {
   return value.toFixed(digits);
 }
 
-function historyAssetDetail(asset) {
+function historyAssetDetail(asset,ruleset) {
   if(!asset||typeof asset!=='object') {
     return '';
   }
@@ -200,7 +205,7 @@ function historyAssetDetail(asset) {
   if(asset.type==='Draft Pick') {
     return `
       <div class="history-asset">
-        <strong>${esc(historyPickLabel(asset))}</strong>
+        <strong>${esc(historyPickLabel(asset,ruleset))}</strong>
         <span>${esc(asset.timing||'Current draft')}</span>
         <b>Individual Value: ${esc(value)}</b>
       </div>
@@ -231,8 +236,9 @@ function historyAssetDetail(asset) {
 }
 
 function historyPackages(trade,snapshot) {
-  const userAssets=Array.isArray(snapshot.user_team_assets) ? snapshot.user_team_assets.map(historyAssetDetail).join('') : '';
-  const cpuAssets=Array.isArray(snapshot.cpu_team_assets) ? snapshot.cpu_team_assets.map(historyAssetDetail).join('') : '';
+  const detail=asset=>historyAssetDetail(asset,snapshot.ruleset_version||trade.ruleset_version);
+  const userAssets=Array.isArray(snapshot.user_team_assets) ? snapshot.user_team_assets.map(detail).join('') : '';
+  const cpuAssets=Array.isArray(snapshot.cpu_team_assets) ? snapshot.cpu_team_assets.map(detail).join('') : '';
   return `
     <div class="history-detail-packages">
       <section>

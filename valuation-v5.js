@@ -1,12 +1,15 @@
 /*
- * Madden League Trade Calculator - Ruleset v5 engine (v5.1, and v5.0)
+ * Madden League Trade Calculator - Ruleset v5 engine (v5.2, v5.1 and v5.0)
  *
- * Ruleset v5.1 is official from Web v5.2 (each league's official ruleset can be
- * switched back to v4.4 in Owner mode). v5.1 = v5.0 plus one change,
- * "cornerstone": the cornerstone bonus and its verdict protection fade out by
- * position instead of ending for everyone after age 26. With that switch off
- * the engine is Ruleset v5.0 exactly (used to correct trades logged under it).
- * Rules: docs/rules/CANONICAL_RULESET_v5.1.md. valuation.js (Ruleset v4.4) stays frozen and runs in
+ * Ruleset v5.2 is official from Web v5.3 (each league's official ruleset can be
+ * switched back to v4.4 in Owner mode). Each version adds one change:
+ *   v5.1 "cornerstone": the cornerstone bonus and its verdict protection fade
+ *        out by position instead of ending for everyone after age 26.
+ *   v5.2 "futurePicks": a future 1st, 2nd or 3rd is worth the average of its
+ *        round, whatever Early / Mid / Late label it carries.
+ * With those switches off the engine is the earlier ruleset exactly (used to
+ * correct trades logged under it).
+ * Rules: docs/rules/CANONICAL_RULESET_v5.2.md. valuation.js (Ruleset v4.4) stays frozen and runs in
  * shadow next to it; corrections use the trade's own ruleset. Tested in Node
  * (tests/ruleset-v5.0-candidate.test.js). Shadow-mode engine in Web v4.5
  * (as v5.0-candidate.1); the values are unchanged since.
@@ -21,6 +24,7 @@
  *   contract    contract S-curve (replaces the cap tiers and their control rule)
  *   verdict     like-for-like swap and 1.5-point tolerance
  *   cornerstone cornerstone ages by position, with a fade (v5.1)
+ *   futurePicks one value per round for future 1sts, 2nds and 3rds (v5.2)
  * With every switch off the engine reproduces Ruleset v4.4 exactly.
  *
  * Everything is inside one function scope: nothing here clashes with
@@ -33,8 +37,8 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 'v5.1';
-  const CHANGES = ['posture', 'ls', 'picks', 'durability', 'aging', 'contract', 'verdict', 'cornerstone'];
+  const VERSION = 'v5.2';
+  const CHANGES = ['posture', 'ls', 'picks', 'durability', 'aging', 'contract', 'verdict', 'cornerstone', 'futurePicks'];
   const EPS = 1e-9;
 
   // --------------------------------------------------------------------------
@@ -152,7 +156,8 @@
   // The switches that make this engine a given ruleset.
   function switchesFor(ruleset) {
     if (ruleset === 'v4.4') return Object.fromEntries(CHANGES.map(c => [c, false]));
-    return ruleset === 'v5.0' ? { cornerstone: false } : {};
+    if (ruleset === 'v5.0') return { cornerstone: false, futurePicks: false };
+    return ruleset === 'v5.1' ? { futurePicks: false } : {};
   }
 
   const blank = v => v === '' || v === null || v === undefined;
@@ -211,19 +216,33 @@
     return g.first * Math.pow(q, a - 1) * (1 - Math.pow(q, n)) / (n * (1 - q));
   }
 
+  // The value of slot 1-32 in round 1.
+  function firstRoundPick(slot) {
+    return slot <= 16 ? V44_PICKS['1.' + String(slot).padStart(2, '0')] : 80 - R1_LATE_STEP * (slot - 16);
+  }
+
+  // The average of all 32 picks in round 1, 2 or 3 (v5.2): what a future pick
+  // is worth before timing, because nobody knows where it will land.
+  function roundAverage(round) {
+    let sum = 0;
+    for (let n = 1; n <= 32; n++) sum += round === 1 ? firstRoundPick(n) : geometricPick(round, n);
+    return sum / 32;
+  }
+
   // The pick's value before timing.
   function pickBase(a, sw) {
     let pick = a.pick || '';
     if (!sw.picks) return V44_PICKS[pick] || 0;
-    if (isSlotPick(pick)) {
-      let slot = Number(pick.slice(2));
-      return slot <= 16 ? (V44_PICKS[pick] || 0) : 80 - R1_LATE_STEP * (slot - 16);
+    if (isSlotPick(pick)) return firstRoundPick(Number(pick.slice(2))) || 0;
+    if (isFutureFirst(pick)) {
+      if (V44_PICKS[pick] === undefined) return 0;
+      return sw.futurePicks ? roundAverage(1) : V44_PICKS[pick];
     }
-    if (isFutureFirst(pick)) return V44_PICKS[pick] || 0;
     if (LATE_ROUNDS[pick] !== undefined) return LATE_ROUNDS[pick];
     let m = /^(Early|Mid|Late) (2nd|3rd)$/.exec(pick);
     if (!m) return 0;
     let round = m[2] === '2nd' ? 2 : 3;
+    if (sw.futurePicks && pickTiming(a) !== 'Current draft') return roundAverage(round);
     let n = Number(a.pick_number);
     let numbered = pickTiming(a) === 'Current draft' && Number.isInteger(n) && n >= 1 && n <= 32 && !blank(a.pick_number);
     return numbered ? geometricPick(round, n) : tierAverage(round, m[1]);
@@ -305,7 +324,7 @@
   }
 
   // How much of the cornerstone treatment applies: 1 full, 0 none. 87+ OVR and
-  // Superstar or X-Factor, then age (by position in v5.1).
+  // Superstar or X-Factor, then age (by position from v5.1).
   function ageShare([full, gone], age) { return Math.max(0, Math.min(1, (gone - age) / (gone - full))); }
 
   function cornerstoneShare(a, sw) {
@@ -572,10 +591,10 @@
   // The compact result stored with a trade (trades.shadow) and checked by
   // accept-trade's validateShadow. ctx.curveId names the league curve used.
   const r6 = x => Math.round(x * 1e6) / 1e6;
-  // ruleset: 'v4.4' (every change switched off), 'v5.0' or 'v5.1' (default).
+  // ruleset: 'v4.4' (every change switched off), 'v5.0', 'v5.1' or 'v5.2' (default).
   // v5 is the v5 ruleset the drivers explain: the one compared with v4.4.
   function shadowResult(sides, ctx, ruleset, v5) {
-    let name = ['v4.4', 'v5.0'].includes(ruleset) ? ruleset : VERSION;
+    let name = ['v4.4', 'v5.0', 'v5.1'].includes(ruleset) ? ruleset : VERSION;
     let r = evaluate(sides, { ...ctx, switches: switchesFor(name) });
     let v = r.verdict;
     if (v.mode === 'INCOMPLETE') return null;
@@ -598,7 +617,7 @@
   const api = {
     VERSION, CHANGES, POINT_TOLERANCE, SWAP_WITHIN, DEFAULT_CURVE, CORNERSTONE_AGES, switchesFor,
     cornerstoneShare: (a, ctx) => cornerstoneShare(a, switchesOf(ctx)),
-    erf, pickValue, pickBase: (a, ctx) => pickBase(a, switchesOf(ctx)), geometricPick, tierAverage,
+    erf, pickValue, pickBase: (a, ctx) => pickBase(a, switchesOf(ctx)), geometricPick, tierAverage, roundAverage,
     usualCap, curveGroup, contract: (a, ctx) => contract(a, ctx, switchesOf(ctx)),
     aging: (a, ctx) => aging(a, switchesOf(ctx)), durability: (a, ctx) => durability(a, switchesOf(ctx)),
     playerValue: (a, ctx) => playerParts(a, ctx, switchesOf(ctx)).value,

@@ -76,8 +76,8 @@ function emptyAsset() {
 
 // ----------------------------------------------------------------------------
 // Draft pick entry (Web v3.1): Timing -> Round -> Pick number (current draft)
-// or Early / Mid / Late (future). The pick label (a.pick) stays the Ruleset
-// v4.4 value key, built from those answers. Current-draft 2nd and 3rd round
+// or nothing more (future; before Ruleset v5.2, Early / Mid / Late). The pick
+// label (a.pick) stays the Ruleset v4.4 value key, built from those answers. Current-draft 2nd and 3rd round
 // picks map to Early (1-10), Mid (11-21) or Late (22-32); rounds 4-7 have one
 // value per round.
 // ----------------------------------------------------------------------------
@@ -143,6 +143,20 @@ function pickLabelFor(p) {
   return ordinalRound(p.round);
 }
 
+// Ruleset v5.2: a future 1st, 2nd or 3rd has one value, the average of its
+// round, so there's no Early / Mid / Late to choose.
+function flatFuture(a) {
+  return pickTiming(a)!=='Current draft'&&!!(window.Ruleset&&window.Ruleset.oneFutureValue())
+}
+
+// The label stored for a pick. A flat future pick always gets the neutral one
+// (Unknown 1st, Mid 2nd or 3rd), which Ruleset v4.4 can still value in shadow.
+function storedPick(a) {
+  if(a.type!=='Draft Pick'||!flatFuture(a))return a.pick;
+  let p=pickParts(a);
+  return pickLabelFor({...p,tier:p.round===1?'Unknown':'Mid'})
+}
+
 // Applies one pick field change ('timing', 'round', 'pick_number', 'tier').
 function setPickPart(a,k,value) {
   let p=pickParts(a);
@@ -161,12 +175,15 @@ function setPickPart(a,k,value) {
   if(k==='tier')p.tier=value;
   a.timing=p.timing;
   a.pick=pickLabelFor(p);
+  a.pick=storedPick(a);
   a.pick_number=p.timing==='Current draft'?String(p.number):'';
 }
 
-// "Pick 2.14" (current draft) or the label ("Future Mid 1st", "Mid 2nd", "5th").
+// "Pick 2.14" (current draft) or the label ("Future 1st", "2nd", "5th"; with
+// Early / Mid / Late under a ruleset before v5.2).
 function pickTitle(a) {
   let p=pickParts(a);
+  if(flatFuture(a))return `${p.round===1?'Future ':''}${ordinalRound(p.round)}`;
   return p.timing==='Current draft'?`Pick ${p.round}.${pad2(p.number)}`:pickLabelFor(p)
 }
 
@@ -177,7 +194,7 @@ function pickFieldsHtml(a) {
       `<label>Round${sel('round',[1,2,3,4,5,6,7].map(r=>[r,`Round ${r}`]),p.round)}</label>`;
   if(p.timing==='Current draft') {
     html+=`<label>Pick number${sel('pick_number',Array.from({length:32},(_,i)=>[i+1,`Pick ${i+1}`]),p.number)}</label>`;
-  } else if(p.round<=3) {
+  } else if(p.round<=3&&!flatFuture(a)) {
     let tiers=p.round===1?['Early','Mid','Late','Unknown']:['Early','Mid','Late'];
     html+=`<label>Projected${sel('tier',tiers.map(t=>[t,t]),p.tier)}</label>`;
   }
@@ -281,7 +298,7 @@ function roleHtml(a,k,label) {
 
 function injuryHtml(a) {
   if(!window.LeagueMode||!window.LeagueMode.isLeague())return '';
-  return `<label title="Optional. A rating below 88 lowers the value a little under Ruleset v5.1; Ruleset v4.4 ignores it.">${fieldLabel(a,'injury','Injury rating')}<input type="number" min="0" max="99" step="1" inputmode="numeric" data-k="injury" value="${esc(a.injury??'')}"></label>`
+  return `<label title="Optional. A rating below 88 lowers the value a little under Ruleset v5.2; Ruleset v4.4 ignores it.">${fieldLabel(a,'injury','Injury rating')}<input type="number" min="0" max="99" step="1" inputmode="numeric" data-k="injury" value="${esc(a.injury??'')}"></label>`
 }
 
 function card(a,side,val) {
@@ -299,7 +316,7 @@ function snapshotAsset(asset) {
     id: asset.id,
     type: asset.type,
     name: asset.name,
-    pick: asset.pick,
+    pick: storedPick(asset),
     timing: asset.timing,
     ovr: asset.ovr,
     age: asset.age,
@@ -381,7 +398,7 @@ function buildTradeSnapshot() {
   let requiredTarget= typeof v.requiredTarget==='number' ? v.requiredTarget : null;
   let fairMaximum= typeof v.fairMaximum==='number' ? v.fairMaximum : null;
   return {
-    web_release:'v5.2',
+    web_release:'v5.3',
     ruleset_version:window.Ruleset?window.Ruleset.official():'v4.4',
     user_team_assets:A.arr.map(snapshotAsset),
     cpu_team_assets:B.arr.map(snapshotAsset),
@@ -533,7 +550,7 @@ function render() {
   if(window.LeagueMode&&window.LeagueMode.paintPicks)window.LeagueMode.paintPicks();
   // Web v5.0: the header names the ruleset in use (a league can be on v4.4).
   let ver=document.querySelector('.ver');
-  if(ver)ver.textContent=`Web Release v5.2 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
+  if(ver)ver.textContent=`Web Release v5.3 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
   if(window.FairTrades)window.FairTrades.paint(waiting?'SET ROLES':v.v);
   bindCards();
   if(openId)document.querySelector(`.asset[data-id="${openId}"]`)?.classList.add('open');

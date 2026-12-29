@@ -243,7 +243,7 @@
             let round = pickRound(asset.pick);
             return { ok: false, error: `${giving ? giving.abbreviation : 'That team'} doesn't own a ${year ?? ''} ${round ? ordinal(round) : ''} pick, so it can't trade one. If that's wrong, the commissioner can fix it under Draft picks.`.replace(/\s+/g, ' ') };
           }
-          return { ok: false, error: `Choose whose pick ${asset.pick} (${asset.timing}) is.` };
+          return { ok: false, error: `Choose whose pick ${typeof pickTitle === 'function' ? pickTitle(asset) : asset.pick} (${asset.timing}) is.` };
         }
         if (seen.has(asset.pick_id)) return { ok: false, error: 'The same pick is in the trade twice.' };
         seen.add(asset.pick_id);
@@ -615,7 +615,7 @@
     try {
       if (!window.ValuationV5) return null;
       let c = curve || league.curve;
-      let shadowRuleset = ruleset || (window.Ruleset ? window.Ruleset.other() : 'v5.1');
+      let shadowRuleset = ruleset || (window.Ruleset ? window.Ruleset.other() : 'v5.2');
       let clean = list => (list || []).map(a => Object.assign({}, a, { injury: a.injury ?? '' }));
       return window.ValuationV5.shadowResult({ A: clean(sides && sides.A), B: clean(sides && sides.B) },
         { curve: c && c.curve, curveId: (c && c.id) || null, posture: posture || null },

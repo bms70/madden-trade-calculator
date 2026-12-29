@@ -1,4 +1,4 @@
-// Ruleset v5 engine checks: v5.1, and v5.0 / v4.4 through its switches.
+// Ruleset v5 engine checks: v5.2, and v5.1 / v5.0 / v4.4 through its switches.
 // Run from the repo root: node tests/ruleset-v5.0-candidate.test.js
 //
 // 1. Each change against the numbers in V5_PHASE7_PROPOSAL.md.
@@ -45,9 +45,19 @@ check('Early / Mid / Late 2nd without a number: 44.2777 / 38.4624 / 33.1821',
 check('Early / Mid / Late 3rd without a number: 17.1773 / 15.3860 / 13.7081',
   near(pv('Early 3rd', ''), 17.1773, 0.00005) && near(pv('Mid 3rd', ''), 15.3860, 0.00005) && near(pv('Late 3rd', ''), 13.7081, 0.00005));
 check('tier average = mean of its picks', near(V5.tierAverage(2, 'Mid'), [...Array(11).keys()].reduce((s, i) => s + V5.geometricPick(2, 11 + i), 0) / 11, 1e-9));
-check('future 2nd uses the tier average with timing (number ignored)', near(pv('Early 2nd', 3, 'Next year'), 44.2777 * 0.85, 0.0001));
+const V51 = { curve, switches: V5.switchesFor('v5.1') };
+const fut = (p, timing, c = {}) => V5.pickValue(pick(p, timing, ''), c);
+check('v5.1: a future 2nd uses the tier average with timing (number ignored)', near(V5.pickValue(pick('Early 2nd', 'Next year', 3), V51), 44.2777 * 0.85, 0.0001));
+check('v5.2: a future 1st is the average of 1.01 to 1.32 (79.55625)', near(V5.roundAverage(1), [...Array(32).keys()].reduce((s, i) => s + pv(`1.${String(i + 1).padStart(2, '0')}`), 0) / 32, 1e-9) && near(V5.roundAverage(1), 79.55625, 1e-9));
+check('v5.2: future 2nds and 3rds are the average of their 32 picks (38.46, 15.37)', [2, 3].every(r => near(V5.roundAverage(r), [...Array(32).keys()].reduce((s, i) => s + V5.geometricPick(r, i + 1), 0) / 32, 1e-9)) && near(V5.roundAverage(2), 38.4646, 0.0001) && near(V5.roundAverage(3), 15.3690, 0.0001));
+check('v5.2: every label of a round is worth the same', ['Future Early 1st', 'Future Mid 1st', 'Future Late 1st', 'Future 1st - Unknown'].every(p => near(fut(p, 'Next year'), 79.55625 * 0.85, 1e-9)) && ['Early', 'Mid', 'Late'].every(t => near(fut(t + ' 2nd', 'Next year'), V5.roundAverage(2) * 0.85, 1e-9) && near(fut(t + ' 3rd', 'Two years away'), V5.roundAverage(3) * 0.7225, 1e-9)));
+check('v5.2: next year and two years away differ: 1st 67.6 / 57.5, 2nd 32.7 / 27.8, 3rd 13.1 / 11.1', [['Future 1st - Unknown', 67.6, 57.5], ['Mid 2nd', 32.7, 27.8], ['Mid 3rd', 13.1, 11.1]].every(([p, a, b]) => fut(p, 'Next year').toFixed(1) === a.toFixed(1) && fut(p, 'Two years away').toFixed(1) === b.toFixed(1)));
+check('v5.2: rounds 4 to 7 and current-draft picks are v5.1\'s', ['4th', '5th', '6th', '7th'].every(p => fut(p, 'Next year') === fut(p, 'Next year', V51)) && ['1.01', '1.16', '1.32'].every(p => pv(p) === V5.pickValue(pick(p), V51)) && pv('Early 2nd', 3) === V5.pickValue(pick('Early 2nd', 'Current draft', 3), V51) && pv('Late 3rd', '') === V5.pickValue(pick('Late 3rd', 'Current draft', ''), V51));
+check('v5.2: an unknown future label is still worth nothing', fut('Future Great 1st', 'Next year') === 0);
+check('v5.2: players are unchanged from v5.1', [24, 27, 31].every(age => V5.playerValue(player({ pos: 'CB', ovr: 90, age, dev: 'Superstar' }), ctx) === V5.playerValue(player({ pos: 'CB', ovr: 90, age, dev: 'Superstar' }), V51)));
+check('the switches give each ruleset', JSON.stringify([V5.switchesFor('v5.2'), V5.switchesFor('v5.1'), V5.switchesFor('v5.0')]) === '[{},{"futurePicks":false},{"cornerstone":false,"futurePicks":false}]');
 check('4th / 5th / 6th / 7th = 8 / 5 / 3 / 1', pv('4th') === 8 && pv('5th') === 5 && pv('6th') === 3 && pv('7th') === 1);
-check('future 1sts unchanged', pv('Future Early 1st', '', 'Next year') === 97.2 * 0.85 && pv('Future Late 1st', '', 'Two years away') === 66 * Math.pow(0.85, 2));
+check('v5.1: future 1sts keep their v4.4 values', fut('Future Early 1st', 'Next year', V51) === 97.2 * 0.85 && fut('Future Late 1st', 'Two years away', V51) === 66 * Math.pow(0.85, 2));
 check('picks off: v4.4 values', V5.pickValue(pick('1.32'), { switches: OFF }) === 50 && V5.pickValue(pick('Mid 2nd', 'Current draft', 14), { switches: OFF }) === 26);
 check('pick values never increase down the board (numbered)', (() => {
   let seq = [...Array(32).keys()].map(i => pv(`1.${String(i + 1).padStart(2, '0')}`))
@@ -161,7 +171,7 @@ check('drivers name the changes that move a trade', (() => {
 
 check('shadowResult: the stored shape', (() => {
   let r = V5.shadowResult({ A: [pick('Mid 2nd', 'Current draft', 14)], B: [pick('Late 2nd', 'Current draft', 30)] }, { curve, curveId: 'c-1' });
-  return r.engine === 'v5.1' && r.ruleset === 'v5.1' && r.curve_id === 'c-1' && typeof r.A.adj === 'number' && r.verdict && r.mode === 'DRAFT_ONLY' &&
+  return r.engine === 'v5.2' && r.ruleset === 'v5.2' && r.curve_id === 'c-1' && typeof r.A.adj === 'number' && r.verdict && r.mode === 'DRAFT_ONLY' &&
     Array.isArray(r.drivers) && r.assets.A.length === 1 && JSON.stringify(r).length < 8000;
 })());
 check('shadowResult for v4.4: the all-off result with v5 drivers', (() => {
@@ -207,6 +217,11 @@ check('verdict protection fades with it: Cornerstone 1.20 to 1.10, Elite QB 1.30
   return is(mult('CB', 90, 27), 1.2, 'CORNERSTONE') && is(mult('CB', 90, 28), 1.1 + 0.1 * 2 / 3, 'CORNERSTONE') && is(mult('CB', 90, 30), 1.1, 'STANDARD') &&
     is(mult('QB', 95, 29), 1.3, 'ELITE_QB') && is(mult('QB', 95, 31), 1.1 + 0.2 / 3, 'ELITE_QB') && is(mult('QB', 88, 29), 1.2, 'CORNERSTONE') && is(mult('QB', 95, 32), 1.1, 'STANDARD') &&
     is(mult('CB', 90, 27, V50), 1.1, 'STANDARD') && is(mult('QB', 95, 26, V50), 1.3, 'ELITE_QB');
+})());
+check('shadowResult: v5.1 by name, and the future-pick change is named as a driver', (() => {
+  let sides = { A: [pick('Future Late 1st', 'Next year', '')], B: [pick('1.20')] };
+  let v51 = V5.shadowResult(sides, { curve }, 'v5.1'), v44 = V5.shadowResult(sides, { curve }, 'v4.4', 'v5.2'), v44b = V5.shadowResult(sides, { curve }, 'v4.4', 'v5.1');
+  return v51.engine === 'v5.1' && !v51.drivers.includes('futurePicks') && v44.drivers.includes('futurePicks') && !v44b.drivers.includes('futurePicks');
 })());
 check('shadowResult for v5.0; the cornerstone change is named as a driver', (() => {
   let sides = { A: [player({ pos: 'CB', ovr: 95, age: 27, dev: 'X-Factor' })], B: [pick('1.10')] };
@@ -273,7 +288,9 @@ if (fs.existsSync(fixturePath)) {
   const fixtures = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
   for (const f of fixtures) {
     let r = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture, switches: V5.switchesFor('v5.0') });
-    let r51 = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture });
+    let r51 = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture, switches: V5.switchesFor('v5.1') });
+    let r52 = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture });
+    check(`#${f.trade}: same verdict under v5.2`, r52.verdict.v === r.verdict.v, `${r.verdict.v} / ${r52.verdict.v}`);
     check(`#${f.trade}: same values and verdict under v5.1 (no cornerstones in it)`, r51.verdict.v === r.verdict.v && r51.A.adj === r.A.adj && r51.B.adj === r.B.adj);
     let off = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture, switches: OFF });
     check(`#${f.trade} v4.4 (switches off): ${f.expect.v44.A} / ${f.expect.v44.B}`, near(off.A.adj, f.expect.v44.A) && near(off.B.adj, f.expect.v44.B), `${off.A.adj} / ${off.B.adj}`);
