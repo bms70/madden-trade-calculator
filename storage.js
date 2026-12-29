@@ -49,6 +49,18 @@
         };
       },
 
+      leagueRules: async function () {
+        return { ok: false, rules: null, error: message };
+      },
+
+      setLeagueRules: async function () {
+        return { ok: false, data: null, status: null, error: message };
+      },
+
+      setCaptain: async function () {
+        return { ok: false, data: null, status: null, error: message };
+      },
+
       leagueTradeRevisions: async function () {
         return {
           ok: false,
@@ -502,6 +514,23 @@
     }
   }
 
+  // Web v5.5: the league's own trade rules. rules = { captains, verdicts (on or
+  // off), captain_list: [{ team_id, side, roster_id, first_name, last_name,
+  // position, ovr, years_left, on_team }] }.
+  async function leagueRules(name) {
+    try {
+      const { data, error } = await client.rpc('league_rules', { p_name: String(name || '').trim() });
+      if (error) {
+        console.error('League rules failed:', error);
+        return { ok: false, rules: null, error: 'The league rules could not be loaded.' };
+      }
+      return { ok: true, rules: data || null, error: null };
+    } catch (error) {
+      console.error('League rules connection failed:', error);
+      return { ok: false, rules: null, error: 'The league rules could not be loaded.' };
+    }
+  }
+
   // Every revision of one trade (revision 0 = the original submission).
   async function leagueTradeRevisions(name, tradeId) {
     try {
@@ -616,6 +645,34 @@
       'commissioner-teams',
       { token, league_id: leagueId, action: 'LIST' },
       'The team list could not be loaded.'
+    );
+  }
+
+  // Web v5.5 league rules. data.rules as leagueRules (commissionerTeams returns
+  // it too). A captain's spot that's already filled needs a reason; rosterId
+  // null empties it.
+  function setLeagueRules({ token, leagueId, captains, verdicts, commissionerName }) {
+    return invokeFunction(
+      'commissioner-teams',
+      { token, league_id: leagueId, action: 'SET_RULES', captains, verdicts, commissioner_name: commissionerName },
+      'The league rules could not be updated.'
+    );
+  }
+
+  function setCaptain({ token, leagueId, teamId, side, rosterId, reason, commissionerName }) {
+    return invokeFunction(
+      'commissioner-teams',
+      {
+        token,
+        league_id: leagueId,
+        action: 'SET_CAPTAIN',
+        team_id: teamId,
+        side,
+        roster_id: rosterId,
+        reason: reason || null,
+        commissioner_name: commissionerName
+      },
+      'The captain could not be saved.'
     );
   }
 
@@ -804,6 +861,9 @@
     leagueTeams,
     submitLeagueTrade,
     leagueHistory,
+    leagueRules,
+    setLeagueRules,
+    setCaptain,
     leagueTradeRevisions,
     commissionerLogin,
     commissionerSessionCheck,

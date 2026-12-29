@@ -403,7 +403,7 @@ function buildTradeSnapshot() {
   let requiredTarget= typeof v.requiredTarget==='number' ? v.requiredTarget : null;
   let fairMaximum= typeof v.fairMaximum==='number' ? v.fairMaximum : null;
   return {
-    web_release:'v5.4',
+    web_release:'v5.5',
     ruleset_version:window.Ruleset?window.Ruleset.official():'v4.4',
     user_team_assets:A.arr.map(snapshotAsset),
     cpu_team_assets:B.arr.map(snapshotAsset),
@@ -444,6 +444,34 @@ function picksCheck() {
   return window.LeagueMode?window.LeagueMode.picksReady(state):{ok:true,error:''};
 }
 
+// Web v5.5: what the league's own rules say about the trade on screen (null when
+// none apply). A correction of a trade from before the rules isn't checked.
+function ruleNow(v) {
+  if(!window.LeagueMode?.ruleCheck||rolesMissing().length)return null;
+  if(window.CommissionerArea?.isCorrecting()&&!window.CommissionerArea.correctionHasRules())return null;
+  return window.LeagueMode.ruleCheck(state,v);
+}
+
+// A blocked trade can only be logged by the commissioner or the site owner.
+function canOverride() {
+  return !!window.CommissionerArea?.canOverride?.();
+}
+
+const RULE_LABELS={ALLOWED:'Allowed',VOTE:'Needs league vote',BLOCKED:'Not allowed'};
+
+function paintRule(rule,correcting) {
+  let el=$('#ruleNotice');
+  if(!el)return;
+  el.hidden=!rule;
+  el.className='rule-notice'+(rule?` ${rule.status.toLowerCase()}`:'');
+  let extra=!rule||rule.status!=='BLOCKED'?'':correcting?' Saving this correction overrides the rule.':canOverride()?' You can still log it, with a reason.':'';
+  el.innerHTML=rule?`<b>${RULE_LABELS[rule.status]}.</b> ${esc(rule.text+extra)}`:'';
+}
+
+function acceptLabel(rule) {
+  return rule&&rule.status==='BLOCKED'&&canOverride()?'Log blocked trade':'Submit to league';
+}
+
 function acceptDisabled(v) {
   return v.mode==='INCOMPLETE'||
     !window.MaddenStorage?.isConfigured||
@@ -451,6 +479,7 @@ function acceptDisabled(v) {
     !window.LeagueMode?.teamsReady()||
     !picksCheck().ok||
     rolesMissing().length>0||
+    (ruleNow(v)?.status==='BLOCKED'&&!canOverride())||
     (lastLoggedSnapshotKey!==null&&currentSubmissionKey()===lastLoggedSnapshotKey);
 }
 
@@ -495,8 +524,11 @@ function render() {
   // No verdict until every player has both roles.
   let missing=rolesMissing(),
     waiting=v.mode!=='INCOMPLETE'&&missing.length>0;
+  let rule=ruleNow(v);
+  paintRule(rule,correcting);
   let acceptBtn=$('#acceptTrade');
   if(acceptBtn) {
+    if(!loggingTrade)acceptBtn.textContent=acceptLabel(rule);
     acceptBtn.hidden=!leagueMode||correcting;
     acceptBtn.disabled=acceptDisabled(v);
   }
@@ -555,7 +587,7 @@ function render() {
   if(window.LeagueMode&&window.LeagueMode.paintPicks)window.LeagueMode.paintPicks();
   // Web v5.0: the header names the ruleset in use (a league can be on v4.4).
   let ver=document.querySelector('.ver');
-  if(ver)ver.textContent=`Web Release v5.4 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
+  if(ver)ver.textContent=`Web Release v5.5 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
   if(window.FairTrades)window.FairTrades.paint(waiting?'SET ROLES':v.v);
   bindCards();
   if(openId)document.querySelector(`.asset[data-id="${openId}"]`)?.classList.add('open');
@@ -744,12 +776,26 @@ function openAcceptConfirmation() {
   }
   let panel=$('#acceptConfirm');
   if(!panel)return;
+  let rule=ruleNow(verdict(totals('A'),totals('B')));
+  if(rule&&rule.status==='BLOCKED'&&!canOverride()) {
+    $('#status').textContent=rule.text;
+    return;
+  }
   let warning=$('#acceptWarning');
   if(warning) {
     let rated=snapshot.verdict!=='FAIR';
-    warning.hidden=!rated;
-    warning.textContent=rated?`This trade is rated ${snapshot.verdict}. You can still submit it; it'll be flagged for the commissioner.`:'';
+    let text=rated?`This trade is rated ${snapshot.verdict}. You can still submit it; it'll be flagged for the commissioner.`:'';
+    if(rule&&rule.status==='VOTE')text=`This trade needs a league vote. ${rule.text} It's logged as waiting until the commissioner records the vote.`;
+    else if(rule&&rule.status==='BLOCKED')text=`${rule.text} You're logging it as the commissioner; your reason goes in the audit log.`;
+    else if(rule&&rated)text=rule.text;
+    warning.hidden=!text;
+    warning.textContent=text;
   }
+  let override=!!rule&&rule.status==='BLOCKED';
+  let wrap=$('#overrideWrap');
+  if(wrap)wrap.hidden=!override;
+  let why=$('#overrideReason');
+  if(why) { why.value=''; why.required=override; }
   let error=$('#acceptConfirmError');
   if(error)error.textContent='';
   let name=$('#submitterName');
@@ -774,8 +820,16 @@ $('#acceptConfirm').onsubmit=async event=> {
     $('#acceptConfirmError').textContent=who.error;
     return;
   }
+  let reason=null;
+  if(ruleNow(verdict(totals('A'),totals('B')))?.status==='BLOCKED') {
+    reason=$('#overrideReason').value.trim();
+    if(!reason) {
+      $('#acceptConfirmError').textContent='Logging a blocked trade needs a reason.';
+      return;
+    }
+  }
   closeAcceptConfirmation();
-  await logAcceptedTrade(who.name,who.note);
+  await logAcceptedTrade(who.name,who.note,reason);
 };
 
 // The outcome line above Submit (kind: 'ok', 'error', 'checking'; '' hides it).
@@ -808,7 +862,7 @@ async function findSubmittedTrade(submission,startedAt) {
   return match?{found:true,tradeNumber:match.trade_number}:{found:false};
 }
 
-async function logAcceptedTrade(name,note) {
+async function logAcceptedTrade(name,note,overrideReason) {
   if(loggingTrade)return;
   let snapshot=buildTradeSnapshot();
   if(!snapshot) {
@@ -831,6 +885,15 @@ async function logAcceptedTrade(name,note) {
     $('#status').textContent= 'Trade storage is unavailable. No historical record was created.';
     return;
   }
+  let rule=ruleNow(verdict(totals('A'),totals('B')));
+  if(overrideReason) {
+    let override=window.CommissionerArea?.override?.(overrideReason);
+    if(!override) {
+      $('#status').textContent='Sign in on the Commissioner tab and add your name there first. Nothing was saved.';
+      return;
+    }
+    submission.override=override;
+  }
   loggingTrade=true;
   let button=$('#acceptTrade');
   button.disabled=true;
@@ -842,8 +905,11 @@ async function logAcceptedTrade(name,note) {
     lastLoggedSnapshotKey=window.LeagueMode.submissionKey(tradeSnapshotKey(snapshot));
     window.LeagueMode.rememberSubmitter(submission.submitter_name);
     $('#submitterNote').value='';
-    $('#status').textContent= `Logged as trade #${tradeNumber}, Unreviewed.`;
-    showTradeResult('ok',`✓ Trade #${tradeNumber} went through. It's logged as Unreviewed and shows in Trade History.`);
+    let vote=rule&&rule.status==='VOTE';
+    $('#status').textContent= `Logged as trade #${tradeNumber}, ${vote?'waiting for the league vote':'Unreviewed'}.`;
+    showTradeResult('ok',vote
+      ? `✓ Trade #${tradeNumber} is logged and waiting for the league vote. It isn't final until the commissioner approves it.`
+      : `✓ Trade #${tradeNumber} went through. It's logged as Unreviewed and shows in Trade History.`);
     if(typeof resetTradeHistory==='function')resetTradeHistory();
     // The traded picks have moved: the "Whose pick" choices refresh when the
     // trade is next edited (picksStale, render()).
@@ -884,7 +950,7 @@ async function logAcceptedTrade(name,note) {
     await failed('Trade could not be logged.',true);
   } finally {
     loggingTrade=false;
-    button.textContent='Submit to league';
+    button.textContent=acceptLabel(ruleNow(verdict(totals('A'),totals('B'))));
     button.disabled=acceptDisabled(verdict(totals('A'),totals('B')));
   }
 }

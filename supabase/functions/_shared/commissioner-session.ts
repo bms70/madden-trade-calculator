@@ -4,7 +4,7 @@
 // role, so a token only works for the league it was issued for. v1 Admin
 // tokens are rejected. No Deno or Supabase APIs here (tested in Node).
 
-import { uuidPattern } from "./http.ts";
+import { trimmedString, uuidPattern } from "./http.ts";
 
 export const SESSION_MINUTES = 30;
 
@@ -168,4 +168,16 @@ export async function verifyCommissionerSession(
       ...(session.owner === true ? { owner: true as const } : {}),
     },
   };
+}
+
+// Web v5.0 Owner mode: in a session the site owner opened, every action is
+// recorded as "Site owner" (the database gives it the SITE_OWNER role). Nobody
+// else may use that name. null = no usable name.
+export const OWNER_ACTOR_NAME = "Site owner";
+
+export function sessionActorName(value: unknown, owner: boolean): string | null {
+  if (owner) return OWNER_ACTOR_NAME;
+  const name = trimmedString(value, 60);
+  if (name && name.replace(/\s+/g, " ").toLowerCase() === OWNER_ACTOR_NAME.toLowerCase()) return null;
+  return name;
 }

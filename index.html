@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=5.4">
+    <link rel="stylesheet" href="styles.css?v=5.5">
   </head>
   <body>
     <header class="top">
@@ -12,7 +12,7 @@
         <div class="brandrow">
           <div>
             <div class="brand">MADDEN LEAGUE TRADE CALCULATOR</div>
-            <div class="ver">Web Release v5.4 · Ruleset v5.3</div>
+            <div class="ver">Web Release v5.5 · Ruleset v5.3</div>
           </div>
           <div class="brand-actions">
             <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false">Dark mode</button>
@@ -120,6 +120,7 @@
           <p class="practice-note" id="practiceNote">Practice mode doesn't log trades. Switch to League to submit one.</p>
           <p class="pick-notice" id="pickNotice" aria-live="polite" hidden></p>
           <p class="trade-result" id="tradeResult" role="status" aria-live="polite" hidden></p>
+          <p class="rule-notice" id="ruleNotice" aria-live="polite" hidden></p>
           <button type="button" class="accept-trade" id="acceptTrade" disabled hidden>Submit to league</button>
         </div>
         <form class="accept-confirm" id="acceptConfirm" role="dialog" aria-labelledby="acceptConfirmTitle" aria-describedby="acceptConfirmDescription" hidden>
@@ -130,6 +131,10 @@
           <input type="text" id="submitterName" maxlength="60" autocomplete="nickname" required>
           <label for="submitterNote">Note <span class="admin-optional">Optional</span></label>
           <textarea id="submitterNote" maxlength="500" rows="2" placeholder="For example: deadline deal agreed in Discord"></textarea>
+          <div id="overrideWrap" hidden>
+            <label for="overrideReason">Why log a blocked trade? <span class="admin-optional">Goes in the audit log</span></label>
+            <input type="text" id="overrideReason" maxlength="500">
+          </div>
           <div class="accept-confirm-error" id="acceptConfirmError" aria-live="polite"></div>
           <div class="accept-confirm-actions">
             <button type="button" class="btn" id="cancelAcceptTrade">Cancel</button>
@@ -196,7 +201,20 @@
               <li>Enter your name (and a note if you like), then select <b>Submit</b>.</li>
             </ol>
             <p>The trade is logged as <b>Unreviewed</b> until the commissioner checks it. A trade that isn't
-              FAIR can still be submitted; it's flagged for the commissioner.</p>
+              FAIR can still be submitted and is flagged for the commissioner, unless your league has its own
+              rules.</p>
+          </div>
+          <div class="rulecard" id="leaguerules">
+            <h2>League Rules</h2>
+            <p>A league can turn on its own trade rules. They never change a value or the verdict; they decide
+              whether the trade is allowed. The answer shows above <b>Submit to league</b>:</p>
+            <ul>
+              <li><b>Allowed:</b> go ahead.</li>
+              <li><b>Needs league vote:</b> you can submit it, but it isn't final until everyone agrees and the
+                commissioner approves it.</li>
+              <li><b>Not allowed:</b> it can't be submitted.</li>
+            </ul>
+            <p>See <b>League Rules</b> on the Rules tab for what's checked.</p>
           </div>
           <div class="rulecard">
             <h2>Build the Trade</h2>
@@ -384,7 +402,7 @@
       </section>
       <section id="rules" class="panel" hidden>
         <div class="rulesintro"><strong>Ruleset v5.3 member guide.</strong> Ruleset v5.3 is the official ruleset
-          from Web Release v5.4 (the header shows which one your league uses). A league can be switched back to
+          from Web Release v5.4 on (the header shows which one your league uses). A league can be switched back to
           v4.4; its guide is on the <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Ruleset-Overview" target="_blank" rel="noopener">wiki</a>.
           Combined formulas and implementation code are intentionally not shown.</div>
         <div class="rulesgrid">
@@ -541,6 +559,22 @@
               outside it a trade lands, with the side the trade favors.</p>
           </div>
           <div class="rulecard">
+            <h2>League Rules</h2>
+            <p>Your commissioner can turn on either of these. They're separate from the ruleset, and they're off
+              unless your league uses them.</p>
+            <p><b>Verdict rule</b>, for a trade between a user team and a CPU team:</p>
+            <ul>
+              <li><b>FAIR:</b> allowed.</li>
+              <li><b>QUESTIONABLE, favors the CPU team:</b> allowed. You're overpaying.</li>
+              <li><b>QUESTIONABLE, favors the user team:</b> needs a league vote.</li>
+              <li><b>UNFAIR or LEAGUE-BREAKING:</b> not allowed, whichever team it favors.</li>
+            </ul>
+            <p>Trades between two user teams are always allowed.</p>
+            <p><b>Captain rule:</b> each user team has an offensive and a defensive captain, and neither can be
+              traded to anyone. A captain who re-signs is still a captain. If he leaves, nobody replaces
+              him.</p>
+          </div>
+          <div class="rulecard">
             <h2>League Trades and Review</h2>
             <p>League trades are logged when submitted and reviewed afterwards by the league's commissioner.
               Trade History shows each trade's status:</p>
@@ -550,6 +584,8 @@
               <li><b>Corrected:</b> the commissioner fixed the values; the original submission is kept.</li>
               <li><b>Pre-league:</b> logged before league mode.</li>
             </ul>
+            <p>If your league uses the verdict rule, a trade can also show <b>Waiting for league vote</b>,
+              <b>Approved by vote</b> or <b>Allowed by commissioner</b>.</p>
             <p>The commissioner can also reverse a trade, with a reason. It leaves Trade History but stays in
               the audit log. Each trade keeps the ruleset it was submitted under, and a correction is judged by
               that same ruleset; a review never changes how a trade is valued.</p>
@@ -709,6 +745,27 @@
             <div class="admin-status" id="commTeamsStatus" aria-live="polite"></div>
             <div class="comm-team-groups" id="commTeams"></div>
           </details>
+          <details class="admin-section comm-teams" id="commRulesPanel">
+            <summary class="comm-teams-summary">
+              <span class="comm-teams-title">League rules</span>
+              <span class="comm-teams-count" id="commRulesSummary"></span>
+              <span class="comm-teams-hint">Which trades are allowed, and team captains</span>
+            </summary>
+            <div class="admin-status" id="commRulesStatus" aria-live="polite"></div>
+            <div id="commRules" hidden>
+              <label class="comm-rule"><input type="checkbox" id="commRuleVerdicts">
+                <span><b>Verdict rule</b> User team vs CPU team: FAIR is allowed. QUESTIONABLE is allowed when it
+                  favors the CPU team and needs a league vote when it favors the user team. UNFAIR or worse isn't
+                  allowed. Trades between two user teams are always allowed.</span></label>
+              <label class="comm-rule"><input type="checkbox" id="commRuleCaptains">
+                <span><b>Captain rule</b> A user team's two captains can't be traded. A captain can't be replaced,
+                  even if he leaves.</span></label>
+              <p class="comm-teams-help">Changes save right away and go in the audit log. Trades already logged
+                aren't affected. While you're signed in, you can log a blocked trade from the Calculator tab with
+                a reason.</p>
+              <div class="comm-team-groups" id="commCaptains"></div>
+            </div>
+          </details>
           <details class="admin-section comm-teams comm-activity" id="commActivityPanel">
             <summary class="comm-teams-summary">
               <span class="comm-teams-title">League activity</span>
@@ -838,18 +895,18 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=5.4"></script>
-    <script src="./storage.js?v=5.4"></script>
-    <script src="./theme.js?v=5.4"></script>
-    <script src="./valuation.js?v=5.4"></script>
-    <script src="./valuation-v5.js?v=5.4"></script>
-    <script src="./league-mode.js?v=5.4"></script>
-    <script src="./ruleset.js?v=5.4"></script>
-    <script src="./calculator-ui.js?v=5.4"></script>
-    <script src="./fair-trades.js?v=5.4"></script>
-    <script src="./trade-history.js?v=5.4"></script>
-    <script src="./commissioner.js?v=5.4"></script>
-    <script src="./owner.js?v=5.4"></script>
-    <script src="./feedback.js?v=5.4"></script>
+    <script src="./supabase-config.js?v=5.5"></script>
+    <script src="./storage.js?v=5.5"></script>
+    <script src="./theme.js?v=5.5"></script>
+    <script src="./valuation.js?v=5.5"></script>
+    <script src="./valuation-v5.js?v=5.5"></script>
+    <script src="./league-mode.js?v=5.5"></script>
+    <script src="./ruleset.js?v=5.5"></script>
+    <script src="./calculator-ui.js?v=5.5"></script>
+    <script src="./fair-trades.js?v=5.5"></script>
+    <script src="./trade-history.js?v=5.5"></script>
+    <script src="./commissioner.js?v=5.5"></script>
+    <script src="./owner.js?v=5.5"></script>
+    <script src="./feedback.js?v=5.5"></script>
   </body>
 </html>

@@ -11,6 +11,7 @@ export default {
     async (request, context): Promise<Response> =>
       await handleAcceptTrade(request, {
         rpc: async (name, args) => await context.supabaseAdmin.rpc(name, args),
+        secret: Deno.env.get("ADMIN_SESSION_SECRET"),
       }),
   ),
 };

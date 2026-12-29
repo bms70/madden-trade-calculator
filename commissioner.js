@@ -48,6 +48,10 @@
     correction: null,     // { trade, teamA, teamB } while correcting
     teams: [],            // commissioner team list (v2.1), with owner labels
     teamNotice: '',       // last team save result, shown before the team count
+    rules: null,          // v5.5: { captains, verdicts, captain_list }
+    rulesNotice: '',
+    captainFix: null,     // 'teamId|SIDE' while a mistake is being fixed
+    captainRosters: {},   // team id -> players, for the captain lists
     picks: null,          // v3.0: { currentDraftYear, rolloverDue, latestSeason, picks }
     pickYear: 'ALL',      // Draft picks filter: a draft year or 'ALL'
     pickTeam: null,       // Draft picks filter: the team shown
@@ -91,7 +95,10 @@
     TRADE_PLAYER_LINKED: 'Trade player linked',
     SHADOW_CALL: 'Shadow call',
     SHADOW_RECOMPUTED: 'Shadow recomputed',
-    CONTRACT_CURVE_FITTED: 'Contract curve refit'
+    CONTRACT_CURVE_FITTED: 'Contract curve refit',
+    LEAGUE_SETTING_CHANGED: 'League setting changed',
+    CAPTAIN_SET: 'Captain set',
+    BLOCKED_TRADE_LOGGED: 'Blocked trade logged'
   };
 
   const CONTROL = { USER: 'Human', CPU: 'CPU' };
@@ -145,6 +152,8 @@
   // (same teams and assets within 24 hours of another active trade).
   function tradeFlags(trade, all) {
     let flags = [];
+    if (trade.rule_status === 'VOTE') flags.push('Needs a league vote');
+    if (trade.rule_status === 'OVERRIDE') flags.push(trade.rule_code === 'CAPTAIN' ? 'Has a captain' : 'Blocked by the league rules');
     if (trade.verdict && trade.verdict !== 'FAIR') flags.push(`Rated ${trade.verdict}`);
 
     let a = teamByName(trade.submitting_team);
@@ -202,9 +211,9 @@
   function tradeCard(trade, flags) {
     let number = Number.isInteger(trade.trade_number) ? `Trade #${trade.trade_number}` : 'Trade';
     let actions = [];
-    if (trade.review_status === 'UNREVIEWED') actions.push(['REVIEW', 'Mark reviewed', 'comm-review']);
+    if (trade.review_status === 'UNREVIEWED') actions.push(['REVIEW', trade.rule_status === 'VOTE' ? 'Vote passed' : 'Mark reviewed', 'comm-review']);
     actions.push(['CORRECT', 'Correct', 'comm-correct']);
-    actions.push(['REVERSE', 'Reverse', 'admin-delete-trade']);
+    actions.push(['REVERSE', trade.rule_status === 'VOTE' ? 'Vote failed: reverse' : 'Reverse', 'admin-delete-trade']);
     return `
       <article class="admin-trade-card">
         <div class="admin-trade-head">
@@ -246,6 +255,16 @@
       details = `${d.team}${parts.length ? ': ' + parts.join(', ') : ''}`;
     } else if (event.action === 'TEAM_UPDATED' && d.source === 'snallabot') {
       details = `Teams loaded from Snallabot (${d.added || 0} added, ${d.updated || 0} updated)`;
+    } else if (event.action === 'TRADE_REVIEWED' && d.vote === 'APPROVED') {
+      details = 'The league vote passed';
+    } else if (event.action === 'BLOCKED_TRADE_LOGGED') {
+      details = d.text || '';
+    } else if (event.action === 'CAPTAIN_SET') {
+      details = `${d.team} ${d.side === 'OFFENSE' ? 'offense' : 'defense'}: ${d.before ? `${d.before} → ` : ''}${d.after || 'no captain'}`;
+    } else if (event.action === 'LEAGUE_SETTING_CHANGED' && d.setting === 'league_rules') {
+      let on = v => v ? 'on' : 'off';
+      details = [d.captains_before !== d.captains_after ? `Captain rule ${on(d.captains_after)}` : '',
+        d.verdicts_before !== d.verdicts_after ? `Verdict rule ${on(d.verdicts_after)}` : ''].filter(Boolean).join(', ');
     }
     return `
       <article class="admin-audit-card">
@@ -321,6 +340,11 @@
     area.teamNotice = '';
     $('#commTeams').innerHTML = '';
     text('#commTeamsStatus', '');
+    area.rules = null;
+    area.rulesNotice = '';
+    area.captainFix = null;
+    area.captainRosters = {};
+    renderRules();
     area.picks = null;
     area.pickNotice = '';
     area.confirmDraft = false;
@@ -479,6 +503,9 @@
     if (teams.ok) {
       area.teams = Array.isArray(teams.data.teams) ? teams.data.teams : [];
       renderTeams();
+      area.rules = teams.data.rules || null;
+      area.captainRosters = {};
+      renderRules();
     } else {
       handleFailure(teams, '#commTeamsStatus');
     }
@@ -1388,10 +1415,137 @@
     team.controlledBy = saved.controlledBy;
     team.ownerLabel = saved.ownerLabel;
     teamSummary();
+    renderRules();
     // Team pickers and the human-to-human flags follow the change.
     if (window.LeagueMode) await window.LeagueMode.reloadTeams();
     renderLists();
     await loadAudit();
+  }
+
+  // --------------------------------------------------------------------------
+  // League rules (v5.5): the two settings and each user team's captains
+  // --------------------------------------------------------------------------
+
+  const CAPTAIN_SIDES = { OFFENSE: ['QB', 'HB', 'FB', 'WR', 'TE', 'OT', 'IOL'], DEFENSE: ['EDGE', 'DT', 'LB', 'CB', 'S'] };
+
+  function captainOptions(teamId, side) {
+    let roster = area.captainRosters[teamId];
+    if (!roster || roster.loading) return '<option value="">Loading players...</option>';
+    if (roster.error) return `<option value="">${esc(roster.error)}</option>`;
+    let players = roster.players.filter(p => CAPTAIN_SIDES[side].includes(p.calc_position))
+      .sort((a, b) => (b.ovr || 0) - (a.ovr || 0) || String(a.full_name).localeCompare(String(b.full_name)));
+    return '<option value="">Choose...</option>' + players.map(p =>
+      `<option value="${attr(String(p.roster_id))}">${esc(p.full_name)} · ${esc(p.calc_position)} ${esc(p.ovr ?? '')}</option>`).join('');
+  }
+
+  function captainCell(team, side) {
+    let key = `${team.teamId}|${side}`;
+    let label = side === 'OFFENSE' ? 'Offense' : 'Defense';
+    let c = (area.rules.captain_list || []).find(x => x.team_id === team.teamId && x.side === side);
+    let fixing = area.captainFix === key;
+    let form = `
+        <select id="captain-${attr(key)}" aria-label="${attr(team.abbreviation)}: ${label.toLowerCase()} captain">${captainOptions(team.teamId, side)}</select>
+        ${fixing ? `<input type="text" id="captainReason-${attr(key)}" maxlength="500" placeholder="Reason (required)" aria-label="Reason">` : ''}
+        <span class="comm-captain-buttons">
+          <button type="button" class="btn" data-captain-save="${attr(key)}">${fixing ? 'Save fix' : 'Set captain'}</button>
+          ${fixing ? '<button type="button" class="btn" data-captain-cancel="1">Cancel</button>' : ''}
+        </span>`;
+    let name = c ? window.LeagueMode.captainName(c) : '';
+    let years = c && c.on_team && c.years_left ? ` · ${c.years_left} year${c.years_left === 1 ? '' : 's'} left` : '';
+    let now = !c ? '' : `<span class="comm-captain-name">${esc(name)}</span>
+        <span class="comm-captain-info${c.on_team ? '' : ' gone'}">${c.on_team ? esc(`${c.position || ''} ${c.ovr ?? ''}${years}`) : 'No longer on the team. This spot stays empty.'}</span>`;
+    return `<div class="comm-captain"><b>${label}</b>${now}${!c || fixing ? form
+      : `<button type="button" class="link-button" data-captain-fix="${attr(key)}">Fix a mistake</button>`}</div>`;
+  }
+
+  function renderRules() {
+    if (!$('#commRules')) return;
+    let rules = area.rules;
+    let on = [rules && rules.verdicts ? 'verdict rule' : '', rules && rules.captains ? 'captain rule' : ''].filter(Boolean);
+    text('#commRulesSummary', !rules ? '' : on.length ? `${on.join(' and ')} on` : 'off');
+    $('#commRules').hidden = !rules;
+    text('#commRulesStatus', rules || !area.session ? area.rulesNotice : 'The league rules could not be loaded.');
+    if (!rules) { $('#commCaptains').innerHTML = ''; return; }
+    $('#commRuleVerdicts').checked = rules.verdicts === true;
+    $('#commRuleCaptains').checked = rules.captains === true;
+    let teams = area.teams.filter(t => t.controlledBy === 'USER');
+    $('#commCaptains').innerHTML = teams.map(t => `
+      <div class="comm-team-group">
+        <h3>${esc([t.cityName, t.nickname].filter(Boolean).join(' ') || t.abbreviation)}${t.ownerLabel ? ` · ${esc(t.ownerLabel)}` : ''}</h3>
+        ${captainCell(t, 'OFFENSE')}${captainCell(t, 'DEFENSE')}
+      </div>`).join('') || '<p class="comm-empty">No user teams yet. Set them under Teams.</p>';
+    for (let b of document.querySelectorAll('#commCaptains [data-captain-save]')) b.onclick = () => saveCaptain(b.dataset.captainSave);
+    for (let b of document.querySelectorAll('#commCaptains [data-captain-fix]')) b.onclick = () => { area.captainFix = b.dataset.captainFix; area.rulesNotice = ''; renderRules(); };
+    for (let b of document.querySelectorAll('#commCaptains [data-captain-cancel]')) b.onclick = () => { area.captainFix = null; area.rulesNotice = ''; renderRules(); };
+    if ($('#commRulesPanel').open) loadCaptainRosters();
+  }
+
+  // Rosters for the teams with a captain still to choose, once the panel is open.
+  async function loadCaptainRosters() {
+    let league = entered();
+    if (!league || !area.rules) return;
+    let filled = (teamId, side) => (area.rules.captain_list || []).some(c => c.team_id === teamId && c.side === side);
+    let wanted = area.teams.filter(t => t.controlledBy === 'USER' && !area.captainRosters[t.teamId] &&
+      (!filled(t.teamId, 'OFFENSE') || !filled(t.teamId, 'DEFENSE') || (area.captainFix || '').startsWith(t.teamId)));
+    if (!wanted.length) return;
+    let store = area.captainRosters;
+    for (let t of wanted) store[t.teamId] = { loading: true, players: [] };
+    await Promise.all(wanted.map(async t => {
+      let result = await window.MaddenStorage.leagueRosterPlayers(league.name, t.teamId);
+      store[t.teamId] = { loading: false, error: result.ok ? '' : result.error, players: result.ok ? result.players : [] };
+    }));
+    if (area.captainRosters === store && entered() === league) renderRules();
+  }
+
+  async function rulesSaved(result, notice) {
+    if (!result.ok) {
+      area.rulesNotice = result.error;
+      if (result.status === 401) handleFailure(result, '#commRulesStatus');
+      else renderRules();
+      return false;
+    }
+    area.rules = result.data.rules;
+    area.rulesNotice = notice;
+    area.captainFix = null;
+    renderRules();
+    if (window.LeagueMode?.reloadRules) await window.LeagueMode.reloadRules();
+    await loadAudit();
+    return true;
+  }
+
+  // Everything a change needs, or null (with the reason shown).
+  function rulesActor() {
+    if (!sessionValid()) { signOut('Your commissioner session ended. Sign in again.'); return null; }
+    let name = commissionerName();
+    if (!name) {
+      area.rulesNotice = 'Add your name at the top first; it goes in the audit log. Nothing was saved.';
+      renderRules();
+      return null;
+    }
+    return { token: area.session.token, leagueId: area.session.leagueId, commissionerName: name };
+  }
+
+  async function saveRules() {
+    let verdicts = $('#commRuleVerdicts').checked, captains = $('#commRuleCaptains').checked;
+    let who = rulesActor();
+    if (!who) return;
+    text('#commRulesStatus', 'Saving...');
+    await rulesSaved(await window.MaddenStorage.setLeagueRules({ ...who, verdicts, captains }), 'League rules saved.');
+  }
+
+  async function saveCaptain(key) {
+    let [teamId, side] = key.split('|');
+    let team = area.teams.find(t => t.teamId === teamId);
+    let fixing = area.captainFix === key;
+    let value = $(`[id="captain-${key}"]`).value;
+    let reason = fixing ? $(`[id="captainReason-${key}"]`).value.trim() : '';
+    if (!value && !fixing) { text('#commRulesStatus', 'Choose a player first.'); return; }
+    if (fixing && !reason) { text('#commRulesStatus', 'Fixing a captain needs a reason.'); return; }
+    let who = rulesActor();
+    if (!who) return;
+    text('#commRulesStatus', 'Saving...');
+    await rulesSaved(await window.MaddenStorage.setCaptain({ ...who, teamId, side, rosterId: value ? Number(value) : null, reason }),
+      `${team ? team.abbreviation : 'Captain'} saved.`);
   }
 
   // --------------------------------------------------------------------------
@@ -1419,14 +1573,16 @@
     area.pending = { trade, action };
     let number = `trade #${trade.trade_number}`;
     let reverse = action === 'REVERSE';
-    text('#commActionTitle', reverse ? `Reverse ${number}?` : `Mark ${number} reviewed?`);
+    let vote = trade.rule_status === 'VOTE';
+    text('#commActionTitle', reverse ? `Reverse ${number}?` : vote ? `Did the league approve ${number}?` : `Mark ${number} reviewed?`);
     text('#commActionDescription', reverse
       ? 'The trade leaves Trade History. Nothing is erased: it stays in the audit log with your reason.'
+      : vote ? 'Trade History shows it as Approved by vote. If the vote failed, cancel and reverse it instead.'
       : 'The trade shows as Reviewed in Trade History.');
     text('#commReasonHint', reverse ? 'Required' : 'Optional comment');
     $('#commReason').value = '';
     $('#commReason').required = reverse;
-    $('#commActionConfirm').textContent = reverse ? 'Reverse trade' : 'Mark reviewed';
+    $('#commActionConfirm').textContent = reverse ? 'Reverse trade' : vote ? 'Vote passed' : 'Mark reviewed';
     $('#commActionConfirm').className = reverse ? 'btn admin-confirm-delete' : 'btn accept-confirm-button';
     text('#commActionStatus', '');
     let form = $('#commAction');
@@ -1469,7 +1625,7 @@
       if (typeof resetTradeHistory === 'function') resetTradeHistory();
       area.notice = pending.action === 'REVERSE'
         ? `Trade #${pending.trade.trade_number} reversed.`
-        : `Trade #${pending.trade.trade_number} marked reviewed.`;
+        : `Trade #${pending.trade.trade_number} ${pending.trade.rule_status === 'VOTE' ? 'approved by vote' : 'marked reviewed'}.`;
       await loadAll();
     } finally {
       $('#commActionConfirm').disabled = false;
@@ -1635,6 +1791,9 @@
   // --------------------------------------------------------------------------
 
   $('#commLoginForm').onsubmit = signIn;
+  $('#commRuleVerdicts').onchange = saveRules;
+  $('#commRuleCaptains').onchange = saveRules;
+  $('#commRulesPanel').ontoggle = () => { if ($('#commRulesPanel').open) loadCaptainRosters(); };
   $('#commSignOut').onclick = () => signOut('Signed out.');
   $('#commAction').onsubmit = confirmAction;
   $('#commActionCancel').onclick = closeAction;
@@ -1677,12 +1836,24 @@
       paint();
     },
     isCorrecting: () => !!area.correction,
+    // v5.5: the trade being corrected was logged under the league rules.
+    correctionHasRules: () => !!(area.correction && area.correction.trade.rule_status),
+    // v5.5: signed in here, so a blocked trade can be logged with a reason.
+    canOverride: () => sessionValid(),
+    override(reason) {
+      if (!sessionValid()) return null;
+      let name = commissionerName();
+      return name ? { token: area.session.token, commissioner_name: name, reason } : null;
+    },
     // For tests.
     _area: area,
     _tradeFlags: tradeFlags,
     _shadowDetails: shadowDetails,
     _queueTrades: queueTrades,
     _saveTeam: saveTeam,
+    _saveRules: saveRules,
+    _saveCaptain: saveCaptain,
+    _loadCaptainRosters: loadCaptainRosters,
     _savePickOwner: savePickOwner,
     _sendPick: sendPick,
     _draftComplete: draftComplete,

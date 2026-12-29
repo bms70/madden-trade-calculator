@@ -191,7 +191,7 @@ const withRoles = roled(scenarios[0]);
     const strip = list => list.map(({ pick_id, pick_number, injury, source, ...x }) => x);
     restA.user_team_assets = strip(restA.user_team_assets);
     restA.cpu_team_assets = strip(restA.cpu_team_assets);
-    if (keysOk && wa === 'v5.4' && wb === 'v1.5.0' && lastKeys && numbersOk && pickIds.every(x => x === null) && JSON.stringify(restA) === JSON.stringify(restB)) same++;
+    if (keysOk && wa === 'v5.5' && wb === 'v1.5.0' && lastKeys && numbersOk && pickIds.every(x => x === null) && JSON.stringify(restA) === JSON.stringify(restB)) same++;
     else mismatch.push(scenario.n);
   }
 
@@ -308,11 +308,11 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   const w = current();
   run(w, "state = { A: [Object.assign(emptyAsset(), { id: 1, type: 'Draft Pick', pick: '1.32', timing: 'Current draft' })], B: [Object.assign(emptyAsset(), { id: 2, type: 'Draft Pick', pick: 'Early 2nd', timing: 'Current draft', pick_number: '1' })] }; render();");
   const v5 = run(w, 'buildTradeSnapshot()');
-  check('Practice mode uses Ruleset v5.3 (1.32 = 56, 2.01 = 47)', v5.ruleset_version === 'v5.3' && v5.web_release === 'v5.4' && Math.abs(v5.user_adjusted_value - 56) < 1e-9 && Math.abs(v5.cpu_adjusted_value - 47) < 1e-9);
-  check('header names the ruleset in use', run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.4 · Ruleset v5.3');
+  check('Practice mode uses Ruleset v5.3 (1.32 = 56, 2.01 = 47)', v5.ruleset_version === 'v5.3' && v5.web_release === 'v5.5' && Math.abs(v5.user_adjusted_value - 56) < 1e-9 && Math.abs(v5.cpu_adjusted_value - 47) < 1e-9);
+  check('header names the ruleset in use', run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.5 · Ruleset v5.3');
   run(w, "Ruleset.state.practice = 'v4.4'; render();");
   const v44 = run(w, 'buildTradeSnapshot()');
-  check('on v4.4 the same trade uses v4.4 values (1.32 = 50, Early 2nd = 30)', v44.ruleset_version === 'v4.4' && Math.abs(v44.user_adjusted_value - 50) < 1e-9 && Math.abs(v44.cpu_adjusted_value - 30) < 1e-9 && run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.4 · Ruleset v4.4');
+  check('on v4.4 the same trade uses v4.4 values (1.32 = 50, Early 2nd = 30)', v44.ruleset_version === 'v4.4' && Math.abs(v44.user_adjusted_value - 50) < 1e-9 && Math.abs(v44.cpu_adjusted_value - 30) < 1e-9 && run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.5 · Ruleset v4.4');
   // Ruleset v5.3: moving up to a top pick.
   run(w, "Ruleset.state.practice = 'v5.3'; state = { A: [Object.assign(emptyAsset(), { id: 1, type: 'Draft Pick', pick: '1.01', timing: 'Current draft' })], B: [Object.assign(emptyAsset(), { id: 2, type: 'Draft Pick', pick: '1.17', timing: 'Current draft' }), Object.assign(emptyAsset(), { id: 3, type: 'Player', name: 'Backup', pos: 'IOL', ovr: '74', age: '28', dev: 'Normal', years: '3', current: 'Backup', projected: 'Backup' })] }; render();");
   const top = run(w, 'buildTradeSnapshot()');
@@ -380,7 +380,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   el('#submitterNote').value = 'Deadline deal';
   await el('#acceptConfirm').onsubmit({ preventDefault() {} });
   const submitted = calls.find(c => c[0] === 'submit');
-  check('submitted the v5.4 league submission on Ruleset v5.3', submitted && submitted[1].web_release === 'v5.4' && submitted[1].ruleset_version === 'v5.3' && submitted[1].submitter_note === 'Deadline deal' && submitted[1].other_team_id === TEAMS[1].team_id);
+  check('submitted the v5.4 league submission on Ruleset v5.3', submitted && submitted[1].web_release === 'v5.5' && submitted[1].ruleset_version === 'v5.3' && submitted[1].submitter_note === 'Deadline deal' && submitted[1].other_team_id === TEAMS[1].team_id);
   check('confirmation message', el('#status').textContent === 'Logged as trade #42, Unreviewed.');
   check('name remembered, note cleared', w.localStore.get('maddenTrade.submitterName') === 'Sam' && el('#submitterNote').value === '');
 
@@ -618,7 +618,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   reviewReply = { ok: true, data: { ok: true, trade: { tradeNumber: 70, reviewStatus: 'REVIEWED', currentRevision: 1 } }, error: null, status: 200 };
   await cel('#saveCorrection').onclick();
   const correctCall = ccalls.filter(c => c[0] === 'review')[1];
-  check('correction sends CORRECT with the edited v5.4 snapshot, under the trade\'s own ruleset (v4.4)', correctCall && correctCall[1].action === 'CORRECT' && correctCall[1].reason === 'Missing pick' && correctCall[1].trade.web_release === 'v5.4' && correctCall[1].trade.ruleset_version === 'v4.4' && correctCall[1].trade.cpu_team_assets.length === snapA.cpu_team_assets.length + 1);
+  check('correction sends CORRECT with the edited v5.4 snapshot, under the trade\'s own ruleset (v4.4)', correctCall && correctCall[1].action === 'CORRECT' && correctCall[1].reason === 'Missing pick' && correctCall[1].trade.web_release === 'v5.5' && correctCall[1].trade.ruleset_version === 'v4.4' && correctCall[1].trade.cpu_team_assets.length === snapA.cpu_team_assets.length + 1);
   const recomp = ccalls.find(c => c[0] === 'recompute');
   check('correction: the new revision\'s shadow result is recomputed and stored', recomp && recomp[1].revision === 1 && recomp[1].tradeId === correctCall[1].tradeId && recomp[1].shadow.engine === 'v5.3' && recomp[1].shadow.ruleset === 'v5.3' && recomp[1].shadow.assets.B.length === snapA.cpu_team_assets.length + 1);
   check('correction snapshot keeps engine side names', /User Team|CPU Team/.test(JSON.stringify(correctCall[1].trade.trade_intelligence)));
@@ -751,7 +751,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   pel('#submitterName').value = 'Sam';
   await pel('#acceptConfirm').onsubmit({ preventDefault() {} });
   const psub = pcalls.find(c => c[0] === 'submit');
-  check('submission carries each pick_id (players: null)', psub && psub[1].web_release === 'v5.4' && psub[1].user_team_assets.map(a => a.pick_id).join(',') === `${P(4)},${P(2)}` && psub[1].cpu_team_assets[0].pick_id === null);
+  check('submission carries each pick_id (players: null)', psub && psub[1].web_release === 'v5.5' && psub[1].user_team_assets.map(a => a.pick_id).join(',') === `${P(4)},${P(2)}` && psub[1].cpu_team_assets[0].pick_id === null);
   // Hotfix 4.0.5: the picks have moved, but the logged trade keeps its picks
   // (no "Choose whose pick" notice) until it is edited; then the choices reload.
   const choicesBefore = pcalls.filter(c => c[0] === 'choices').length;
@@ -1395,7 +1395,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     run(w, "state = { A: [Object.assign(emptyAsset(), { id: 1, type: 'Draft Pick', pick: '4th' })], B: [Object.assign(emptyAsset(), { id: 2, type: 'Draft Pick', pick: '5th' })] }; render();");
     await FB.send();
     check('feedback: sent trimmed, with the trade, page version and a browser ID', sent.length === 1 && sent[0].kind === 'BUG' && sent[0].message === 'The pick list is empty'
-      && sent[0].name === null && sent[0].pageVersion === 'v5.4' && sent[0].trade && Array.isArray(sent[0].trade.user_team_assets) && /^[0-9a-f]{32}$/.test(sent[0].client));
+      && sent[0].name === null && sent[0].pageVersion === 'v5.5' && sent[0].trade && Array.isArray(sent[0].trade.user_team_assets) && /^[0-9a-f]{32}$/.test(sent[0].client));
     check('feedback: thanks shown, form closed', el('#status').textContent.startsWith('Thanks') && el('#feedbackForm').hidden === true);
     el('#feedbackMessage').value = '   ';
     await FB.send();
@@ -1694,6 +1694,49 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     check('How to Use: assets go under the team that gives them (the old line was backwards)', !page.includes('side sending them instead of receiving') && page.includes('Put it under the team that gives it up.'));
     check('Fair Trades tab, and its script loads after the calculator', page.includes('data-tab="fair">Fair Trades') && panel.includes('id="lessonList"') && page.indexOf('fair-trades.js') > page.indexOf('calculator-ui.js'));
     check('every local file has the same cache tag', new Set([...page.matchAll(/\?v=([\d.]+)/g)].map(m => m[1])).size === 1);
+  }
+
+  // -------------------------------------------------------------------------
+  // League rules (Web v5.5). tests/web-v5.5-db.test.py checks the same cases in
+  // the database, which decides.
+  // -------------------------------------------------------------------------
+  {
+    const USER2 = { team_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', abbreviation: 'KC', city_name: 'Kansas City', nickname: 'Chiefs', division: 'AFC West', controlled_by: 'USER' };
+    const cap = { team_id: TEAMS[0].team_id, side: 'DEFENSE', roster_id: 102, first_name: 'Roquan', last_name: 'Smith', position: 'LB', ovr: 91, years_left: 1, on_team: true };
+    const rw = current();
+    rw.ctx.__teams = TEAMS.concat(USER2); rw.ctx.__league = LEAGUE; rw.ctx.__cap = cap;
+    const set = (captains, verdicts, a = TEAMS[0].team_id, b = TEAMS[1].team_id) => run(rw, `Object.assign(LeagueMode.state, { mode: 'LEAGUE', entered: __league, teams: __teams, teamA: '${a}', teamB: '${b}', rules: { leagueId: __league.id, loading: false, data: { captains: ${captains}, verdicts: ${verdicts}, captain_list: [__cap] } } });`);
+    const rule = (v, favored, sides) => { rw.ctx.__s = sides || { A: [], B: [] }; rw.ctx.__v = { v, favored, mode: 'DIRECTIONAL' }; const r = run(rw, 'LeagueMode.ruleCheck(__s, __v)'); return r ? `${r.status},${r.code}` : null; };
+    set(false, false);
+    check('league rules off: no result', rule('UNFAIR', 'A') === null);
+    set(false, true);
+    check('league rules: FAIR allowed', rule('FAIR', null) === 'ALLOWED,FAIR');
+    check('league rules: QUESTIONABLE for the user team needs a vote', rule('QUESTIONABLE', 'A') === 'VOTE,FAVORS_USER');
+    check('league rules: QUESTIONABLE for the CPU team is an overpay', rule('QUESTIONABLE', 'B') === 'ALLOWED,OVERPAY');
+    check('league rules: UNFAIR and LEAGUE-BREAKING blocked either way', ['UNFAIR', 'LEAGUE-BREAKING'].every(v => ['A', 'B'].every(f => rule(v, f) === 'BLOCKED,VERDICT')));
+    set(false, true, TEAMS[1].team_id, TEAMS[0].team_id);
+    check('league rules: the same with the CPU team on the left', rule('QUESTIONABLE', 'B') === 'VOTE,FAVORS_USER' && rule('QUESTIONABLE', 'A') === 'ALLOWED,OVERPAY');
+    set(true, true, TEAMS[0].team_id, USER2.team_id);
+    check('league rules: two user teams always allowed', rule('LEAGUE-BREAKING', 'A') === 'ALLOWED,USER_TRADE');
+    const p = o => ({ type: 'Player', name: '', pos: 'LB', ovr: '91', ...o });
+    const gives = o => ({ A: [], B: [p(o)] });
+    check('league rules: a captain is blocked between two user teams', rule('FAIR', null, gives({ name: 'Roquan Smith' })) === 'BLOCKED,CAPTAIN');
+    set(true, false);
+    check('league rules: a captain picked from the list', rule('FAIR', null, gives({ name: 'X', source: { roster_id: 102, edited: ['name'] } })) === 'BLOCKED,CAPTAIN');
+    check('league rules: a captain typed by hand', ['roquan smith', 'Smith', 'R. Smith', 'Roquon Smith', 'Roquan Smith Jr.', ''].every(name => rule('FAIR', null, gives({ name })) === 'BLOCKED,CAPTAIN'));
+    check('league rules: other players are fine', ['Tyler Smith', 'Rashad Jones'].every(name => rule('UNFAIR', 'A', gives({ name })) === 'ALLOWED,null') && rule('FAIR', null, gives({ name: '', ovr: '80' })) === 'ALLOWED,null'
+      && rule('FAIR', null, gives({ name: 'Tyler Smith', source: { roster_id: 103, edited: [] } })) === 'ALLOWED,null');
+    check('league rules: only the team giving him up counts', rule('FAIR', null, { A: [p({ name: 'Roquan Smith' })], B: [] }) === 'ALLOWED,null');
+    set(true, true);
+    setTrade(rw, roled(scenarios[0]));
+    run(rw, "LeagueMode.state.mode = 'PRACTICE'; render();");
+    check('league rules: hidden in Practice', rw.document.querySelector('#ruleNotice').hidden === true);
+    check('league rules never change the stored evaluation', !/rule_status|captain/i.test(JSON.stringify(run(rw, 'buildTradeSnapshot()'))));
+    const page5 = read('index.html');
+    check('league rules: explained on How to Use and Rules, with a Commissioner panel', page5.includes('id="leaguerules"') && page5.includes('<b>Captain rule:</b>') && page5.includes('id="commRulesPanel"') && page5.includes('id="overrideReason"'));
+    const badge = t => { rw.ctx.__t = t; return run(rw, 'historyBadge(__t)'); };
+    check('league rules: Trade History badges', badge({ review_status: 'UNREVIEWED', rule_status: 'VOTE' }).includes('Waiting for league vote') && badge({ review_status: 'REVIEWED', rule_status: 'APPROVED' }).includes('Approved by vote')
+      && badge({ review_status: 'UNREVIEWED', rule_status: 'OVERRIDE' }).includes('Allowed by commissioner') && !badge({ review_status: 'REVIEWED', rule_status: 'ALLOWED' }).includes('rule-'));
   }
 
   console.log(`\n${pass} / ${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);

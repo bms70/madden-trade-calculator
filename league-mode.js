@@ -66,6 +66,7 @@
       id: null,
       curve: null
     },
+    rules: { leagueId: '', loading: false, data: null },  // Web v5.5: the league's trade rules
     rosters: {}         // Web v4.5 picker: team id -> { leagueId, loading, error, players }
   };
 
@@ -491,6 +492,7 @@
     live.loading = false;
     league.rosters = {};
     loadPosture();
+    loadRules(true);
     if (teamsReady()) { loadRoster(league.teamA); loadRoster(league.teamB); }
   }
 
@@ -544,7 +546,9 @@
 
   function playerLabel(p) {
     let tag = STATUS_TAG[p.roster_status];
-    return `${p.full_name} · ${p.calc_position} ${p.ovr ?? ''}${tag ? ` · ${tag}` : ''}`;
+    let rules = activeRules();
+    let captain = rules && rules.captains && (rules.captain_list || []).some(c => c.on_team && String(c.roster_id) === String(p.roster_id));
+    return `${p.full_name} · ${p.calc_position} ${p.ovr ?? ''}${tag ? ` · ${tag}` : ''}${captain ? ' · Captain' : ''}`;
   }
 
   // { enabled, loading, error, options: [label], team } for one side's player rows.
@@ -588,6 +592,105 @@
     if (!a || !a.source || !a.source.filled) return;
     if (a.type !== 'Player') { a.source = null; return; }
     a.source.edited = PICKED_FIELDS.filter(k => String(a[k] ?? '') !== String(a.source.filled[k] ?? ''));
+  }
+
+  // --------------------------------------------------------------------------
+  // League rules (Web v5.5): whether this league allows the trade. They never
+  // change a value or the verdict. The database (trade_rule_check) decides; this
+  // shows the same answer before the trade is submitted.
+  // --------------------------------------------------------------------------
+
+  async function loadRules(force) {
+    if (!league.entered || !window.MaddenStorage?.leagueRules) return;
+    if (!force && league.rules.leagueId === league.entered.id) return;
+    let entered = league.entered;
+    let mine = league.rules = { leagueId: entered.id, loading: true, data: force ? league.rules.data : null };
+    let result = await window.MaddenStorage.leagueRules(entered.name);
+    if (league.entered !== entered || league.rules !== mine) return;
+    league.rules = { leagueId: entered.id, loading: false, data: result.ok ? result.rules : null };
+    refresh();
+  }
+
+  function activeRules() {
+    let d = league.mode === 'LEAGUE' && league.entered && league.rules.leagueId === league.entered.id ? league.rules.data : null;
+    return d && (d.captains || d.verdicts) ? d : null;
+  }
+
+  // "Ja'Marr Chase Jr." -> "jamarrchase" (the database's ledger_name_key).
+  function nameKey(name) {
+    return String(name ?? '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g, '').replace(/[^a-z]/g, '');
+  }
+
+  function letterDistance(a, b) {
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let cur = [i];
+      for (let j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
+  // Is this asset that captain? Same steps as the database's captain_match: a
+  // picked player by his export ID, a typed one by name (or position and OVR).
+  function captainMatch(asset, c) {
+    if (!asset || asset.type === 'Draft Pick') return false;
+    let picked = asset.source && asset.source.roster_id;
+    if (picked && String(picked) === String(c.roster_id)) return true;
+    if (picked && !(asset.source.edited || []).includes('name')) return false;
+    let key = nameKey(asset.name);
+    if (!key) return asset.pos === c.position && String(asset.ovr ?? '') !== '' && String(asset.ovr) === String(c.ovr);
+    let last = nameKey(c.last_name), full = nameKey(`${c.first_name || ''} ${c.last_name || ''}`);
+    return key === full || key === last || key === nameKey(c.first_name).slice(0, 1) + last ||
+      (key.length >= 5 && letterDistance(full, key) <= 2);
+  }
+
+  function captainName(c) {
+    return `${c.first_name || ''} ${c.last_name || ''}`.trim();
+  }
+
+  // The captain in this trade, as { captain, team }, or null.
+  function captainIn(sides) {
+    let rules = activeRules();
+    if (!rules || !rules.captains || !teamsReady()) return null;
+    for (let side of ['A', 'B']) {
+      let team = findTeam(givingTeam(side));
+      if (team.controlled_by !== 'USER') continue;
+      let mine = (rules.captain_list || []).filter(c => c.team_id === team.team_id);
+      for (let asset of (sides && sides[side]) || []) {
+        let captain = mine.find(c => captainMatch(asset, c));
+        if (captain) return { captain, team };
+      }
+    }
+    return null;
+  }
+
+  // null (no rules on, or nothing to judge yet), or { status, code, text }.
+  // v = the verdict as the engine gives it ({ v, favored }).
+  function ruleCheck(sides, v) {
+    let rules = activeRules();
+    if (!rules || !teamsReady() || !v || v.mode === 'INCOMPLETE') return null;
+    let hit = captainIn(sides);
+    if (hit) {
+      return { status: 'BLOCKED', code: 'CAPTAIN',
+        text: `${captainName(hit.captain)} is ${hit.team.abbreviation}'s ${hit.captain.side === 'OFFENSE' ? 'offensive' : 'defensive'} captain, so he can't be traded. If this is a different player, choose him with Pick a player.` };
+    }
+    if (!rules.verdicts) return { status: 'ALLOWED', code: null, text: 'No captains in this trade.' };
+    let a = findTeam(league.teamA), b = findTeam(league.teamB);
+    if ((a.controlled_by === 'USER') === (b.controlled_by === 'USER')) {
+      return { status: 'ALLOWED', code: 'USER_TRADE', text: 'Trades between two user teams are always allowed.' };
+    }
+    if (v.v === 'FAIR') return { status: 'ALLOWED', code: 'FAIR', text: 'FAIR trades are allowed.' };
+    if (v.v === 'QUESTIONABLE') {
+      let favored = v.favored === 'A' ? a : v.favored === 'B' ? b : null;
+      if (favored && favored.controlled_by !== 'USER') {
+        return { status: 'ALLOWED', code: 'OVERPAY', text: `It's QUESTIONABLE, but it favors ${favored.abbreviation} (CPU), so it's an allowed overpay.` };
+      }
+      return { status: 'VOTE', code: 'FAVORS_USER', text: `It's QUESTIONABLE and favors ${favored ? favored.abbreviation : 'the user team'}, so everyone has to agree.` };
+    }
+    return { status: 'BLOCKED', code: 'VERDICT', text: `This league doesn't allow ${v.v} trades with a CPU team.` };
   }
 
   // --------------------------------------------------------------------------
@@ -904,6 +1007,7 @@
       refresh();
     }
     loadPosture();
+    loadRules();
   }
 
   // Re-reads the entered league's teams (after a commissioner edit), keeping
@@ -942,6 +1046,7 @@
     refresh();
     historyChanged();
     loadPosture();
+    loadRules();
     if (league.mode === 'LEAGUE' && !league.entered) q('#leagueInput')?.focus();
   }
 
@@ -1038,6 +1143,9 @@
     applyPick,
     markEdited,
     loadRoster,
+    reloadRules: () => loadRules(true),
+    ruleCheck,
+    captainName,
     PICKED_FIELDS,
     // Owner mode (Web v5.0): switch to League and enter a league by name.
     openLeague: async name => {

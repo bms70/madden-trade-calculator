@@ -18,6 +18,7 @@ import {
 } from "./http.ts";
 import {
   createCommissionerSession,
+  sessionActorName,
   verifyCommissionerSession,
 } from "./commissioner-session.ts";
 import {
@@ -96,16 +97,8 @@ async function requireSession(
   };
 }
 
-// Web v5.0 Owner mode: in a session the site owner opened, every action is
-// recorded as "Site owner" (the database gives it the SITE_OWNER role). Nobody
-// else may use that name.
-export const OWNER_ACTOR_NAME = "Site owner";
-
 function actorName(body: Record<string, unknown>, session: { owner: boolean }): string | null {
-  if (session.owner) return OWNER_ACTOR_NAME;
-  const name = trimmedString(body.commissioner_name, 60);
-  if (name && name.replace(/\s+/g, " ").toLowerCase() === OWNER_ACTOR_NAME.toLowerCase()) return null;
-  return name;
+  return sessionActorName(body.commissioner_name, session.owner);
 }
 
 // ---------------------------------------------------------------------------
@@ -311,6 +304,10 @@ export async function handleCommissionerAuditLog(request: Request, deps: Commiss
 //   { token, league_id?, action: "LIST" }  -> the league's teams with owner labels
 //   { token, league_id?, action: "UPDATE", team_id, controlled_by: "USER"|"CPU",
 //     owner_label?, commissioner_name }   -> one team updated (audited)
+// Web v5.5 league rules (LIST also returns them as rules):
+//   { ..., action: "SET_RULES", captains, verdicts, commissioner_name }
+//   { ..., action: "SET_CAPTAIN", team_id, side: "OFFENSE"|"DEFENSE", roster_id|null,
+//     reason? (required to change a captain), commissioner_name }
 // ---------------------------------------------------------------------------
 export async function handleCommissionerTeams(request: Request, deps: CommissionerDeps): Promise<Response> {
   const start = await begin(request, deps);
@@ -323,7 +320,11 @@ export async function handleCommissionerTeams(request: Request, deps: Commission
   const action = typeof body.action === "string" ? body.action.trim().toUpperCase() : "LIST";
 
   if (action === "LIST") {
-    const { data, error } = await deps.rpc("commissioner_league_teams", { p_league_id: session.leagueId });
+    const [{ data, error }, rules] = await Promise.all([
+      deps.rpc("commissioner_league_teams", { p_league_id: session.leagueId }),
+      deps.rpc("league_rules_json", { p_league_id: session.leagueId }),
+    ]);
+    if (rules.error) logger(deps)("League rules failed:", rules.error);
 
     if (error) {
       logger(deps)("Team list failed:", error);
@@ -344,9 +345,11 @@ export async function handleCommissionerTeams(request: Request, deps: Commission
         ownerLabel: row.owner_label,
         updatedAt: row.updated_at,
       })),
+      rules: rules.error ? null : rules.data ?? null,
     });
   }
 
+  if (action === "SET_RULES" || action === "SET_CAPTAIN") return await saveLeagueRules(action, body, session, deps);
   if (action !== "UPDATE") return failure("Unknown team action.", 400);
 
   const teamId = typeof body.team_id === "string" ? body.team_id.trim() : "";
@@ -397,6 +400,58 @@ export async function handleCommissionerTeams(request: Request, deps: Commission
       changed: row.changed === true,
     },
   });
+}
+
+async function saveLeagueRules(
+  action: string,
+  body: Record<string, unknown>,
+  session: { leagueId: string; owner: boolean },
+  deps: CommissionerDeps,
+): Promise<Response> {
+  const name = actorName(body, session);
+  if (!name) return failure("Commissioner name must be 1 to 60 characters.", 400);
+
+  let result;
+  if (action === "SET_RULES") {
+    if (typeof body.captains !== "boolean" || typeof body.verdicts !== "boolean") {
+      return failure("Choose on or off for each rule.", 400);
+    }
+    result = await deps.rpc("commissioner_set_league_rules", {
+      p_league_id: session.leagueId,
+      p_captains: body.captains,
+      p_verdicts: body.verdicts,
+      p_commissioner_name: name,
+    });
+  } else {
+    const teamId = typeof body.team_id === "string" ? body.team_id.trim() : "";
+    if (!uuidPattern.test(teamId)) return failure("A valid team is required.", 400);
+    if (body.side !== "OFFENSE" && body.side !== "DEFENSE") {
+      return failure("Choose the offensive or defensive captain.", 400);
+    }
+    const rosterId = body.roster_id ?? null;
+    if (rosterId !== null && (typeof rosterId !== "number" || !Number.isSafeInteger(rosterId) || rosterId <= 0)) {
+      return failure("Choose a player from the list.", 400);
+    }
+    const reason = body.reason === undefined || body.reason === null ? "" : body.reason;
+    if (typeof reason !== "string" || reason.trim().length > 500) {
+      return failure("The reason must be 500 characters or fewer.", 400);
+    }
+    result = await deps.rpc("commissioner_set_captain", {
+      p_league_id: session.leagueId,
+      p_team_id: teamId,
+      p_side: body.side,
+      p_roster_id: rosterId,
+      p_reason: reason.trim() || null,
+      p_commissioner_name: name,
+    });
+  }
+
+  if (result.error) {
+    const status = statusForDatabaseError(result.error.code);
+    logger(deps)("League rules update failed:", result.error);
+    return failure(status === 500 ? "The league rules could not be updated." : result.error.message, status);
+  }
+  return jsonResponse({ ok: true, rules: result.data });
 }
 
 // ---------------------------------------------------------------------------
