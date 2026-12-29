@@ -86,6 +86,11 @@ const PICK_TIMINGS=['Current draft','Next year','Two years away'];
 // Depth-chart spots whose first player counts as a starter (also in How to Use).
 const STARTERS='QB1, RB1, FB1, WR1, WR2, TE1, LT1, LG1, C1, RG1, RT1, LEDG1, REDG1, DT1, DT2, WILL1, MIKE1, SAM1, CB1, CB2, FS1, SS1, K1, P1, LS1';
 
+// Ruleset v5.3: the team moving up to 1.01-1.15 pays the top-pick price.
+function topPickRead(v){
+  return `Moving up to a top pick: ${teamName(v.protectedSide)} is owed the top-pick price.`;
+}
+
 function ordinalRound(r) {
   return {1:'1st',2:'2nd',3:'3rd'}[r]||`${r}th`
 }
@@ -298,7 +303,7 @@ function roleHtml(a,k,label) {
 
 function injuryHtml(a) {
   if(!window.LeagueMode||!window.LeagueMode.isLeague())return '';
-  return `<label title="Optional. A rating below 88 lowers the value a little under Ruleset v5.2; Ruleset v4.4 ignores it.">${fieldLabel(a,'injury','Injury rating')}<input type="number" min="0" max="99" step="1" inputmode="numeric" data-k="injury" value="${esc(a.injury??'')}"></label>`
+  return `<label title="Optional. A rating below 88 lowers the value a little under Ruleset v5.3; Ruleset v4.4 ignores it.">${fieldLabel(a,'injury','Injury rating')}<input type="number" min="0" max="99" step="1" inputmode="numeric" data-k="injury" value="${esc(a.injury??'')}"></label>`
 }
 
 function card(a,side,val) {
@@ -369,7 +374,7 @@ function buildTradeSnapshot() {
   let bestB=B.sorted[0];
   let draftA=A.arr .filter(x=>x.type==='Draft Pick') .reduce((sum,x)=>sum+x.value,0);
   let draftB=B.arr .filter(x=>x.type==='Draft Pick') .reduce((sum,x)=>sum+x.value,0);
-  let primary= v.mode==='DRAFT_ONLY' ? 'Draft trade-up protection and the 5% acceptance window apply.' : v.mode==='POSITIVE_PLAYER_TIE' ? 'Exact protected-player value tie; the 5% adjusted-value window applies.' : v.mode==='NO_ELIGIBLE_PLAYER' ? 'No eligible positive-value Player; the 5% adjusted-value window applies.' : v.mode==='LIKE_FOR_LIKE_SWAP' ? 'Like-for-like swap: comparable players at the same position, so the 5% adjusted-value window applies.' : v.tier==='ELITE_QB' ? `Elite QB acquisition protection governs ${teamName(v.protectedSide)}.` : v.tier==='CORNERSTONE' ? `Franchise Cornerstone acquisition protection governs ${teamName(v.protectedSide)}.` : `Standard player acquisition protection governs ${teamName(v.protectedSide)}.`;
+  let primary= v.mode==='TOP_PICK' ? topPickRead(v) : v.mode==='DRAFT_ONLY' ? 'Draft trade-up protection and the 5% acceptance window apply.' : v.mode==='POSITIVE_PLAYER_TIE' ? 'Exact protected-player value tie; the 5% adjusted-value window applies.' : v.mode==='NO_ELIGIBLE_PLAYER' ? 'No eligible positive-value Player; the 5% adjusted-value window applies.' : v.mode==='LIKE_FOR_LIKE_SWAP' ? 'Like-for-like swap: comparable players at the same position, so the 5% adjusted-value window applies.' : v.tier==='ELITE_QB' ? `Elite QB acquisition protection governs ${teamName(v.protectedSide)}.` : v.tier==='CORNERSTONE' ? `Franchise Cornerstone acquisition protection governs ${teamName(v.protectedSide)}.` : `Standard player acquisition protection governs ${teamName(v.protectedSide)}.`;
   let tradeIntelligence=[
     { label:'PRIMARY READ', value:primary },
     {
@@ -398,7 +403,7 @@ function buildTradeSnapshot() {
   let requiredTarget= typeof v.requiredTarget==='number' ? v.requiredTarget : null;
   let fairMaximum= typeof v.fairMaximum==='number' ? v.fairMaximum : null;
   return {
-    web_release:'v5.3',
+    web_release:'v5.4',
     ruleset_version:window.Ruleset?window.Ruleset.official():'v4.4',
     user_team_assets:A.arr.map(snapshotAsset),
     cpu_team_assets:B.arr.map(snapshotAsset),
@@ -515,7 +520,7 @@ function render() {
     bestB=B.sorted[0],
     draftA=A.arr.filter(x=>x.type==='Draft Pick').reduce((s,x)=>s+x.value,0),
     draftB=B.arr.filter(x=>x.type==='Draft Pick').reduce((s,x)=>s+x.value,0);
-  let primary=v.mode==='INCOMPLETE'?'Add assets to both sides.':v.mode==='DRAFT_ONLY'?'Draft trade-up protection and the 5% acceptance window apply.':v.mode==='POSITIVE_PLAYER_TIE'?'Exact protected-player value tie; the 5% adjusted-value window applies.':v.mode==='NO_ELIGIBLE_PLAYER'?'No eligible positive-value Player; the 5% adjusted-value window applies.':v.mode==='LIKE_FOR_LIKE_SWAP'?'Like-for-like swap: comparable players at the same position, so the 5% adjusted-value window applies.':v.tier==='ELITE_QB'?`Elite QB acquisition protection governs ${teamName(v.protectedSide)}.`:v.tier==='CORNERSTONE'?`Franchise Cornerstone acquisition protection governs ${teamName(v.protectedSide)}.`:`Standard player acquisition protection governs ${teamName(v.protectedSide)}.`;
+  let primary=v.mode==='INCOMPLETE'?'Add assets to both sides.':v.mode==='TOP_PICK'?topPickRead(v):v.mode==='DRAFT_ONLY'?'Draft trade-up protection and the 5% acceptance window apply.':v.mode==='POSITIVE_PLAYER_TIE'?'Exact protected-player value tie; the 5% adjusted-value window applies.':v.mode==='NO_ELIGIBLE_PLAYER'?'No eligible positive-value Player; the 5% adjusted-value window applies.':v.mode==='LIKE_FOR_LIKE_SWAP'?'Like-for-like swap: comparable players at the same position, so the 5% adjusted-value window applies.':v.tier==='ELITE_QB'?`Elite QB acquisition protection governs ${teamName(v.protectedSide)}.`:v.tier==='CORNERSTONE'?`Franchise Cornerstone acquisition protection governs ${teamName(v.protectedSide)}.`:`Standard player acquisition protection governs ${teamName(v.protectedSide)}.`;
   if(waiting)primary='Choose both roles for every player to see the verdict.';
   $('#primary').innerHTML='<b>Primary Read:</b> '+shown(primary,true);
   let reads=[
@@ -550,7 +555,7 @@ function render() {
   if(window.LeagueMode&&window.LeagueMode.paintPicks)window.LeagueMode.paintPicks();
   // Web v5.0: the header names the ruleset in use (a league can be on v4.4).
   let ver=document.querySelector('.ver');
-  if(ver)ver.textContent=`Web Release v5.3 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
+  if(ver)ver.textContent=`Web Release v5.4 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
   if(window.FairTrades)window.FairTrades.paint(waiting?'SET ROLES':v.v);
   bindCards();
   if(openId)document.querySelector(`.asset[data-id="${openId}"]`)?.classList.add('open');

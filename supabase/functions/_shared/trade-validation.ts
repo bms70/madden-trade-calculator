@@ -6,10 +6,10 @@ import { trimmedString, uuidPattern } from "./http.ts";
 
 // Accepted Web Release / Ruleset pairs. Every accepted pair is a league
 // release (league fields required).
-//   v5.3 / v5.2   current site, a league on Ruleset v5.2 (the default)
-//   v5.3 / v5.1, v5.0   current site, corrections of trades logged under them
-//   v5.2 / v5.1, v5.0, v4.4   the page before Web v5.3, until the v5.3 cleanup
-//   v5.3 / v4.4   current site, a league switched back to v4.4 in Owner mode,
+//   v5.4 / v5.3   current site, a league on Ruleset v5.3 (the default)
+//   v5.4 / v5.2, v5.1, v5.0   current site, corrections of trades logged under them
+//   v5.3 / v5.2, v5.1, v5.0, v4.4   the page before Web v5.4, until the v5.4 cleanup
+//   v5.4 / v4.4   current site, a league switched back to v4.4 in Owner mode,
 //                 and corrections of trades logged under v4.4 (each trade is
 //                 corrected under its own ruleset). The database checks a new
 //                 submission's ruleset against the league's official one.
@@ -18,12 +18,14 @@ import { trimmedString, uuidPattern } from "./http.ts";
 // A page left open from before an update says "Unsupported Web Release
 // version"; the member reloads and submits again.
 export const SUPPORTED_RELEASES: Record<string, string[]> = {
+  "v5.4": ["v5.3", "v5.2", "v5.1", "v5.0", "v4.4"],
   "v5.3": ["v5.2", "v5.1", "v5.0", "v4.4"],
 };
 
 const allowedVerdicts = new Set(["FAIR", "QUESTIONABLE", "UNFAIR", "LEAGUE-BREAKING"]);
+// TOP_PICK: Ruleset v5.3, a human team moving up to 1.01-1.15.
 // LIKE_FOR_LIKE_SWAP: the Ruleset v5.0 even path for a same-position swap within 5%.
-const allowedModes = new Set(["DRAFT_ONLY", "POSITIVE_PLAYER_TIE", "NO_ELIGIBLE_PLAYER", "DIRECTIONAL", "LIKE_FOR_LIKE_SWAP"]);
+const allowedModes = new Set(["DRAFT_ONLY", "POSITIVE_PLAYER_TIE", "NO_ELIGIBLE_PLAYER", "DIRECTIONAL", "LIKE_FOR_LIKE_SWAP", "TOP_PICK"]);
 const allowedProtectionTiers = new Set(["STANDARD", "CORNERSTONE", "ELITE_QB"]);
 
 // The fields stored for every trade (the accept-trade v1.5.0 insert list).
@@ -273,7 +275,7 @@ export function assetExtrasProblem(asset: unknown): string | null {
 // isn't official), built by the page
 // ---------------------------------------------------------------------------
 
-export const SHADOW_DRIVERS = new Set(["posture", "ls", "picks", "durability", "aging", "contract", "verdict", "cornerstone", "futurePicks"]);
+export const SHADOW_DRIVERS = new Set(["posture", "ls", "picks", "durability", "aging", "contract", "verdict", "cornerstone", "futurePicks", "topPicks"]);
 const shadowVerdicts = new Set(["FAIR", "QUESTIONABLE", "UNFAIR", "LEAGUE-BREAKING"]);
 const finite = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 const packageOk = (v: unknown) =>
@@ -293,8 +295,8 @@ export function validateShadow(value: unknown): ShadowValidation {
   if (!isPlainObject(value)) return bad;
   const s = value as Record<string, unknown>;
   if (JSON.stringify(s).length > 8000) return bad;
-  if (typeof s.engine !== "string" || !/^(v4\.4|v5\.0|v5\.1|v5\.2|v5\.0-candidate\.[0-9]{1,3})$/.test(s.engine)) return bad;
-  if (s.ruleset !== undefined && s.ruleset !== "v4.4" && s.ruleset !== "v5.0" && s.ruleset !== "v5.1" && s.ruleset !== "v5.2") return bad;
+  if (typeof s.engine !== "string" || !/^(v4\.4|v5\.0|v5\.1|v5\.2|v5\.3|v5\.0-candidate\.[0-9]{1,3})$/.test(s.engine)) return bad;
+  if (s.ruleset !== undefined && s.ruleset !== "v4.4" && s.ruleset !== "v5.0" && s.ruleset !== "v5.1" && s.ruleset !== "v5.2" && s.ruleset !== "v5.3") return bad;
   if (s.curve_id !== null && s.curve_id !== undefined && (typeof s.curve_id !== "string" || !uuidPattern.test(s.curve_id))) return bad;
   if (!packageOk(s.A) || !packageOk(s.B)) return bad;
   if (typeof s.verdict !== "string" || !shadowVerdicts.has(s.verdict)) return bad;

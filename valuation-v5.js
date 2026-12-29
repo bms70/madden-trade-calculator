@@ -25,6 +25,7 @@
  *   verdict     like-for-like swap and 1.5-point tolerance
  *   cornerstone cornerstone ages by position, with a fade (v5.1)
  *   futurePicks one value per round for future 1sts, 2nds and 3rds (v5.2)
+ *   topPicks    what moving up to 1.01-1.15 costs (v5.3)
  * With every switch off the engine reproduces Ruleset v4.4 exactly.
  *
  * Everything is inside one function scope: nothing here clashes with
@@ -37,8 +38,8 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 'v5.2';
-  const CHANGES = ['posture', 'ls', 'picks', 'durability', 'aging', 'contract', 'verdict', 'cornerstone', 'futurePicks'];
+  const VERSION = 'v5.3';
+  const CHANGES = ['posture', 'ls', 'picks', 'durability', 'aging', 'contract', 'verdict', 'cornerstone', 'futurePicks', 'topPicks'];
   const EPS = 1e-9;
 
   // --------------------------------------------------------------------------
@@ -146,6 +147,19 @@
   // Helpers
   // --------------------------------------------------------------------------
 
+  // 9. Moving up to a top pick (v5.3). TOP_PRICE: what the team moving up must
+  // give, as a multiple of the pick's value. 1.11 to 1.15 ease from the 1.10
+  // price to the ordinary rules, which apply from 1.16.
+  const TOP_LAST = 10, TOP_EASED = 16;
+  const TOP_PRICE = [1.6, 1.5, 1.5, 1.35, 1.35, 1.25, 1.25, 1.15, 1.15, 1.15];   // 1.01 to 1.10
+  const FIRST_PICK_EXTRA = 75;                  // 1.01 costs at least this on top of the best pick offered
+  const TOP_OVERPAY = 0.20;                     // FAIR reaches this far above the price
+  const SECOND_FIRST_THROUGH = 3;               // 1.01 to 1.03 need a second 1st (or a star)
+  const SECOND_FIRST_DISTANCE = 0.10;           // without one, at least UNFAIR
+  const ELITE_OVR = 95;
+  // Players who aren't stars count for less toward a top pick.
+  const TOP_PLAYER_WEIGHT = 0.85, TOP_PLAYER_FULL_AGE = 25, TOP_PLAYER_AGE_STEP = 0.1, TOP_PLAYER_FLOOR = 0.5;
+
   function switchesOf(ctx) {
     let s = {};
     let given = (ctx && ctx.switches) || {};
@@ -156,8 +170,9 @@
   // The switches that make this engine a given ruleset.
   function switchesFor(ruleset) {
     if (ruleset === 'v4.4') return Object.fromEntries(CHANGES.map(c => [c, false]));
-    if (ruleset === 'v5.0') return { cornerstone: false, futurePicks: false };
-    return ruleset === 'v5.1' ? { futurePicks: false } : {};
+    if (ruleset === 'v5.0') return { cornerstone: false, futurePicks: false, topPicks: false };
+    if (ruleset === 'v5.1') return { futurePicks: false, topPicks: false };
+    return ruleset === 'v5.2' ? { topPicks: false } : {};
   }
 
   const blank = v => v === '' || v === null || v === undefined;
@@ -507,7 +522,121 @@
     return { d: 0, favored: null, short: false, amount: 0 };
   }
 
+  // --------------------------------------------------------------------------
+  // Moving up to 1.01-1.15 (v5.3)
+  // --------------------------------------------------------------------------
+
+  const NO_SLOT = 99;
+  function slotOf(a) { return a.type === 'Draft Pick' && isSlotPick(a.pick || '') ? Number(a.pick.slice(2)) : NO_SLOT; }
+  function isFirstRound(a) { return a.type === 'Draft Pick' && (isSlotPick(a.pick || '') || isFutureFirst(a.pick || '')); }
+
+  // 'CPU' or human: from the posture snapshot, else ctx.controls. Without either
+  // (Practice mode), side A is the human team and side B the CPU team.
+  function isCpu(side, ctx) {
+    let teams = ctx && ctx.posture && Array.isArray(ctx.posture.teams) ? ctx.posture.teams : [];
+    let team = teams.find(t => t.side === side);
+    let control = (team && team.control) || (ctx && ctx.controls && ctx.controls[side]) || (side === 'A' ? 'USER' : 'CPU');
+    return control === 'CPU';
+  }
+
+  // The human team moving up to a better current 1st than any it gives, or null.
+  // A CPU team moving up is judged by the ordinary rules: its price is never raised.
+  function moveUp(A, B, ctx) {
+    let best = arr => Math.min(NO_SLOT, ...arr.map(slotOf));
+    let a = best(A.arr), b = best(B.arr);
+    if (a === b || Math.min(a, b) >= TOP_EASED) return null;
+    let side = a < b ? 'A' : 'B';
+    return isCpu(side, ctx) ? null : { side, slot: Math.min(a, b) };
+  }
+
+  // A pick's value without the posture effect: a warning never makes it cheaper.
+  function plainValue(a) { return a.value / ((a.parts && a.parts.posture) || 1); }
+
+  function topPlayerWeight(a) {
+    let years = Math.max(0, (Number(a.age) || 0) - TOP_PLAYER_FULL_AGE);
+    return TOP_PLAYER_WEIGHT * Math.max(TOP_PLAYER_FLOOR, 1 - TOP_PLAYER_AGE_STEP * years);
+  }
+
+  // What the offer counts for. Picks and stars count in full and take the first
+  // package credits; other players count for less, and together for at most half
+  // of what the price adds to the best pick offered.
+  function topOffer(arr, price, bestPick, sw) {
+    let byValue = (x, y) => y.value - x.value || x.id - y.id;
+    let star = a => a.type === 'Player' && cornerstoneShare(a, sw) >= 1;
+    let main = arr.filter(a => a.type === 'Draft Pick' || star(a)).sort(byValue);
+    let rest = arr.filter(a => a.type === 'Player' && !star(a)).map(a => ({ id: a.id, value: a.value * topPlayerWeight(a) })).sort(byValue);
+    let full = main.reduce((s, a, i) => s + a.value * CREDIT[i], 0);
+    let part = rest.reduce((s, a, i) => s + a.value * CREDIT[main.length + i], 0);
+    return { counts: full + Math.min(part, Math.max(0, price - bestPick) / 2), stars: main.some(star) };
+  }
+
+  function topPickVerdict(A, B, ctx, sw, base, done) {
+    let up = moveUp(A, B, ctx);
+    if (!up || base.mode === 'INCOMPLETE') return null;
+    let other = up.side === 'A' ? 'B' : 'A';
+    let got = up.side === 'A' ? A : B, gave = up.side === 'A' ? B : A;
+    let T = sw.verdict ? POINT_TOLERANCE : 0;
+    let top = got.arr.find(a => slotOf(a) === up.slot);
+    let share = a => a.type === 'Player' ? cornerstoneShare(a, sw) : 0;
+
+    // An elite player worth at least the pick: the ordinary player rules.
+    if (gave.arr.some(a => share(a) > 0 && +a.ovr >= ELITE_OVR && a.value >= plainValue(top) - EPS)) return null;
+
+    let read = (pay, target, ceiling, extra) => {
+      let w = windowRead(pay, target, ceiling, T, other, up.side);
+      // windowRead names the side that is short-changed; when the offer is short that's the seller.
+      let d = w.d, favored = w.d <= EPS ? null : w.short ? up.side : other;
+      let note = '';
+      if (extra && extra.needsFirst) {
+        d = Math.max(d, SECOND_FIRST_DISTANCE);
+        favored = up.side;
+        note = `Add a second 1st-round pick, or a cornerstone in his prime, to what ${teamName(other)} receives.`;
+      }
+      let short = w.short ? `Increase ${teamName(other)} received package by ${w.amount.toFixed(4)} adjusted-value points. Picks count in full here; most players count for less.` : '';
+      let over = w.d > EPS && !w.short && !note ? `Reduce ${teamName(other)} received package by ${w.amount.toFixed(4)} adjusted-value points.` : '';
+      return done({ v: severity(d), gap: base.gap, distance: d, favored, mode: 'TOP_PICK',
+        protectedSide: other, requiredTarget: target, fairMaximum: ceiling, short: w.short || !!note, amount: w.amount,
+        correction: [note, short, over].filter(Boolean).join(' ') || 'No correction needed.' });
+    };
+
+    if (up.slot > TOP_LAST) {
+      // 1.11 to 1.15: from the 1.10 price to the ordinary window, pick by pick.
+      if (gave.arr.some(a => share(a) > 0) || (base.mode === 'DIRECTIONAL' && base.protectedSide === up.side)) return null;
+      // The least and most the ordinary rules let the team moving up give, as a share of what it gets.
+      let ends = [1 - FAIR_WINDOW, 1 / (1 - FAIR_WINDOW)];
+      if (base.mode === 'DRAFT_ONLY' && base.requiredTarget) ends = [base.requiredTarget / got.adj, base.fairMaximum / got.adj];
+      if (base.mode === 'DIRECTIONAL') ends = [gave.adj / base.fairMaximum, gave.adj / base.requiredTarget];
+      let w = (up.slot - TOP_LAST) / (TOP_EASED - TOP_LAST), price = TOP_PRICE[TOP_LAST - 1];
+      return read(gave.adj, got.adj * (price * (1 - w) + ends[0] * w),
+        got.adj * (price * (1 + TOP_OVERPAY) * (1 - w) + ends[1] * w));
+    }
+
+    // 1.01 to 1.10: everything received, plus what each top pick costs above its value.
+    let bestPick = Math.max(0, ...gave.arr.filter(a => a.type === 'Draft Pick').map(a => a.value));
+    let price = plainValue(top) * TOP_PRICE[up.slot - 1];
+    if (up.slot === 1) price = Math.max(price, bestPick + FIRST_PICK_EXTRA);
+    let need = 0;
+    got.sorted.forEach((a, i) => {
+      let slot = slotOf(a);
+      need += CREDIT[i] * (slot > TOP_LAST ? a.value : a === top ? price : plainValue(a) * TOP_PRICE[slot - 1]);
+    });
+    // A better player coming back too: never less than the ordinary player rules ask.
+    if (base.protectedSide === up.side && base.mode === 'DIRECTIONAL') need = Math.max(need, base.requiredTarget);
+    let offer = topOffer(gave.arr, price, bestPick, sw);
+    let firsts = gave.arr.filter(isFirstRound).length;
+    return read(offer.counts, need, need * (1 + TOP_OVERPAY),
+      { needsFirst: up.slot <= SECOND_FIRST_THROUGH && firsts < 2 && !offer.stars });
+  }
+
   function verdict(A, B, ctx) {
+    let sw = switchesOf(ctx);
+    let base = ordinaryVerdict(A, B, ctx);
+    if (!sw.topPicks) return base;
+    let done = v => ({ ...v, score: fairnessScore(v.distance) });
+    return topPickVerdict(A, B, ctx, sw, base, done) || base;
+  }
+
+  function ordinaryVerdict(A, B, ctx) {
     let sw = switchesOf(ctx);
     let T = sw.verdict ? POINT_TOLERANCE : 0;
     let done = v => ({ ...v, score: v.mode === 'INCOMPLETE' ? 0 : fairnessScore(v.distance) });
@@ -591,10 +720,10 @@
   // The compact result stored with a trade (trades.shadow) and checked by
   // accept-trade's validateShadow. ctx.curveId names the league curve used.
   const r6 = x => Math.round(x * 1e6) / 1e6;
-  // ruleset: 'v4.4' (every change switched off), 'v5.0', 'v5.1' or 'v5.2' (default).
+  // ruleset: 'v4.4' (every change switched off), 'v5.0', 'v5.1', 'v5.2' or 'v5.3' (default).
   // v5 is the v5 ruleset the drivers explain: the one compared with v4.4.
   function shadowResult(sides, ctx, ruleset, v5) {
-    let name = ['v4.4', 'v5.0', 'v5.1'].includes(ruleset) ? ruleset : VERSION;
+    let name = ['v4.4', 'v5.0', 'v5.1', 'v5.2'].includes(ruleset) ? ruleset : VERSION;
     let r = evaluate(sides, { ...ctx, switches: switchesFor(name) });
     let v = r.verdict;
     if (v.mode === 'INCOMPLETE') return null;
@@ -621,7 +750,7 @@
     usualCap, curveGroup, contract: (a, ctx) => contract(a, ctx, switchesOf(ctx)),
     aging: (a, ctx) => aging(a, switchesOf(ctx)), durability: (a, ctx) => durability(a, switchesOf(ctx)),
     playerValue: (a, ctx) => playerParts(a, ctx, switchesOf(ctx)).value,
-    values, totals, verdict, evaluate, drivers, fairnessScore, shadowResult
+    TOP_PRICE, values, totals, verdict, evaluate, drivers, fairnessScore, shadowResult
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

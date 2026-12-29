@@ -2,8 +2,8 @@
 
 A web calculator for building and judging Player and Draft Pick trades in a Madden franchise league. League mode logs each league's trades for commissioner review. Practice mode is open to anyone.
 
-**Web Release:** v5.3  
-**Ruleset:** v5.2 (Ruleset v4.4 runs in shadow)  
+**Web Release:** v5.4  
+**Ruleset:** v5.3 (Ruleset v4.4 runs in shadow)  
 **Site:** https://bms70.github.io/madden-trade-calculator/  
 **Guide:** [Using the Calculator](https://github.com/bms70/madden-trade-calculator/wiki/Using-the-Calculator) on the wiki
 
@@ -15,7 +15,8 @@ Trading is difficult on purpose. The calculator teaches members to build fair tr
 
 | Web Release | Ruleset | Released | What changed |
 |---|---|---|---|
-| **v5.3** | **v5.2** | 2026-12-28 | One value per round for future draft picks |
+| **v5.4** | **v5.3** | 2026-12-28 | Moving up to a top pick costs more the closer it gets to 1.01 |
+| v5.3 | v5.2 | 2026-12-28 | One value per round for future draft picks |
 | v5.2 | v5.1 | 2026-12-26 | Cornerstones fade out by position over two years; Fair Trades tab; both roles required |
 | v5.1 | v5.0 | 2026-11-29 | Stale-export warnings, members' draft picks, whose pick it was, league feedback, Owner shadow tally |
 | v5.0 | v5.0 | 2026-11-29 | Ruleset v5.0 official with v4.4 in shadow, "gives" layout, Owner mode |
@@ -67,7 +68,7 @@ Each league has its own commissioner password. A session lasts 30 minutes, and 5
 
 ### Site Owner
 
-The site owner signs in with GitHub from the **Site owner** link at the bottom of the page. **Owner mode** creates and manages leagues, switches a league between Ruleset v5.2 and v4.4, manages the contract curve, and opens any league's Commissioner area. Setup: `docs/roadmap/v5/V5_OWNER_MODE_SETUP.md`. SQL fallback: `docs/roadmap/v5/V5_OWNER_TOOLKIT.md`.
+The site owner signs in with GitHub from the **Site owner** link at the bottom of the page. **Owner mode** creates and manages leagues, switches a league between Ruleset v5.3 and v4.4, manages the contract curve, and opens any league's Commissioner area. Setup: `docs/roadmap/v5/V5_OWNER_MODE_SETUP.md`. SQL fallback: `docs/roadmap/v5/V5_OWNER_TOOLKIT.md`.
 
 ---
 
@@ -77,9 +78,10 @@ Web Releases and Rulesets are versioned separately. A Web Release can change the
 
 | Ruleset | Specification | Role now |
 |---|---|---|
-| **v5.2** | `docs/rules/CANONICAL_RULESET_v5.2.md` | Official. v5.1 plus one change: one value per round for future picks |
+| **v5.3** | `docs/rules/CANONICAL_RULESET_v5.3.md` | Official. v5.2 plus one change: the price of moving up to 1.01 to 1.15 |
+| v5.2 | `docs/rules/CANONICAL_RULESET_v5.2.md` | v5.1 plus one change: one value per round for future picks. Still judges corrections to trades logged under it |
 | v5.1 | `docs/rules/CANONICAL_RULESET_v5.1.md` | v5.0 plus one change: cornerstone ages by position. Still judges corrections to trades logged under it |
-| v5.0 | `docs/rules/CANONICAL_RULESET_v5.0.md` | The base of v5.1 and v5.2, and still judges corrections to trades logged under it |
+| v5.0 | `docs/rules/CANONICAL_RULESET_v5.0.md` | The base of v5.1 to v5.3, and still judges corrections to trades logged under it |
 | v4.4 | `docs/rules/CANONICAL_RULESET_v4.4.md` | Runs in shadow on every League trade. Any league can be switched back to it without a deploy |
 
 Each trade keeps the ruleset it was submitted under, and its stored evaluation is never recalculated. Rulesets v4.0 to v4.2 are in `archive/`. The Excel workbook is retired; the v4.4 workbook in `reference/` was the last one.
@@ -94,7 +96,7 @@ Each trade keeps the ruleset it was submitted under, and its stored evaluation i
 |---|---|
 | `index.html`, `styles.css`, `theme.js` | The page, its styling, and light and dark mode |
 | `ruleset.js` | Picks the league's official engine |
-| `valuation-v5.js` | Ruleset v5.2 engine; its switches also give v5.1 and v5.0 |
+| `valuation-v5.js` | Ruleset v5.3 engine; its switches also give v5.2, v5.1 and v5.0 |
 | `valuation.js` | Ruleset v4.4 engine. Frozen at the tag `ruleset-v4.4-baseline`; never edit it |
 | `calculator-ui.js` | The calculator and the saved trade snapshot |
 | `league-mode.js` | Practice / League switch, teams, player picker, submission, and the shadow result |
@@ -128,7 +130,7 @@ node --experimental-strip-types tests/web-functions.test.mjs
 node --experimental-strip-types tests/snallabot-import-logic.test.mjs
 ```
 
-The `tests/*.test.py` files test the database. Run them against a scratch Postgres server, never the live project. Expected results are in `docs/validation/VALIDATION_v5.3.md`.
+The `tests/*.test.py` files test the database. Run them against a scratch Postgres server, never the live project. Expected results are in `docs/validation/VALIDATION_v5.4.md`.
 
 **Backend** (Windows PowerShell):
 
@@ -139,7 +141,7 @@ npx.cmd supabase functions deploy <name> --no-verify-jwt
 
 **Release order:** database, then functions, then the merge. `accept-trade` has to accept the new Web Release before the page starts sending it. Each release has a runbook in `docs/roadmap/v5/`.
 
-**Version numbers:** a major Web Release (v4.0, v5.0) changes the database, the saved trade format or adds a new mode. A minor one (v5.1, v5.2, v5.3) builds on what's there. Fixes don't get a new number.
+**Version numbers:** a major Web Release (v4.0, v5.0) changes the database, the saved trade format or adds a new mode. A minor one (v5.1 to v5.4) builds on what's there. Fixes don't get a new number.
 
 ---
 

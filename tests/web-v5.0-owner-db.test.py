@@ -129,7 +129,7 @@ T = sha("t6")
 
 # ---------------------------------------------------------------- league list
 rows = psql(f"select league_name || ',' || official_ruleset || ',' || password_set || ',' || snallabot_connected from owner_web_leagues('{T}');", role="service_role").split("\n")
-check("leagues: every league, oldest first, with its official ruleset", rows == [f"{LEAGUE},v5.2,false,true", "Empty League,v5.2,false,false"], rows)
+check("leagues: every league, oldest first, with its official ruleset", rows == [f"{LEAGUE},v5.3,false,true", "Empty League,v5.3,false,false"], rows)
 bad, err = psql(f"select * from owner_web_leagues('{sha('nope')}');", role="service_role", expect_error=True)
 check("leagues: refused without a valid session (28000, answered 401)", bad and "28000" in err)
 
@@ -137,16 +137,16 @@ check("leagues: refused without a valid session (28000, answered 401)", bad and 
 bad, err = psql(f"select * from owner_web_set_official_ruleset('{T}', '{LEAGUE_ID}', 'v4.4', 'Wrong League');", role="service_role", expect_error=True)
 check("ruleset: the typed name must match", bad and "22023" in err and "Type the league name" in err)
 bad, err = psql(f"select * from owner_web_set_official_ruleset('{T}', '{LEAGUE_ID}', 'v3.0', '{LEAGUE}');", role="service_role", expect_error=True)
-check("ruleset: only v4.4 or v5.2", bad and "22023" in err)
+check("ruleset: only v4.4 or v5.3", bad and "22023" in err)
 check("ruleset: switched to v4.4 (name matched ignoring case and spaces)",
       psql(f"select official_ruleset || ',' || changed from owner_web_set_official_ruleset('{T}', '{LEAGUE_ID}', 'v4.4', '  test league ');", role="service_role") == "v4.4,true"
       and psql(f"select official_ruleset from leagues where id = '{LEAGUE_ID}';") == "v4.4")
 check("ruleset: audited RULESET_CHANGED as the site owner",
-      psql(f"select actor_role || ',' || administrator_name || ',' || (details->>'from') || ',' || (details->>'to') from audit_events where action = 'RULESET_CHANGED' and league_id = '{LEAGUE_ID}';") == "SITE_OWNER,Site owner,v5.2,v4.4")
+      psql(f"select actor_role || ',' || administrator_name || ',' || (details->>'from') || ',' || (details->>'to') from audit_events where action = 'RULESET_CHANGED' and league_id = '{LEAGUE_ID}';") == "SITE_OWNER,Site owner,v5.3,v4.4")
 check("ruleset: the same ruleset again changes nothing",
       psql(f"select changed from owner_web_set_official_ruleset('{T}', '{LEAGUE_ID}', 'v4.4', '{LEAGUE}');", role="service_role") == "f"
       and psql("select count(*) from audit_events where action = 'RULESET_CHANGED';") == "1")
-check("ruleset: and back to v5.2 (an older page still says v5.0)", psql(f"select changed from owner_web_set_official_ruleset('{T}', '{LEAGUE_ID}', 'v5.0', '{LEAGUE}');", role="service_role") == "t")
+check("ruleset: and back to v5.3 (an older page still says v5.0)", psql(f"select changed from owner_web_set_official_ruleset('{T}', '{LEAGUE_ID}', 'v5.0', '{LEAGUE}');", role="service_role") == "t")
 bad, err = psql(f"select * from owner_web_set_official_ruleset('{T}', '00000000-0000-4000-8000-000000000000', 'v4.4', 'x');", role="service_role", expect_error=True)
 check("ruleset: unknown league -> P0002 (404)", bad and "P0002" in err)
 
