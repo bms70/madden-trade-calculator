@@ -1,6 +1,6 @@
 # V5_WEB_V5.5_RUNBOOK
 
-**Status:** built 2026-12-29, not launched.
+**Status:** steps 1–7 done 2026-12-29 (PR #112).
 
 Web Release v5.5 launch: league rules and full team names. Ruleset v5.3 is unchanged. **Database and functions go live before the merge.** Both are safe for the live v5.4 page: the rules start off, and v5.4 trades are still accepted.
 

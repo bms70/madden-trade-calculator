@@ -864,7 +864,7 @@ async function json(response) { return { status: response.status, body: await re
 // ---------------------------------------------------------------------------
 {
   const v = (t) => validation.validateTradePayload(t);
-  check('v5.4 pages are still accepted until the cleanup', ['v5.3', 'v4.4'].every(r => v(snapshot({ web_release: 'v5.4', ruleset_version: r })).valid));
+  check('v5.4 pages are refused with the reload message (retired at the v5.5 cleanup)', ['v5.3', 'v4.4'].every(r => v(snapshot({ web_release: 'v5.4', ruleset_version: r })).message === 'Unsupported Web Release version.'));
   const calls = [];
   let reply = { data: { captains: true, verdicts: true, captain_list: [] }, error: null };
   const rpc = async (name, args) => {

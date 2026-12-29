@@ -50,7 +50,9 @@
     teamNotice: '',       // last team save result, shown before the team count
     rules: null,          // v5.5: { captains, verdicts, captain_list }
     rulesNotice: '',
-    captainFix: null,     // 'teamId|SIDE' while a mistake is being fixed
+    captainFix: {},       // 'teamId|SIDE' -> true while a mistake is being fixed
+    captainDraft: {},     // 'teamId|SIDE' -> { pick, reason }: chosen, not saved yet
+    captainSaving: false,
     captainRosters: {},   // team id -> players, for the captain lists
     picks: null,          // v3.0: { currentDraftYear, rolloverDue, latestSeason, picks }
     pickYear: 'ALL',      // Draft picks filter: a draft year or 'ALL'
@@ -342,7 +344,8 @@
     text('#commTeamsStatus', '');
     area.rules = null;
     area.rulesNotice = '';
-    area.captainFix = null;
+    area.captainFix = {};
+    area.captainDraft = {};
     area.captainRosters = {};
     renderRules();
     area.picks = null;
@@ -1428,34 +1431,58 @@
 
   const CAPTAIN_SIDES = { OFFENSE: ['QB', 'HB', 'FB', 'WR', 'TE', 'OT', 'IOL'], DEFENSE: ['EDGE', 'DT', 'LB', 'CB', 'S'] };
 
-  function captainOptions(teamId, side) {
+  // NONE (only while fixing a mistake) empties the spot.
+  function captainOptions(teamId, side, fixing, picked) {
     let roster = area.captainRosters[teamId];
     if (!roster || roster.loading) return '<option value="">Loading players...</option>';
     if (roster.error) return `<option value="">${esc(roster.error)}</option>`;
     let players = roster.players.filter(p => CAPTAIN_SIDES[side].includes(p.calc_position))
       .sort((a, b) => (b.ovr || 0) - (a.ovr || 0) || String(a.full_name).localeCompare(String(b.full_name)));
-    return '<option value="">Choose...</option>' + players.map(p =>
-      `<option value="${attr(String(p.roster_id))}">${esc(p.full_name)} · ${esc(p.calc_position)} ${esc(p.ovr ?? '')}</option>`).join('');
+    let option = (value, label) => `<option value="${attr(value)}"${value === picked ? ' selected' : ''}>${esc(label)}</option>`;
+    return option('', 'Choose...') + (fixing ? option('NONE', 'No captain') : '') +
+      players.map(p => option(String(p.roster_id), `${p.full_name} · ${p.calc_position} ${p.ovr ?? ''}`)).join('');
+  }
+
+  function captainAt(key) {
+    let [teamId, side] = key.split('|');
+    return ((area.rules && area.rules.captain_list) || []).find(x => x.team_id === teamId && x.side === side) || null;
   }
 
   function captainCell(team, side) {
     let key = `${team.teamId}|${side}`;
     let label = side === 'OFFENSE' ? 'Offense' : 'Defense';
-    let c = (area.rules.captain_list || []).find(x => x.team_id === team.teamId && x.side === side);
-    let fixing = area.captainFix === key;
+    let c = captainAt(key);
+    let fixing = !!(c && area.captainFix[key]);
+    let draft = area.captainDraft[key] || {};
+    let off = area.captainSaving ? ' disabled' : '';
     let form = `
-        <select id="captain-${attr(key)}" aria-label="${attr(team.abbreviation)}: ${label.toLowerCase()} captain">${captainOptions(team.teamId, side)}</select>
-        ${fixing ? `<input type="text" id="captainReason-${attr(key)}" maxlength="500" placeholder="Reason (required)" aria-label="Reason">` : ''}
-        <span class="comm-captain-buttons">
-          <button type="button" class="btn" data-captain-save="${attr(key)}">${fixing ? 'Save fix' : 'Set captain'}</button>
-          ${fixing ? '<button type="button" class="btn" data-captain-cancel="1">Cancel</button>' : ''}
-        </span>`;
+        <select data-captain-pick="${attr(key)}" aria-label="${attr(team.abbreviation)}: ${label.toLowerCase()} captain"${off}>${captainOptions(team.teamId, side, fixing, draft.pick || '')}</select>
+        ${fixing ? `<input type="text" data-captain-reason="${attr(key)}" maxlength="500" placeholder="Reason (required)" aria-label="Reason" value="${attr(draft.reason)}"${off}>
+        <button type="button" class="link-button" data-captain-cancel="${attr(key)}"${off}>Cancel fix</button>` : ''}`;
     let name = c ? window.LeagueMode.captainName(c) : '';
     let years = c && c.on_team && c.years_left ? ` · ${c.years_left} year${c.years_left === 1 ? '' : 's'} left` : '';
     let now = !c ? '' : `<span class="comm-captain-name">${esc(name)}</span>
         <span class="comm-captain-info${c.on_team ? '' : ' gone'}">${c.on_team ? esc(`${c.position || ''} ${c.ovr ?? ''}${years}`) : 'No longer on the team. This spot stays empty.'}</span>`;
     return `<div class="comm-captain"><b>${label}</b>${now}${!c || fixing ? form
-      : `<button type="button" class="link-button" data-captain-fix="${attr(key)}">Fix a mistake</button>`}</div>`;
+      : `<button type="button" class="link-button" data-captain-fix="${attr(key)}"${off}>Fix a mistake</button>`}</div>`;
+  }
+
+  function chosenCaptains() {
+    return Object.keys(area.captainDraft).filter(key => area.captainDraft[key].pick);
+  }
+
+  // One Save captains button for every choice on screen.
+  function paintCaptainSave() {
+    let button = $('#commCaptainsSave');
+    if (!button) return;
+    let open = area.teams.some(t => t.controlledBy === 'USER' && ['OFFENSE', 'DEFENSE'].some(side => {
+      let key = `${t.teamId}|${side}`;
+      return !captainAt(key) || area.captainFix[key];
+    }));
+    let count = chosenCaptains().length;
+    button.hidden = !area.rules || !open;
+    button.disabled = !count || area.captainSaving;
+    button.textContent = area.captainSaving ? 'Saving...' : count > 1 ? `Save ${count} captains` : 'Save captains';
   }
 
   function renderRules() {
@@ -1465,7 +1492,7 @@
     text('#commRulesSummary', !rules ? '' : on.length ? `${on.join(' and ')} on` : 'off');
     $('#commRules').hidden = !rules;
     text('#commRulesStatus', rules || !area.session ? area.rulesNotice : 'The league rules could not be loaded.');
-    if (!rules) { $('#commCaptains').innerHTML = ''; return; }
+    if (!rules) { $('#commCaptains').innerHTML = ''; paintCaptainSave(); return; }
     $('#commRuleVerdicts').checked = rules.verdicts === true;
     $('#commRuleCaptains').checked = rules.captains === true;
     let teams = area.teams.filter(t => t.controlledBy === 'USER');
@@ -1474,9 +1501,13 @@
         <h3>${esc([t.cityName, t.nickname].filter(Boolean).join(' ') || t.abbreviation)}${t.ownerLabel ? ` · ${esc(t.ownerLabel)}` : ''}</h3>
         ${captainCell(t, 'OFFENSE')}${captainCell(t, 'DEFENSE')}
       </div>`).join('') || '<p class="comm-empty">No user teams yet. Set them under Teams.</p>';
-    for (let b of document.querySelectorAll('#commCaptains [data-captain-save]')) b.onclick = () => saveCaptain(b.dataset.captainSave);
-    for (let b of document.querySelectorAll('#commCaptains [data-captain-fix]')) b.onclick = () => { area.captainFix = b.dataset.captainFix; area.rulesNotice = ''; renderRules(); };
-    for (let b of document.querySelectorAll('#commCaptains [data-captain-cancel]')) b.onclick = () => { area.captainFix = null; area.rulesNotice = ''; renderRules(); };
+    let each = (name, wire) => { for (let el of document.querySelectorAll(`#commCaptains [data-captain-${name}]`)) wire(el); };
+    let draft = (key, change) => { area.captainDraft[key] = Object.assign({ pick: '', reason: '' }, area.captainDraft[key], change); paintCaptainSave(); };
+    each('pick', el => { el.onchange = () => draft(el.dataset.captainPick, { pick: el.value }); });
+    each('reason', el => { el.oninput = () => draft(el.dataset.captainReason, { reason: el.value }); });
+    each('fix', el => { el.onclick = () => { area.captainFix[el.dataset.captainFix] = true; area.rulesNotice = ''; renderRules(); }; });
+    each('cancel', el => { el.onclick = () => { delete area.captainFix[el.dataset.captainCancel]; delete area.captainDraft[el.dataset.captainCancel]; area.rulesNotice = ''; renderRules(); }; });
+    paintCaptainSave();
     if ($('#commRulesPanel').open) loadCaptainRosters();
   }
 
@@ -1486,7 +1517,7 @@
     if (!league || !area.rules) return;
     let filled = (teamId, side) => (area.rules.captain_list || []).some(c => c.team_id === teamId && c.side === side);
     let wanted = area.teams.filter(t => t.controlledBy === 'USER' && !area.captainRosters[t.teamId] &&
-      (!filled(t.teamId, 'OFFENSE') || !filled(t.teamId, 'DEFENSE') || (area.captainFix || '').startsWith(t.teamId)));
+      (!filled(t.teamId, 'OFFENSE') || !filled(t.teamId, 'DEFENSE') || Object.keys(area.captainFix).some(key => key.startsWith(t.teamId))));
     if (!wanted.length) return;
     let store = area.captainRosters;
     for (let t of wanted) store[t.teamId] = { loading: true, players: [] };
@@ -1506,7 +1537,6 @@
     }
     area.rules = result.data.rules;
     area.rulesNotice = notice;
-    area.captainFix = null;
     renderRules();
     if (window.LeagueMode?.reloadRules) await window.LeagueMode.reloadRules();
     await loadAudit();
@@ -1533,19 +1563,50 @@
     await rulesSaved(await window.MaddenStorage.setLeagueRules({ ...who, verdicts, captains }), 'League rules saved.');
   }
 
-  async function saveCaptain(key) {
-    let [teamId, side] = key.split('|');
-    let team = area.teams.find(t => t.teamId === teamId);
-    let fixing = area.captainFix === key;
-    let value = $(`[id="captain-${key}"]`).value;
-    let reason = fixing ? $(`[id="captainReason-${key}"]`).value.trim() : '';
-    if (!value && !fixing) { text('#commRulesStatus', 'Choose a player first.'); return; }
-    if (fixing && !reason) { text('#commRulesStatus', 'Fixing a captain needs a reason.'); return; }
+  // Saves every chosen captain, one after another. Stops at the first problem;
+  // what was already saved stays saved, and the rest stays on screen.
+  async function saveCaptains() {
+    let keys = chosenCaptains();
+    if (!keys.length || area.captainSaving) return;
+    let label = key => {
+      let [teamId, side] = key.split('|');
+      let team = area.teams.find(t => t.teamId === teamId);
+      return `${team ? team.abbreviation : 'Team'} ${side === 'OFFENSE' ? 'offense' : 'defense'}`;
+    };
+    let noReason = keys.filter(key => captainAt(key) && !area.captainDraft[key].reason.trim());
+    if (noReason.length) {
+      text('#commRulesStatus', `Fixing a captain needs a reason: ${noReason.map(label).join(', ')}. Nothing was saved.`);
+      return;
+    }
     let who = rulesActor();
     if (!who) return;
-    text('#commRulesStatus', 'Saving...');
-    await rulesSaved(await window.MaddenStorage.setCaptain({ ...who, teamId, side, rosterId: value ? Number(value) : null, reason }),
-      `${team ? team.abbreviation : 'Captain'} saved.`);
+    let league = entered();
+    let saved = 0, last = null, failed = '';
+    area.captainSaving = true;
+    area.rulesNotice = 'Saving...';
+    renderRules();
+    for (let key of keys) {
+      let { pick, reason } = area.captainDraft[key];
+      let [teamId, side] = key.split('|');
+      let result = await window.MaddenStorage.setCaptain({ ...who, teamId, side, rosterId: pick === 'NONE' ? null : Number(pick), reason: reason.trim() });
+      if (!sessionValid() || entered() !== league) { area.captainSaving = false; return; }
+      if (!result.ok) { last = result; failed = key; break; }
+      last = result;
+      area.rules = result.data.rules;
+      delete area.captainDraft[key];
+      delete area.captainFix[key];
+      saved++;
+    }
+    area.captainSaving = false;
+    let count = `${saved} captain${saved === 1 ? '' : 's'} saved.`;
+    if (!failed) { await rulesSaved(last, count); return; }
+    if (last.status === 401) { handleFailure(last, '#commRulesStatus'); return; }
+    area.rulesNotice = `${saved ? `${count} ` : ''}${label(failed)} wasn't saved: ${last.error}`;
+    renderRules();
+    if (saved) {
+      if (window.LeagueMode?.reloadRules) await window.LeagueMode.reloadRules();
+      await loadAudit();
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -1793,6 +1854,7 @@
   $('#commLoginForm').onsubmit = signIn;
   $('#commRuleVerdicts').onchange = saveRules;
   $('#commRuleCaptains').onchange = saveRules;
+  $('#commCaptainsSave').onclick = saveCaptains;
   $('#commRulesPanel').ontoggle = () => { if ($('#commRulesPanel').open) loadCaptainRosters(); };
   $('#commSignOut').onclick = () => signOut('Signed out.');
   $('#commAction').onsubmit = confirmAction;
@@ -1852,7 +1914,7 @@
     _queueTrades: queueTrades,
     _saveTeam: saveTeam,
     _saveRules: saveRules,
-    _saveCaptain: saveCaptain,
+    _saveCaptains: saveCaptains,
     _loadCaptainRosters: loadCaptainRosters,
     _savePickOwner: savePickOwner,
     _sendPick: sendPick,

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=5.5">
+    <link rel="stylesheet" href="styles.css?v=5.5.1">
   </head>
   <body>
     <header class="top">
@@ -760,10 +760,12 @@
               <label class="comm-rule"><input type="checkbox" id="commRuleCaptains">
                 <span><b>Captain rule</b> A user team's two captains can't be traded. A captain can't be replaced,
                   even if he leaves.</span></label>
-              <p class="comm-teams-help">Changes save right away and go in the audit log. Trades already logged
+              <p class="comm-teams-help">The two rules save right away. Choose captains for any teams, then
+                select <b>Save captains</b> once. Everything goes in the audit log. Trades already logged
                 aren't affected. While you're signed in, you can log a blocked trade from the Calculator tab with
                 a reason.</p>
               <div class="comm-team-groups" id="commCaptains"></div>
+              <button type="button" class="btn accept-confirm-button comm-captains-save" id="commCaptainsSave" hidden>Save captains</button>
             </div>
           </details>
           <details class="admin-section comm-teams comm-activity" id="commActivityPanel">
@@ -895,18 +897,18 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=5.5"></script>
-    <script src="./storage.js?v=5.5"></script>
-    <script src="./theme.js?v=5.5"></script>
-    <script src="./valuation.js?v=5.5"></script>
-    <script src="./valuation-v5.js?v=5.5"></script>
-    <script src="./league-mode.js?v=5.5"></script>
-    <script src="./ruleset.js?v=5.5"></script>
-    <script src="./calculator-ui.js?v=5.5"></script>
-    <script src="./fair-trades.js?v=5.5"></script>
-    <script src="./trade-history.js?v=5.5"></script>
-    <script src="./commissioner.js?v=5.5"></script>
-    <script src="./owner.js?v=5.5"></script>
-    <script src="./feedback.js?v=5.5"></script>
+    <script src="./supabase-config.js?v=5.5.1"></script>
+    <script src="./storage.js?v=5.5.1"></script>
+    <script src="./theme.js?v=5.5.1"></script>
+    <script src="./valuation.js?v=5.5.1"></script>
+    <script src="./valuation-v5.js?v=5.5.1"></script>
+    <script src="./league-mode.js?v=5.5.1"></script>
+    <script src="./ruleset.js?v=5.5.1"></script>
+    <script src="./calculator-ui.js?v=5.5.1"></script>
+    <script src="./fair-trades.js?v=5.5.1"></script>
+    <script src="./trade-history.js?v=5.5.1"></script>
+    <script src="./commissioner.js?v=5.5.1"></script>
+    <script src="./owner.js?v=5.5.1"></script>
+    <script src="./feedback.js?v=5.5.1"></script>
   </body>
 </html>
