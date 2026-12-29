@@ -26,7 +26,7 @@ A trade that needs a vote can be submitted. Trade History shows **Waiting for le
 
 ## For commissioners and the site owner
 
-- **Commissioner → League rules** turns each rule on or off and sets the captains. Both start off, so nothing changes until then.
+- **Commissioner → League rules** turns each rule on or off and sets the captains, with one **Save captains** button for every team. Both start off, so nothing changes until then.
 - A captain can't be swapped for someone else. **Fix a mistake** needs a reason and goes in the audit log.
 - In the review queue, a trade waiting for a vote has **Vote passed** and **Vote failed: reverse**.
 - While signed in, you can log a blocked trade from the Calculator tab with a reason. The audit log keeps it, and Trade History shows **Allowed by commissioner**.
@@ -35,4 +35,4 @@ A trade that needs a vote can be submitted. Trade History shows **Waiting for le
 
 ## Compatibility
 
-- `accept-trade` and `review-trade` take Web Release v5.5, and v5.4 until the cleanup after the launch. The database applies the league's rules to both.
+- `accept-trade` and `review-trade` take Web Release v5.5. Web v5.4 pages are no longer accepted (cleanup after the launch): a page left open from before the update says "Unsupported Web Release version"; reload and submit again.

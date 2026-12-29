@@ -8,8 +8,8 @@ Recorded 2026-12-29 (America/Chicago) on `release/web-v5.5`.
 | Saved trade evaluation unchanged | **PASS**: the stored snapshot has the same fields; the rule result is kept beside it |
 | Rules off | **PASS**: no stored trade changes, and every verdict is still logged |
 | Automated suites | **PASS** (below) |
-| Browser check | **PASS**, 27 / 27: Chrome against a scratch database with these migrations and functions. Settings, captains, every rule result, a vote, a blocked trade logged by the commissioner, Trade History, Practice, and phone size; no page errors |
-| Launch | Not yet (`V5_WEB_V5.5_RUNBOOK.md`) |
+| Browser check | **PASS**, 32 / 32: Chrome against a scratch database with these migrations and functions. Settings, captains (one save for all of them), every rule result, a vote, a blocked trade logged by the commissioner, Trade History, Practice, and phone size; no page errors |
+| Launch | **Done 2026-12-29** (`V5_WEB_V5.5_RUNBOOK.md`): release PR #112, two migrations and three functions live; the cleanup accepts only Web Release v5.5 |
 
 | Suite | Result |
 |---|---|

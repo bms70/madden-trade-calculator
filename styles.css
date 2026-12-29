@@ -1308,9 +1308,17 @@ main {
   justify-self: start;
 }
 
-.comm-captain-buttons {
-  display: flex;
-  gap: 6px;
+.comm-captains-save {
+  margin-top: 10px;
+}
+
+.comm-captains-save[hidden] {
+  display: none;
+}
+
+.comm-captains-save:disabled {
+  opacity: .5;
+  cursor: default;
 }
 
 .correction-bar {
