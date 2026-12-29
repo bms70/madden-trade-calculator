@@ -839,7 +839,7 @@ async function json(response) { return { status: response.status, body: await re
 
   const v = (t) => validation.validateTradePayload(t);
   check('v5.4 / v5.3 accepted (Web v5.4), and v5.4 corrects v5.2, v5.1, v5.0 and v4.4 trades', ['v5.3', 'v5.2', 'v5.1', 'v5.0', 'v4.4'].every(r => v(snapshot({ web_release: 'v5.4', ruleset_version: r })).valid));
-  check('v5.3 / v5.2 accepted (until the v5.4 cleanup), v5.3 / v5.3 refused: the older page has no Ruleset v5.3', v(snapshot({ web_release: 'v5.3', ruleset_version: 'v5.2' })).valid && !v(snapshot({ web_release: 'v5.3', ruleset_version: 'v5.3' })).valid);
+  check('v5.3 / v5.2 refused with the reload message, and so is v5.3 / v5.3 (v5.3 retired at the v5.4 cleanup)', v(snapshot({ web_release: 'v5.3', ruleset_version: 'v5.2' })).message === 'Unsupported Web Release version.' && !v(snapshot({ web_release: 'v5.3', ruleset_version: 'v5.3' })).valid);
   check('the v5.3 top-pick path is accepted', v(snapshot({ web_release: 'v5.4', ruleset_version: 'v5.3', evaluation_mode: 'TOP_PICK' })).valid);
   check('shadow: v5.3 engine and the top-pick driver accepted', validation.validateShadow({ engine: 'v5.3', ruleset: 'v5.3', curve_id: null, A: { raw: 1, adj: 1 }, B: { raw: 1, adj: 1 }, verdict: 'FAIR', distance: 0, mode: 'TOP_PICK', favored: null, drivers: ['topPicks'], assets: { A: [1], B: [1] } }).valid);
   check('v5.2 / v5.2 refused: v5.2 retired at the v5.3 cleanup', !v(snapshot({ web_release: 'v5.2', ruleset_version: 'v5.2' })).valid);

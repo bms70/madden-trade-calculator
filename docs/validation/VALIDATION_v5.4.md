@@ -10,7 +10,7 @@ Recorded 2026-12-28 (America/Chicago) on `release/web-v5.4`.
 | Logged trades | **PASS**: all 26 keep the verdict and distance Ruleset v5.2 gives them |
 | Automated suites | **PASS** (below) |
 | Browser check | **PASS** (Chrome, no backend; desktop and phone sizes): verdict, Primary Read, Suggested Correction and the new Rules card; no page errors |
-| Launch | Pending (`V5_WEB_V5.4_RUNBOOK.md`) |
+| Launch | **Done 2026-12-28** (`V5_WEB_V5.4_RUNBOOK.md`): release PR #110, migration and four functions live; the cleanup accepts only Web Release v5.4 |
 
 | Suite | Result |
 |---|---|
