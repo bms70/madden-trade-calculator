@@ -1,14 +1,14 @@
 /*
- * Madden League Trade Calculator - which ruleset the calculator uses (Web v5.0, v5.2)
+ * Madden League Trade Calculator - which ruleset the calculator uses (Web v5.0, v5.3)
  *
  * Two engines load: valuation.js (Ruleset v4.4, frozen) and valuation-v5.js
- * (Ruleset v5.1, or v5.0 with its cornerstone switch off). This file decides which one is official on the page and
+ * (Ruleset v5.2, or v5.1 and v5.0 with its newer switches off). This file decides which one is official on the page and
  * points the calculator's totals() and verdict() at it:
- *   - League mode: the league's official ruleset (league_lookup; 'v5.1' unless
+ *   - League mode: the league's official ruleset (league_lookup; 'v5.2' unless
  *     the site owner switched the league back to 'v4.4').
  *   - A commissioner correction: the trade's own ruleset (set by
  *     commissioner.js while correcting).
- *   - Practice mode: v5.1.
+ *   - Practice mode: v5.2.
  * The other ruleset runs in shadow (league-mode.js buildShadow).
  *
  * Load order: valuation.js, valuation-v5.js, league-mode.js, ruleset.js,
@@ -20,8 +20,8 @@
   'use strict';
 
   const V44 = { totals: window.totals, verdict: window.verdict };
-  const LATEST = 'v5.1';
-  const RULESETS = ['v4.4', 'v5.0', LATEST];
+  const LATEST = 'v5.2';
+  const RULESETS = ['v4.4', 'v5.0', 'v5.1', LATEST];
   const isV5 = r => /^v5\./.test(r || '');
 
   const ruleset = {
@@ -49,7 +49,7 @@
     return c || null;
   }
 
-  // The engine switches for the official v5 ruleset (none for v5.1).
+  // The engine switches for the official v5 ruleset (none for v5.2).
   function v5switches() {
     return window.ValuationV5.switchesFor(official());
   }
@@ -89,10 +89,19 @@
     return isV5(official()) ? list.concat('LS') : list;
   }
 
+  // From v5.2 a future 1st, 2nd or 3rd has one value per round, so nobody picks
+  // Early, Mid or Late. Earlier rulesets (a correction, or a league switched
+  // back to v4.4) still ask.
+  function oneFutureValue(r) {
+    let used = r || official();
+    return isV5(used) && used !== 'v5.0' && used !== 'v5.1';
+  }
+
   window.Ruleset = {
     LATEST,
     RULESETS,
     isV5,
+    oneFutureValue,
     state: ruleset,
     official,
     other,

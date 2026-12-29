@@ -104,7 +104,7 @@
 
   function leagueCard(l) {
     let v44 = l.officialRuleset === 'v4.4';
-    let other = v44 ? 'v5.1' : 'v4.4';
+    let other = v44 ? 'v5.2' : 'v4.4';
     let exportLine = l.latestExport
       ? `Last export ${formatHistoryDate(l.latestExport)}${l.latestExportComplete === false ? ' (incomplete)' : ''}`
       : (l.snallabotConnected ? 'No exports yet' : 'Snallabot not connected');
@@ -376,7 +376,7 @@
       b.onclick = () => {
         let l = owner.leagues.find(x => x.id === b.dataset.switch);
         if (!l) return;
-        owner.confirm = { leagueId: l.id, ruleset: l.officialRuleset === 'v4.4' ? 'v5.1' : 'v4.4' };
+        owner.confirm = { leagueId: l.id, ruleset: l.officialRuleset === 'v4.4' ? 'v5.2' : 'v4.4' };
         owner.notice = '';
         paint();
         document.querySelector(`#ownerLeagues [data-confirm="${CSS.escape(l.id)}"] [data-confirm-name]`)?.focus();

@@ -331,7 +331,7 @@
           name: row.league_name,
           maddenVersion: row.madden_version,
           currentDraftYear: typeof row.current_draft_year === 'number' ? row.current_draft_year : null,
-          officialRuleset: ['v4.4', 'v5.0'].includes(row.official_ruleset) ? row.official_ruleset : 'v5.1'
+          officialRuleset: ['v4.4', 'v5.0', 'v5.1'].includes(row.official_ruleset) ? row.official_ruleset : 'v5.2'
         },
         error: null
       };

@@ -31,7 +31,7 @@ const NOW = 1_800_000_000;
 
 function snapshot(overrides = {}) {
   return {
-    web_release: 'v5.2',
+    web_release: 'v5.3',
     ruleset_version: 'v4.4',
     user_team_assets: [{ type: 'PLAYER', name: 'Player A', pos: 'QB', ovr: 80 }],
     cpu_team_assets: [{ type: 'PICK', round: 1 }],
@@ -480,10 +480,10 @@ async function json(response) { return { status: response.status, body: await re
     league_lookup: { data: [{ league_id: LEAGUE, league_name: 'Sample League', madden_version: '27' }], error: null },
     submit_league_trade: { data: [{ trade_id: TRADE_ID, trade_number: 50, accepted_at: '2026-11-27T12:00:00Z' }], error: null },
   });
-  let r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.2', posture: POSTURE })), { rpc: db.rpc, log: quiet }));
+  let r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.3', posture: POSTURE })), { rpc: db.rpc, log: quiet }));
   check('accept-trade passes the posture to the database', r.status === 200 && db.calls[1].args.p_posture.teams[0].team === 'DAL');
   check('posture stays out of the frozen trade', !('posture' in db.calls[1].args.p_trade) && Object.keys(db.calls[1].args.p_trade).length === 16);
-  r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.2', posture: 'strong' })), { rpc: db.rpc, log: quiet }));
+  r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.3', posture: 'strong' })), { rpc: db.rpc, log: quiet }));
   check('bad posture 400, nothing logged', r.status === 400 && db.calls.length === 2);
 
   const base = { secret: SECRET, nowSeconds: () => NOW, log: quiet };
@@ -712,7 +712,7 @@ async function json(response) { return { status: response.status, body: await re
   r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v4.4', confirm_name: ' L ' }), d));
   check('ruleset: switched, typed name passed to the database', r.status === 200 && r.body.league.changed && db.calls[0].args.p_confirm_name === 'L' && db.calls[0].args.p_ruleset === 'v4.4');
   r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v3.0', confirm_name: 'L' }), d));
-  check('ruleset: only v4.4 or v5.1', r.status === 400);
+  check('ruleset: only v4.4 or v5.2', r.status === 400);
   r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v4.4' }), d));
   check('ruleset: the typed name is required', r.status === 400 && r.body.error.includes('Type the league name'));
   ({ d } = deps({ owner_web_set_official_ruleset: { data: null, error: { code: '22023', message: 'Type the league name exactly to confirm.' } } }));
@@ -838,13 +838,16 @@ async function json(response) { return { status: response.status, body: await re
   check('owner: SET_STALE_HOURS passed through', r.status === 200 && odb.calls.at(-1).args.p_action === 'SET_STALE_HOURS' && odb.calls.at(-1).args.p_args.hours === 96 && r.body.result.export_stale_hours === 96);
 
   const v = (t) => validation.validateTradePayload(t);
-  check('v5.2 / v5.1 accepted (Web v5.2)', v(snapshot({ web_release: 'v5.2', ruleset_version: 'v5.1' })).valid);
+  check('v5.3 / v5.2 accepted (Web v5.3), and v5.3 corrects v5.1, v5.0 and v4.4 trades', ['v5.2', 'v5.1', 'v5.0', 'v4.4'].every(r => v(snapshot({ web_release: 'v5.3', ruleset_version: r })).valid));
+  check('v5.2 / v5.2 refused: the older page has no Ruleset v5.2', !v(snapshot({ web_release: 'v5.2', ruleset_version: 'v5.2' })).valid);
+  check('shadow: v5.2 engine and the future-pick driver accepted', validation.validateShadow({ engine: 'v5.2', ruleset: 'v5.2', curve_id: null, A: { raw: 1, adj: 1 }, B: { raw: 1, adj: 1 }, verdict: 'FAIR', distance: 0, mode: 'DRAFT_ONLY', favored: null, drivers: ['futurePicks'], assets: { A: [1], B: [1] } }).valid);
+  check('v5.2 / v5.1 accepted (until the v5.3 cleanup)', v(snapshot({ web_release: 'v5.2', ruleset_version: 'v5.1' })).valid);
   check('v5.2 / v5.0 and v5.2 / v4.4 accepted (corrections, a league switched back)', v(snapshot({ web_release: 'v5.2', ruleset_version: 'v5.0' })).valid && v(snapshot({ web_release: 'v5.2', ruleset_version: 'v4.4' })).valid);
   check('v5.1 / v5.1 refused (v5.1 retired at the v5.2 cleanup)', !v(snapshot({ web_release: 'v5.1', ruleset_version: 'v5.1' })).valid);
   check('v5.1 / v5.0 refused with the reload message', v(snapshot({ web_release: 'v5.1', ruleset_version: 'v5.0' })).message === 'Unsupported Web Release version.');
   check('shadow: v5.1 engine and the cornerstone driver accepted, unknown ones refused', (() => {
     const S = { engine: 'v5.1', ruleset: 'v5.1', curve_id: null, A: { raw: 1, adj: 1 }, B: { raw: 1, adj: 1 }, verdict: 'FAIR', distance: 0, mode: 'DIRECTIONAL', favored: null, drivers: ['cornerstone'], assets: { A: [1], B: [1] } };
-    return validation.validateShadow(S).valid && !validation.validateShadow({ ...S, engine: 'v5.2' }).valid && !validation.validateShadow({ ...S, drivers: ['vibes'] }).valid;
+    return validation.validateShadow(S).valid && !validation.validateShadow({ ...S, engine: 'v5.9' }).valid && !validation.validateShadow({ ...S, drivers: ['vibes'] }).valid;
   })());
   check('v5.2 / v5.0 accepted (a v5.0 trade corrected)', v(snapshot({ web_release: 'v5.2', ruleset_version: 'v5.0' })).valid);
   check('v5.2 / v4.4 accepted (a league switched back, or a v4.4 trade corrected)', v(snapshot({ web_release: 'v5.2', ruleset_version: 'v4.4' })).valid);

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=5.2.5">
+    <link rel="stylesheet" href="styles.css?v=5.3">
   </head>
   <body>
     <header class="top">
@@ -12,7 +12,7 @@
         <div class="brandrow">
           <div>
             <div class="brand">MADDEN LEAGUE TRADE CALCULATOR</div>
-            <div class="ver">Web Release v5.2 · Ruleset v5.1</div>
+            <div class="ver">Web Release v5.3 · Ruleset v5.2</div>
           </div>
           <div class="brand-actions">
             <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false">Dark mode</button>
@@ -219,7 +219,7 @@
               the list: it shows the team giving the player, from the league's latest export (IR and practice
               squad players are tagged). It fills every field except the two roles, which you still choose. You
               can change any field; a changed field is marked <b>edited</b> and the commissioner sees it.</p>
-            <p><b>Injury rating</b> (optional) is filled by the picker in League mode. Under Ruleset v5.1 a
+            <p><b>Injury rating</b> (optional) is filled by the picker in League mode. Under Ruleset v5.2 a
               rating below 88 lowers the player's value a little (down to 8% at 75 or below); blank means no
               change.</p>
             <p><b>Current role / Projected role</b> (both required): a <b>starter</b> is first on the depth chart
@@ -234,11 +234,11 @@
               <li><b>Timing:</b> Current draft, Next year, or Two years away.</li>
               <li><b>Round:</b> 1 to 7.</li>
               <li><b>Current draft:</b> choose the <b>Pick number</b> (1–32), as Madden shows it. A 1st-round pick is
-                valued at its exact slot. Under Ruleset v5.1, 2nd and 3rd-round picks are too; under v4.4 they
+                valued at its exact slot. Under Ruleset v5.2, 2nd and 3rd-round picks are too; under v4.4 they
                 count as Early (picks 1–10), Mid (11–21) or Late (22–32). Rounds 4–7 have one value per
                 round.</li>
-              <li><b>Next year or Two years away:</b> choose where the pick is <b>Projected</b>: Early, Mid or Late
-                (1st round also Unknown). Rounds 4–7 need only the round.</li>
+              <li><b>Next year or Two years away:</b> that's all. Nobody knows where a future pick will land, so
+                each one is worth the average of its round. (Ruleset v4.4 still asks where it's Projected.)</li>
             </ul>
             <p>In League mode, if your league tracks draft picks, choose <b>Whose pick</b> too: the list shows
               the picks the giving team owns for that round and year (its own, or "via" the team it came from).
@@ -247,7 +247,7 @@
               trade is submitted, the picks move to their new teams.</p>
             <p>Below the trade, <b>Draft picks these two teams own</b> lists each chosen team's picks for the
               next three drafts. Trade History shows whose pick each traded pick was, for example
-              <b>Mid 2nd (2029, KC's pick)</b>.</p>
+              <b>2nd (2029, KC's pick)</b>.</p>
           </div>
           <div class="rulecard">
             <h2>Optional Fields & Defaults</h2>
@@ -256,7 +256,7 @@
               <li>Blank Years Remaining counts as a contract in its final year (no control premium).</li>
               <li>Roles have no default: every player needs both.</li>
               <li>Blank Draft Timing means Current draft, except a Future 1st, which means Next year.</li>
-              <li>Blank cap hit: under Ruleset v5.1 it counts as the usual price for that player (so does $0);
+              <li>Blank cap hit: under Ruleset v5.2 it counts as the usual price for that player (so does $0);
                 under v4.4 it counts as $0M.</li>
               <li>Blank injury rating means no durability change.</li>
             </ul>
@@ -291,7 +291,7 @@
               final record still counts, fading out by preseason week 3. If a record or the week is wrong, correct
               it in the box. A human team trading against its situation (selling players for picks while
               winning, or buying veterans while rebuilding) gets a warning, and the commissioner sees it too.</p>
-            <p><b>Under Ruleset v5.1</b>, in a trade between a human team and a CPU team, a Win-now CPU team's
+            <p><b>Under Ruleset v5.2</b>, in a trade between a human team and a CPU team, a Win-now CPU team's
               starters cost more (up to about 13%), and what a warned human team receives counts a little less (up to
               about 5%). Between two human teams, and under Ruleset v4.4, it's information only. It's saved with
               the trade.</p>
@@ -308,7 +308,7 @@
               acquisition side. Standard, Cornerstone, or Elite QB protection sets the directional target.</p>
             <p><b>Exact Player-value tie:</b> protection tier does not break a cross-package tie; the 5%
               Adjusted Gap path applies.</p>
-            <p><b>Like-for-like swap</b> (Ruleset v5.1): the two best players play the same position and are
+            <p><b>Like-for-like swap</b> (Ruleset v5.2): the two best players play the same position and are
               within 5% of each other, so it's treated as a straight swap and the 5% window applies.</p>
             <p><b>Draft-only:</b> the stronger pick can trigger 1.15x, 1.08x, 1.04x, or 1.00x protection with
               the 5% acceptance window.</p>
@@ -380,8 +380,8 @@
           This guide is also <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Build-a-Fair-Trade" target="_blank" rel="noopener">on the wiki</a>.</p>
       </section>
       <section id="rules" class="panel" hidden>
-        <div class="rulesintro"><strong>Ruleset v5.1 member guide.</strong> Ruleset v5.1 is the official ruleset
-          from Web Release v5.2 (the header shows which one your league uses). A league can be switched back to
+        <div class="rulesintro"><strong>Ruleset v5.2 member guide.</strong> Ruleset v5.2 is the official ruleset
+          from Web Release v5.3 (the header shows which one your league uses). A league can be switched back to
           v4.4; its guide is on the <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Ruleset-Overview" target="_blank" rel="noopener">wiki</a>.
           Combined formulas and implementation code are intentionally not shown.</div>
         <div class="rulesgrid">
@@ -460,9 +460,10 @@
             <p>Current first-round values:</p>
             <div class="picks" id="pickGrid"></div>
             <p><b>2nds and 3rds</b> are valued by pick: 2.01 = 47 down to 2.32 = 31, and 3.01 = 18 down to
-              3.32 = 13. Without a pick number: Early/Mid/Late 2nd 44.3/38.5/33.2, 3rd 17.2/15.4/13.7.<br>
-              <b>4th/5th/6th/7th:</b> 8/5/3/1.<br><b>Future 1sts</b> (before timing): Early 97.2 · Mid 85.7 ·
-              Late 66 · Unknown 83.9.</p>
+              3.32 = 13.<br>
+              <b>4th/5th/6th/7th:</b> 8/5/3/1.<br><b>Future picks</b> (before timing) are worth the
+              average of their round: 1st 79.6 · 2nd 38.5 · 3rd 15.4 · 4th to 7th as above.</p>
+            <p>After timing, next year / two years away: 1st 67.6 / 57.5 · 2nd 32.7 / 27.8 · 3rd 13.1 / 11.1.</p>
           </div>
           <div class="rulecard">
             <h2>Draft Timing</h2>
@@ -810,18 +811,18 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=5.2.5"></script>
-    <script src="./storage.js?v=5.2.5"></script>
-    <script src="./theme.js?v=5.2.5"></script>
-    <script src="./valuation.js?v=5.2.5"></script>
-    <script src="./valuation-v5.js?v=5.2.5"></script>
-    <script src="./league-mode.js?v=5.2.5"></script>
-    <script src="./ruleset.js?v=5.2.5"></script>
-    <script src="./calculator-ui.js?v=5.2.5"></script>
-    <script src="./fair-trades.js?v=5.2.5"></script>
-    <script src="./trade-history.js?v=5.2.5"></script>
-    <script src="./commissioner.js?v=5.2.5"></script>
-    <script src="./owner.js?v=5.2.5"></script>
-    <script src="./feedback.js?v=5.2.5"></script>
+    <script src="./supabase-config.js?v=5.3"></script>
+    <script src="./storage.js?v=5.3"></script>
+    <script src="./theme.js?v=5.3"></script>
+    <script src="./valuation.js?v=5.3"></script>
+    <script src="./valuation-v5.js?v=5.3"></script>
+    <script src="./league-mode.js?v=5.3"></script>
+    <script src="./ruleset.js?v=5.3"></script>
+    <script src="./calculator-ui.js?v=5.3"></script>
+    <script src="./fair-trades.js?v=5.3"></script>
+    <script src="./trade-history.js?v=5.3"></script>
+    <script src="./commissioner.js?v=5.3"></script>
+    <script src="./owner.js?v=5.3"></script>
+    <script src="./feedback.js?v=5.3"></script>
   </body>
 </html>

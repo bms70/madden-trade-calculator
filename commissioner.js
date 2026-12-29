@@ -216,8 +216,8 @@
         </div>
         ${flags.length ? `<div class="comm-flags">${flags.map(f => `<span class="comm-flag">${esc(f)}</span>`).join('')}</div>` : ''}
         <div class="admin-trade-packages">
-          <div><b>${esc(historySideHeading(trade, 'B'))}</b><span>${esc(historyPackageSummary(trade.cpu_team_assets))}</span></div>
-          <div><b>${esc(historySideHeading(trade, 'A'))}</b><span>${esc(historyPackageSummary(trade.user_team_assets))}</span></div>
+          <div><b>${esc(historySideHeading(trade, 'B'))}</b><span>${esc(historyPackageSummary(trade.cpu_team_assets, trade.ruleset_version))}</span></div>
+          <div><b>${esc(historySideHeading(trade, 'A'))}</b><span>${esc(historyPackageSummary(trade.user_team_assets, trade.ruleset_version))}</span></div>
         </div>
         ${trade.submitter_note ? `<p class="comm-note">${esc(trade.submitter_note)}</p>` : ''}
         <div class="admin-trade-meta">
@@ -590,7 +590,7 @@
 
   const CALLS = { V44_RIGHT: 'v4.4 right', V5_RIGHT: 'v5 right', NEITHER: 'Neither' };
   const DRIVER_NAMES = { posture: 'posture', ls: 'long snapper', picks: 'pick values', durability: 'durability',
-    aging: 'aging', contract: 'contract', verdict: 'verdict rule', cornerstone: 'cornerstone age' };
+    aging: 'aging', contract: 'contract', verdict: 'verdict rule', cornerstone: 'cornerstone age', futurePicks: 'future pick values' };
   const MOVED = 0.02;     // a distance change of 2 points or more counts as a disagreement
 
   function setShadow(data) {
@@ -641,8 +641,9 @@
     return bits.join(', ');
   }
 
-  function assetName(a) {
+  function assetName(a, ruleset) {
     if (!a) return '';
+    if (a.type === 'Draft Pick' && a.timing && a.timing !== 'Current draft') return [historyAssetLabel({ ...a, pick_origin: null }, ruleset), a.timing].join(', ');
     if (a.type === 'Draft Pick') return [a.pick_number && a.timing === 'Current draft' ? `${a.pick} (#${a.pick_number})` : a.pick, a.timing].filter(Boolean).join(', ');
     return `${a.name || 'Player'} (${[a.pos, a.ovr].filter(Boolean).join(' ')}${a.age ? `, ${a.age}` : ''})`;
   }
@@ -656,7 +657,7 @@
         let own = Number(a.value), other = s && s.assets && s.assets[side] ? Number(s.assets[side][i]) : NaN;
         let v5Official = isV5(t.rulesetVersion);
         let v44 = v5Official ? other : own, v5 = v5Official ? own : other;
-        rows.push(`<tr><td>${esc(side === 'A' ? t.otherTeam : t.submittingTeam)}</td><td>${esc(assetName(a))}</td><td class="num">${Number.isFinite(v44) ? v44.toFixed(2) : ''}</td><td class="num">${Number.isFinite(v5) ? v5.toFixed(2) : ''}</td></tr>`);
+        rows.push(`<tr><td>${esc(side === 'A' ? t.otherTeam : t.submittingTeam)}</td><td>${esc(assetName(a, t.rulesetVersion))}</td><td class="num">${Number.isFinite(v44) ? v44.toFixed(2) : ''}</td><td class="num">${Number.isFinite(v5) ? v5.toFixed(2) : ''}</td></tr>`);
       });
     }
     let pair = (a, b) => `${Number(a).toFixed(2)} / ${Number(b).toFixed(2)}`;
@@ -760,7 +761,7 @@
 
   // The ruleset a trade's shadow uses: whichever its own ruleset isn't.
   function shadowRulesetOf(t) {
-    return isV5(t.rulesetVersion) ? 'v4.4' : 'v5.1';
+    return isV5(t.rulesetVersion) ? 'v4.4' : 'v5.2';
   }
 
   // Recomputes one trade in this browser and stores the result.
