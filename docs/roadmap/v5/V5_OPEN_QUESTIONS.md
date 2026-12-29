@@ -2,7 +2,7 @@
 
 Running log of v5.0 planning questions. Questions the commissioner skipped get a stated assumption under "Assumed" until they're confirmed. Answered questions keep their answer and date.
 
-Last updated: 2026-12-26 (Q55–Q57, Q60–Q62, Q64 and Q65 answered; Q58 and Q59 tabled with the pick values; Q63 open; enhancements 31–34 and league feedback moved to Answered, all built).
+Last updated: 2026-12-28 (automatic Mark current logged as a future idea; Q55–Q57, Q60–Q62, Q64 and Q65 answered; Q58 and Q59 tabled with the pick values; Q63 open; enhancements 31–34 and league feedback moved to Answered, all built).
 
 ## Open
 
@@ -14,6 +14,7 @@ Last updated: 2026-12-26 (Q55–Q57, Q60–Q62, Q64 and Q65 answered; Q58 and Q5
 
 | # | Enhancement | Notes |
 |---|---|---|
+| — | **Mark exports current automatically** (idea logged 2026-12-28) | Mark an export current as soon as it is complete. Never an incomplete one, and never go back to an earlier week or season. Mark current stays as a manual override until the next complete export; each change is audited as SYSTEM. No ruleset change. **To decide:** if only the free agents are missing, mark it with a warning, or hold it? |
 | — | **Draft pick values from rookie results** (tabled 2026-12-26): move pick values toward what each rookie class turns out to be worth, `current + classes ÷ (classes + 4) × (curve − current)`. Rookie-draft classes only, never the 54-round fantasy draft. Written and tested; it needed a guard against piling up late picks on CPU teams | **Ask again in the offseason after the 2028 season:** Q58, is LEAGUE-BREAKING right on trade #19 under the new values; Q59, is the late-pick guard OK |
 | — | **Automatic draft rollover signal:** redesign it from a real offseason export (for example, 100+ rookies not seen in any earlier season's export), then decide whether to turn it back on | Off since 2026-12-26 (Q57) |
 | — | **Morale** (future idea, 2026-11-27; tabled 2026-11-29): a 0–99 morale field entered by hand, as a small value factor for players in the last year or two of their contract (unhappy players are likelier to leave). The export has no morale field (`confRating` tracks OVR; `desiredSalary` / `desiredLength` appear only for expiring players), so it would be typed. Proposed 2026-11-29: no effect at 70+ or blank; below 70 a squared penalty up to −5% in the last year (half with 2 years left); never counts on players a CPU team gives up; entries flagged for the commissioner; next ruleset, in shadow first. **Tabled:** the commissioner wants to compare with how morale works in the game first | Not scheduled |
