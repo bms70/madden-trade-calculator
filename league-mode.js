@@ -606,6 +606,13 @@
     league.curve = { leagueId: entered.id, loading: false, id: result.ok ? result.id : null, curve: result.ok ? result.curve : null };
   }
 
+  // Who runs each team (USER or CPU), for the rules that depend on it when
+  // there's no posture snapshot. Null until both teams are chosen.
+  function controls() {
+    let a = findTeam(league.teamA), b = findTeam(league.teamB);
+    return a && b ? { A: a.controlled_by, B: b.controlled_by } : null;
+  }
+
   // The compact shadow result for a trade. sides = { A, B }: the calculator's
   // assets; posture = the FYI snapshot shown (or stored) with the trade;
   // ruleset = the ruleset to run in shadow (the one that isn't official:
@@ -615,10 +622,10 @@
     try {
       if (!window.ValuationV5) return null;
       let c = curve || league.curve;
-      let shadowRuleset = ruleset || (window.Ruleset ? window.Ruleset.other() : 'v5.2');
+      let shadowRuleset = ruleset || (window.Ruleset ? window.Ruleset.other() : 'v5.3');
       let clean = list => (list || []).map(a => Object.assign({}, a, { injury: a.injury ?? '' }));
       return window.ValuationV5.shadowResult({ A: clean(sides && sides.A), B: clean(sides && sides.B) },
-        { curve: c && c.curve, curveId: (c && c.id) || null, posture: posture || null },
+        { curve: c && c.curve, curveId: (c && c.id) || null, posture: posture || null, controls: posture ? null : controls() },
         shadowRuleset, official || (window.Ruleset ? window.Ruleset.official() : null));
     } catch (error) {
       console.error('Shadow result failed:', error);
@@ -992,6 +999,7 @@
     reloadTeams,
     teamsReady,
     findTeam,
+    controls,
     teamFullName,
     teamOptionLabel,
     displayTeams,

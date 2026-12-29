@@ -1,4 +1,4 @@
-// Ruleset v5 engine checks: v5.2, and v5.1 / v5.0 / v4.4 through its switches.
+// Ruleset v5 engine checks: v5.3, and v5.2 / v5.1 / v5.0 / v4.4 through its switches.
 // Run from the repo root: node tests/ruleset-v5.0-candidate.test.js
 //
 // 1. Each change against the numbers in V5_PHASE7_PROPOSAL.md.
@@ -55,7 +55,7 @@ check('v5.2: next year and two years away differ: 1st 67.6 / 57.5, 2nd 32.7 / 27
 check('v5.2: rounds 4 to 7 and current-draft picks are v5.1\'s', ['4th', '5th', '6th', '7th'].every(p => fut(p, 'Next year') === fut(p, 'Next year', V51)) && ['1.01', '1.16', '1.32'].every(p => pv(p) === V5.pickValue(pick(p), V51)) && pv('Early 2nd', 3) === V5.pickValue(pick('Early 2nd', 'Current draft', 3), V51) && pv('Late 3rd', '') === V5.pickValue(pick('Late 3rd', 'Current draft', ''), V51));
 check('v5.2: an unknown future label is still worth nothing', fut('Future Great 1st', 'Next year') === 0);
 check('v5.2: players are unchanged from v5.1', [24, 27, 31].every(age => V5.playerValue(player({ pos: 'CB', ovr: 90, age, dev: 'Superstar' }), ctx) === V5.playerValue(player({ pos: 'CB', ovr: 90, age, dev: 'Superstar' }), V51)));
-check('the switches give each ruleset', JSON.stringify([V5.switchesFor('v5.2'), V5.switchesFor('v5.1'), V5.switchesFor('v5.0')]) === '[{},{"futurePicks":false},{"cornerstone":false,"futurePicks":false}]');
+check('the switches give each ruleset', JSON.stringify([V5.switchesFor('v5.3'), V5.switchesFor('v5.2'), V5.switchesFor('v5.1'), V5.switchesFor('v5.0')]) === '[{},{"topPicks":false},{"futurePicks":false,"topPicks":false},{"cornerstone":false,"futurePicks":false,"topPicks":false}]');
 check('4th / 5th / 6th / 7th = 8 / 5 / 3 / 1', pv('4th') === 8 && pv('5th') === 5 && pv('6th') === 3 && pv('7th') === 1);
 check('v5.1: future 1sts keep their v4.4 values', fut('Future Early 1st', 'Next year', V51) === 97.2 * 0.85 && fut('Future Late 1st', 'Two years away', V51) === 66 * Math.pow(0.85, 2));
 check('picks off: v4.4 values', V5.pickValue(pick('1.32'), { switches: OFF }) === 50 && V5.pickValue(pick('Mid 2nd', 'Current draft', 14), { switches: OFF }) === 26);
@@ -171,7 +171,7 @@ check('drivers name the changes that move a trade', (() => {
 
 check('shadowResult: the stored shape', (() => {
   let r = V5.shadowResult({ A: [pick('Mid 2nd', 'Current draft', 14)], B: [pick('Late 2nd', 'Current draft', 30)] }, { curve, curveId: 'c-1' });
-  return r.engine === 'v5.2' && r.ruleset === 'v5.2' && r.curve_id === 'c-1' && typeof r.A.adj === 'number' && r.verdict && r.mode === 'DRAFT_ONLY' &&
+  return r.engine === 'v5.3' && r.ruleset === 'v5.3' && r.curve_id === 'c-1' && typeof r.A.adj === 'number' && r.verdict && r.mode === 'DRAFT_ONLY' &&
     Array.isArray(r.drivers) && r.assets.A.length === 1 && JSON.stringify(r).length < 8000;
 })());
 check('shadowResult for v4.4: the all-off result with v5 drivers', (() => {
@@ -280,6 +280,61 @@ for (let i = 0; i < 500; i++) {
 check('switches off = v4.4 on 500 random trades', fuzzOk);
 
 // ---------------------------------------------------------------------------
+// 2b. Moving up to a top pick (v5.3)
+// ---------------------------------------------------------------------------
+{
+  const V52 = { curve, switches: V5.switchesFor('v5.2') };
+  const N1 = pick('Future 1st - Unknown', 'Next year'), slot = n => pick('1.' + String(n).padStart(2, '0'), 'Current draft', n);
+  const own2 = n => pick('Mid 2nd', 'Current draft', n), own3 = n => pick('Mid 3rd', 'Current draft', n);
+  const man = o => player({ pos: 'S', ovr: 80, age: 24, dev: 'Normal', cap: 4, years: 3, league: 4, current: 'Starter', projected: 'Starter', ...o });
+  const run = (A, B, c = ctx) => V5.evaluate({ A: [].concat(A).map((x, id) => ({ ...x, id })), B: [].concat(B).map((x, id) => ({ ...x, id })) }, c);
+  const v = (A, B, c) => run(A, B, c).verdict;
+  const backup = man({ pos: 'IOL', ovr: 74, age: 28, current: 'Backup', projected: 'Backup' });
+  const good = man({ ovr: 84, dev: 'Star' }), star = man({ pos: 'CB', ovr: 90, age: 25, dev: 'Superstar', cap: 14 });
+  const elite = man({ pos: 'QB', ovr: 99, age: 31, dev: 'X-Factor', cap: 20, league: 9 });
+
+  check('v5.3: the price of 1.01 to 1.10 is 1.6 / 1.5 / 1.35 / 1.25 / 1.15', V5.TOP_PRICE.join() === '1.6,1.5,1.5,1.35,1.35,1.25,1.25,1.15,1.15,1.15');
+  check('v5.3: 1.17 and a backup is far short of 1.01', v(slot(1), [slot(17), backup], V52).v === 'FAIR' && v(slot(1), [slot(17), backup]).v === 'LEAGUE-BREAKING', JSON.stringify(v(slot(1), [slot(17), backup])));
+  check('v5.3: 1.05 for 1.01 needs 75 on top (172.2 in all)', near(v(slot(1), [slot(5), N1]).requiredTarget, 172.2, 1e-9) && near(v(slot(1), [slot(16), N1]).requiredTarget, 160, 1e-9));
+  check('v5.3: own 1st + next year\'s 1st + a young player gets 1.01', [5, 10, 16, 20].every(n => v(slot(1), [slot(n), N1, good]).v === 'FAIR') && v(slot(1), [slot(5), N1]).v !== 'FAIR');
+  const noFirst = v(slot(1), [slot(5), own2(5), own3(5), good]);
+  check('v5.3: 1.01 to 1.03 need a second 1st: at least UNFAIR without one, and it says so', noFirst.v === 'UNFAIR' && noFirst.favored === 'A' && noFirst.correction.includes('second 1st-round pick') && v(slot(3), [slot(4), own2(4), good, good]).v !== 'FAIR');
+  check('v5.3: a star replaces the second 1st', v(slot(1), [slot(16), star]).v === 'FAIR', JSON.stringify(v(slot(1), [slot(16), star])));
+  check('v5.3: a star past his prime does not', v(slot(1), [slot(16), { ...star, age: 28 }]).v !== 'FAIR');
+  const same = (a, b) => a.v === b.v && a.mode === b.mode && a.distance === b.distance;
+  check('v5.3: an elite player is judged by the ordinary rules', run([], elite).B.adj > 100 && same(v([slot(1), own2(1)], elite), v([slot(1), own2(1)], elite, V52)));
+  check('v5.3: ... only if he is worth the pick', v(slot(1), man({ pos: 'HB', ovr: 95, age: 28, dev: 'Superstar', cap: 9 })).mode === 'TOP_PICK');
+  check('v5.3: no players needed lower in the top 10', v(slot(5), [slot(8), own2(8)]).v === 'FAIR' && v(slot(7), [slot(12), own2(12)]).v === 'FAIR' && v(slot(10), [slot(20), own2(20)]).v === 'FAIR');
+  check('v5.3: players count at 85%, less after 25, half of that from 30', (() => {
+    let short = age => { let r = run(slot(1), [slot(32), man({ ovr: 78, age })]); return (160 - 1.5 - r.verdict.amount - 56) / (r.B.arr[1].value * 0.9); };
+    return near(short(25), 0.85, 1e-9) && near(short(27), 0.85 * 0.8, 1e-9) && near(short(30), 0.425, 1e-9) && near(short(33), 0.425, 1e-9);
+  })());
+  check('v5.3: players cover at most half of the extra', (() => {
+    let many = [good, good, good, good].map(x => ({ ...x }));
+    let r = v(slot(5), [slot(20), ...many]);
+    return r.v !== 'FAIR' && near(r.amount, 97.2 * 1.35 - 1.5 - 74 - (97.2 * 1.35 - 74) / 2, 1e-9);
+  })());
+  check('v5.3: adding a player never lowers an offer', [[slot(5), N1], [slot(20), N1, own2(20)], [slot(12), own2(12)]].every(B => [backup, good, man({ ovr: 88, age: 33 })].every(p => { let a = v(slot(1), B), b = v(slot(1), [...B, p]); return !b.short || b.amount <= a.amount + 1e-9; })));
+  check('v5.3: up to 20% over the price is FAIR', (() => { let r = v(slot(10), [slot(12), own2(12)]); return near(r.fairMaximum / r.requiredTarget, 1.2, 1e-9) && r.v === 'FAIR'; })());
+  const over = v(slot(10), [slot(12), N1]);
+  check('v5.3: more than that favors the team giving up the pick', over.v !== 'FAIR' && over.favored === 'B' && over.correction.startsWith('Reduce'));
+  check('v5.3: 1.16 and later are v5.2 exactly', [16, 18, 25].every(n => [[slot(n + 4), backup], [slot(n + 3)], [slot(32), good]].every(B => same(v(slot(n), B), v(slot(n), B, V52)))));
+  check('v5.3: 1.11 to 1.15 ease from the 1.10 price to the ordinary rules', (() => {
+    let need = [10, 11, 12, 13, 14, 15].map(n => v(slot(n), [slot(30), backup]).requiredTarget / V5.pickValue(slot(n), ctx));
+    return near(need[0], 1.15, 1e-9) && need.every((x, i) => i === 0 || x < need[i - 1]) && need[5] > 1 / (1.1 * 1.05);
+  })());
+  const ctl = (A, B) => ({ curve, controls: { A, B } });
+  check('v5.3: a CPU team moving up is never asked for more', same(v([slot(5), N1], slot(1)), v([slot(5), N1], slot(1), V52)) && same(v(slot(1), [slot(17), backup], ctl('CPU', 'USER')), v(slot(1), [slot(17), backup], V52)));
+  check('v5.3: between two human teams it applies both ways', v([slot(17), backup], slot(1), ctl('USER', 'USER')).mode === 'TOP_PICK' && v([slot(17), backup], slot(1), ctl('USER', 'USER')).favored === 'B');
+  const warned = { teams: [{ side: 'A', team: 'AAA', control: 'USER', label: 'WIN_NOW', strength: 1 }, { side: 'B', team: 'BBB', control: 'CPU', label: 'BUBBLE', strength: 0 }], warnings: [{ team: 'AAA', code: 'SELLING_WHILE_WINNING' }] };
+  check('v5.3: a posture warning never makes a top pick cheaper', near(v(slot(1), [slot(16), N1], { curve, posture: warned }).requiredTarget, 160, 1e-9));
+  check('v5.3: a better player coming back too is never cheaper than the ordinary rules', (() => { let A = [slot(10), star], B = [slot(12), N1, good]; let o = v(A, B, V52), n = v(A, B); return o.protectedSide !== 'A' || n.requiredTarget >= o.requiredTarget; })());
+  check('v5.3: the shadow result names the top-pick price as a driver', V5.shadowResult({ A: [{ ...slot(1), id: 1 }], B: [{ ...slot(17), id: 1 }, { ...backup, id: 2 }] }, { curve }, 'v4.4', 'v5.3').drivers.includes('topPicks'));
+  check('v5.3: values are v5.2\'s; only the verdict changes', (() => { let a = run(slot(1), [slot(17), backup]), b = run(slot(1), [slot(17), backup], V52); return a.A.adj === b.A.adj && a.B.adj === b.B.adj; })());
+  check('v5.3: a trade with no players coming in and equal top picks is unchanged', same(v([slot(4), own3(1)], [slot(4), own3(2)]), v([slot(4), own3(1)], [slot(4), own3(2)], V52)));
+}
+
+// ---------------------------------------------------------------------------
 // 3. Worked trades (fixtures from the league's logged trades)
 // ---------------------------------------------------------------------------
 
@@ -290,7 +345,7 @@ if (fs.existsSync(fixturePath)) {
     let r = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture, switches: V5.switchesFor('v5.0') });
     let r51 = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture, switches: V5.switchesFor('v5.1') });
     let r52 = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture });
-    check(`#${f.trade}: same verdict under v5.2`, r52.verdict.v === r.verdict.v, `${r.verdict.v} / ${r52.verdict.v}`);
+    check(`#${f.trade}: same verdict under v5.3`, r52.verdict.v === r.verdict.v, `${r.verdict.v} / ${r52.verdict.v}`);
     check(`#${f.trade}: same values and verdict under v5.1 (no cornerstones in it)`, r51.verdict.v === r.verdict.v && r51.A.adj === r.A.adj && r51.B.adj === r.B.adj);
     let off = V5.evaluate({ A: f.A, B: f.B }, { curve, posture: f.posture, switches: OFF });
     check(`#${f.trade} v4.4 (switches off): ${f.expect.v44.A} / ${f.expect.v44.B}`, near(off.A.adj, f.expect.v44.A) && near(off.B.adj, f.expect.v44.B), `${off.A.adj} / ${off.B.adj}`);

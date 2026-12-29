@@ -4,11 +4,11 @@
  * Two engines load: valuation.js (Ruleset v4.4, frozen) and valuation-v5.js
  * (Ruleset v5.2, or v5.1 and v5.0 with its newer switches off). This file decides which one is official on the page and
  * points the calculator's totals() and verdict() at it:
- *   - League mode: the league's official ruleset (league_lookup; 'v5.2' unless
+ *   - League mode: the league's official ruleset (league_lookup; 'v5.3' unless
  *     the site owner switched the league back to 'v4.4').
  *   - A commissioner correction: the trade's own ruleset (set by
  *     commissioner.js while correcting).
- *   - Practice mode: v5.2.
+ *   - Practice mode: v5.3.
  * The other ruleset runs in shadow (league-mode.js buildShadow).
  *
  * Load order: valuation.js, valuation-v5.js, league-mode.js, ruleset.js,
@@ -20,8 +20,8 @@
   'use strict';
 
   const V44 = { totals: window.totals, verdict: window.verdict };
-  const LATEST = 'v5.2';
-  const RULESETS = ['v4.4', 'v5.0', 'v5.1', LATEST];
+  const LATEST = 'v5.3';
+  const RULESETS = ['v4.4', 'v5.0', 'v5.1', 'v5.2', LATEST];
   const isV5 = r => /^v5\./.test(r || '');
 
   const ruleset = {
@@ -49,7 +49,7 @@
     return c || null;
   }
 
-  // The engine switches for the official v5 ruleset (none for v5.2).
+  // The engine switches for the official v5 ruleset (none for v5.3).
   function v5switches() {
     return window.ValuationV5.switchesFor(official());
   }
@@ -69,7 +69,9 @@
   }
 
   function v5ctx() {
-    return { curve: curve(), posture: postureSnapshot(), switches: v5switches() };
+    let LM = window.LeagueMode;
+    return { curve: curve(), posture: postureSnapshot(), switches: v5switches(),
+             controls: LM && LM.isLeague() && LM.controls ? LM.controls() : null };
   }
 
   // The calculator's totals(side) and verdict(A, B), on the official ruleset.

@@ -191,12 +191,12 @@ const withRoles = roled(scenarios[0]);
     const strip = list => list.map(({ pick_id, pick_number, injury, source, ...x }) => x);
     restA.user_team_assets = strip(restA.user_team_assets);
     restA.cpu_team_assets = strip(restA.cpu_team_assets);
-    if (keysOk && wa === 'v5.3' && wb === 'v1.5.0' && lastKeys && numbersOk && pickIds.every(x => x === null) && JSON.stringify(restA) === JSON.stringify(restB)) same++;
+    if (keysOk && wa === 'v5.4' && wb === 'v1.5.0' && lastKeys && numbersOk && pickIds.every(x => x === null) && JSON.stringify(restA) === JSON.stringify(restB)) same++;
     else mismatch.push(scenario.n);
   }
 
   check(`all ${scenarios.length} parity scenarios produce a snapshot`, compared === scenarios.length, mismatch.join(', '));
-  check('v5.3 snapshot on a v4.4 league = v1.5.0 snapshot apart from web_release, pick_id: null, pick_number, injury and source (league without pick tracking or picker)', same === compared && compared > 0, mismatch.join(', '));
+  check('v5.4 snapshot on a v4.4 league = v1.5.0 snapshot apart from web_release, pick_id: null, pick_number, injury and source (league without pick tracking or picker)', same === compared && compared > 0, mismatch.join(', '));
 
   const w = current();
   setTrade(w, scenarios[0]);
@@ -293,7 +293,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   check('note over 500 refused', !LM.checkSubmitter('Sam', 'x'.repeat(501)).ok);
   const withSides = LM.buildSubmission(snap, 'Sam', '', run(w, "({ A: totals('A').arr, B: totals('B').arr })"));
   check('no sides: no shadow', sub.shadow === null);
-  check('submission adds the shadow result: v4.4 next to the official v5.2', (s => s && s.engine === 'v4.4' && s.ruleset === 'v4.4' && typeof s.A.adj === 'number' && Array.isArray(s.drivers) && !Object.keys(snap).includes('shadow'))(withSides.shadow));
+  check('submission adds the shadow result: v4.4 next to the official v5.3', (s => s && s.engine === 'v4.4' && s.ruleset === 'v4.4' && typeof s.A.adj === 'number' && Array.isArray(s.drivers) && !Object.keys(snap).includes('shadow'))(withSides.shadow));
 
   const key = run(w, 'tradeSnapshotKey(buildTradeSnapshot())');
   const k1 = LM.submissionKey(key);
@@ -308,17 +308,25 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   const w = current();
   run(w, "state = { A: [Object.assign(emptyAsset(), { id: 1, type: 'Draft Pick', pick: '1.32', timing: 'Current draft' })], B: [Object.assign(emptyAsset(), { id: 2, type: 'Draft Pick', pick: 'Early 2nd', timing: 'Current draft', pick_number: '1' })] }; render();");
   const v5 = run(w, 'buildTradeSnapshot()');
-  check('Practice mode uses Ruleset v5.2 (1.32 = 56, 2.01 = 47)', v5.ruleset_version === 'v5.2' && v5.web_release === 'v5.3' && Math.abs(v5.user_adjusted_value - 56) < 1e-9 && Math.abs(v5.cpu_adjusted_value - 47) < 1e-9);
-  check('header names the ruleset in use', run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.3 · Ruleset v5.2');
+  check('Practice mode uses Ruleset v5.3 (1.32 = 56, 2.01 = 47)', v5.ruleset_version === 'v5.3' && v5.web_release === 'v5.4' && Math.abs(v5.user_adjusted_value - 56) < 1e-9 && Math.abs(v5.cpu_adjusted_value - 47) < 1e-9);
+  check('header names the ruleset in use', run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.4 · Ruleset v5.3');
   run(w, "Ruleset.state.practice = 'v4.4'; render();");
   const v44 = run(w, 'buildTradeSnapshot()');
-  check('on v4.4 the same trade uses v4.4 values (1.32 = 50, Early 2nd = 30)', v44.ruleset_version === 'v4.4' && Math.abs(v44.user_adjusted_value - 50) < 1e-9 && Math.abs(v44.cpu_adjusted_value - 30) < 1e-9 && run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.3 · Ruleset v4.4');
+  check('on v4.4 the same trade uses v4.4 values (1.32 = 50, Early 2nd = 30)', v44.ruleset_version === 'v4.4' && Math.abs(v44.user_adjusted_value - 50) < 1e-9 && Math.abs(v44.cpu_adjusted_value - 30) < 1e-9 && run(w, "document.querySelector('.ver').textContent") === 'Web Release v5.4 · Ruleset v4.4');
+  // Ruleset v5.3: moving up to a top pick.
+  run(w, "Ruleset.state.practice = 'v5.3'; state = { A: [Object.assign(emptyAsset(), { id: 1, type: 'Draft Pick', pick: '1.01', timing: 'Current draft' })], B: [Object.assign(emptyAsset(), { id: 2, type: 'Draft Pick', pick: '1.17', timing: 'Current draft' }), Object.assign(emptyAsset(), { id: 3, type: 'Player', name: 'Backup', pos: 'IOL', ovr: '74', age: '28', dev: 'Normal', years: '3', current: 'Backup', projected: 'Backup' })] }; render();");
+  const top = run(w, 'buildTradeSnapshot()');
+  check('v5.3: the top-pick path is stored, with its Primary Read', top.evaluation_mode === 'TOP_PICK' && top.verdict === 'LEAGUE-BREAKING' && top.protection_tier === null && Math.abs(top.required_target - 160) < 1e-9 && top.trade_intelligence[0].value === 'Moving up to a top pick: CPU Team is owed the top-pick price.');
+  check('v5.3: the page shows the same read and says what to add', run(w, "document.querySelector('#primary').innerHTML").includes('owed the top-pick price') && run(w, "document.querySelector('#reads').innerHTML").includes('second 1st-round pick'));
+  run(w, "Ruleset.state.correction = 'v5.2'; render();");
+  check('v5.3: a v5.2 trade is still corrected under v5.2', run(w, 'buildTradeSnapshot()').evaluation_mode === 'DIRECTIONAL');
+  run(w, "Ruleset.state.correction = null;");
   // Ruleset v5.1: cornerstone ages by position; a v5.0 trade is still corrected under v5.0.
   const star = age => `state = { A: [Object.assign(emptyAsset(), { id: 1, type: 'Player', name: 'Star', pos: 'CB', ovr: '95', age: '${age}', dev: 'X-Factor', cap: '20', years: '3', league: '6' })], B: [Object.assign(emptyAsset(), { id: 2, type: 'Draft Pick', pick: '1.05', timing: 'Current draft' })] };`;
   const valueAt = (age, ruleset) => run(w, `(() => { ${star(age)} Ruleset.state.correction = '${ruleset}'; return totals('A').adj; })()`);
   check('v5.1: a CB keeps the cornerstone bonus at 27; under v5.0 it ended at 26', Math.abs(valueAt(27, 'v5.1') / valueAt(27, 'v5.0') - 1.25) < 1e-9 && Math.abs(valueAt(26, 'v5.1') - valueAt(26, 'v5.0')) < 1e-9);
   check('v5.0 while correcting: header, positions and shadow follow the trade', (() => { run(w, "Ruleset.state.correction = 'v5.0'; render();"); return run(w, "document.querySelector('.ver').textContent").endsWith('Ruleset v5.0') && run(w, "Ruleset.other()") === 'v4.4' && run(w, "Ruleset.positions().includes('LS')"); })());
-  run(w, "Ruleset.state.practice = 'v5.2'; Ruleset.state.correction = 'v4.4'; render();");
+  run(w, "Ruleset.state.practice = 'v5.3'; Ruleset.state.correction = 'v4.4'; render();");
   check('a correction uses the trade\'s ruleset, whatever the page\'s', run(w, 'buildTradeSnapshot()').ruleset_version === 'v4.4');
   run(w, "Ruleset.state.correction = null;");
   check('valuation.js functions are kept for v4.4 (not changed)', typeof run(w, 'Ruleset.v44.totals') === 'function' && run(w, 'Ruleset.v44.totals') !== run(w, 'totals'));
@@ -372,7 +380,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   el('#submitterNote').value = 'Deadline deal';
   await el('#acceptConfirm').onsubmit({ preventDefault() {} });
   const submitted = calls.find(c => c[0] === 'submit');
-  check('submitted the v5.3 league submission on Ruleset v5.2', submitted && submitted[1].web_release === 'v5.3' && submitted[1].ruleset_version === 'v5.2' && submitted[1].submitter_note === 'Deadline deal' && submitted[1].other_team_id === TEAMS[1].team_id);
+  check('submitted the v5.4 league submission on Ruleset v5.3', submitted && submitted[1].web_release === 'v5.4' && submitted[1].ruleset_version === 'v5.3' && submitted[1].submitter_note === 'Deadline deal' && submitted[1].other_team_id === TEAMS[1].team_id);
   check('confirmation message', el('#status').textContent === 'Logged as trade #42, Unreviewed.');
   check('name remembered, note cleared', w.localStore.get('maddenTrade.submitterName') === 'Sam' && el('#submitterNote').value === '');
 
@@ -610,9 +618,9 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   reviewReply = { ok: true, data: { ok: true, trade: { tradeNumber: 70, reviewStatus: 'REVIEWED', currentRevision: 1 } }, error: null, status: 200 };
   await cel('#saveCorrection').onclick();
   const correctCall = ccalls.filter(c => c[0] === 'review')[1];
-  check('correction sends CORRECT with the edited v5.3 snapshot, under the trade\'s own ruleset (v4.4)', correctCall && correctCall[1].action === 'CORRECT' && correctCall[1].reason === 'Missing pick' && correctCall[1].trade.web_release === 'v5.3' && correctCall[1].trade.ruleset_version === 'v4.4' && correctCall[1].trade.cpu_team_assets.length === snapA.cpu_team_assets.length + 1);
+  check('correction sends CORRECT with the edited v5.4 snapshot, under the trade\'s own ruleset (v4.4)', correctCall && correctCall[1].action === 'CORRECT' && correctCall[1].reason === 'Missing pick' && correctCall[1].trade.web_release === 'v5.4' && correctCall[1].trade.ruleset_version === 'v4.4' && correctCall[1].trade.cpu_team_assets.length === snapA.cpu_team_assets.length + 1);
   const recomp = ccalls.find(c => c[0] === 'recompute');
-  check('correction: the new revision\'s shadow result is recomputed and stored', recomp && recomp[1].revision === 1 && recomp[1].tradeId === correctCall[1].tradeId && recomp[1].shadow.engine === 'v5.2' && recomp[1].shadow.ruleset === 'v5.2' && recomp[1].shadow.assets.B.length === snapA.cpu_team_assets.length + 1);
+  check('correction: the new revision\'s shadow result is recomputed and stored', recomp && recomp[1].revision === 1 && recomp[1].tradeId === correctCall[1].tradeId && recomp[1].shadow.engine === 'v5.3' && recomp[1].shadow.ruleset === 'v5.3' && recomp[1].shadow.assets.B.length === snapA.cpu_team_assets.length + 1);
   check('correction snapshot keeps engine side names', /User Team|CPU Team/.test(JSON.stringify(correctCall[1].trade.trade_intelligence)));
   check('after save: bar hidden, teams restored, trade cleared', !CA.isCorrecting() && cel('#correctionBar').hidden === true && CLM.state.teamA === TEAMS[1].team_id && CLM.state.teamB === '' && vm.runInContext('state.A.length + state.B.length', cw.ctx) === 0);
 
@@ -743,7 +751,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   pel('#submitterName').value = 'Sam';
   await pel('#acceptConfirm').onsubmit({ preventDefault() {} });
   const psub = pcalls.find(c => c[0] === 'submit');
-  check('submission carries each pick_id (players: null)', psub && psub[1].web_release === 'v5.3' && psub[1].user_team_assets.map(a => a.pick_id).join(',') === `${P(4)},${P(2)}` && psub[1].cpu_team_assets[0].pick_id === null);
+  check('submission carries each pick_id (players: null)', psub && psub[1].web_release === 'v5.4' && psub[1].user_team_assets.map(a => a.pick_id).join(',') === `${P(4)},${P(2)}` && psub[1].cpu_team_assets[0].pick_id === null);
   // Hotfix 4.0.5: the picks have moved, but the logged trade keeps its picks
   // (no "Choose whose pick" notice) until it is edited; then the choices reload.
   const choicesBefore = pcalls.filter(c => c[0] === 'choices').length;
@@ -811,7 +819,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     check('before v5.2: Projected is offered and named', vr('pickFieldsHtml(__a)').includes('Projected') && vr('pickTitle(__a)') === 'Future Late 1st');
 
     // Ruleset v5.2: one value per round, nothing to choose.
-    vr("Ruleset.state.practice = 'v5.2'; render();");
+    vr("Ruleset.state.practice = 'v5.3'; render();");
     const one = () => vr("state.A[0].value = Ruleset.LATEST && window.totals('A').arr[0].value");
     check('v5.2: a pick left as Late from an older ruleset is worth the average and saved with the neutral label', Math.abs(one() - 79.55625 * 0.7225) < 1e-9 && vr('snapshotAsset(Object.assign({ value: 1 }, __a)).pick') === 'Future 1st - Unknown' && vr('pickTitle(__a)') === 'Future 1st');
     const flat = [['Next year', 1], ['Two years away', 1], ['Next year', 2], ['Two years away', 2], ['Next year', 3], ['Two years away', 3]].map(([timing, r]) => {
@@ -860,12 +868,13 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     const panel = pel('#posturePanel');
     check('panel shown with both teams, records and labels', panel.hidden === false && panel.innerHTML.includes('DAL') && panel.innerHTML.includes('Win-now · strong') && panel.innerHTML.includes('Rebuilding · strong') && panel.innerHTML.includes('value="7"'));
     check('selling-while-winning warning for the human Win-now team', panel.innerHTML.includes('DAL is Win-now but is giving up players for draft picks.'));
-    check('human vs CPU on Ruleset v5.2: the panel says posture counts', panel.innerHTML.includes('This counts in a trade with a CPU team'));
-    check('human vs CPU on Ruleset v5.2: heading has no (FYI)', panel.innerHTML.includes('<b>League context</b>') && !panel.innerHTML.includes('League context (FYI)'));
+    check('human vs CPU on Ruleset v5.3: the panel says posture counts', panel.innerHTML.includes('This counts in a trade with a CPU team'));
+    check('human vs CPU on Ruleset v5.3: heading has no (FYI)', panel.innerHTML.includes('<b>League context</b>') && !panel.innerHTML.includes('League context (FYI)'));
     // OMH (Rebuilding, made human here) gets a 30-year-old for a pick: buying while rebuilding.
     vm.runInContext(`LeagueMode.state.teams = LeagueMode.state.teams.map(t => t.team_id === '${OMH}' ? Object.assign({}, t, { controlled_by: 'USER' }) : t);`, pw.ctx);
     prun(`state = { A: [${pickAsset(953, 'Late 3rd', 'Next year')}], B: [Object.assign(emptyAsset(), { id: 954, type: 'Player', name: 'Vet', pos: 'WR', ovr: '85', age: '30', dev: 'Normal', current: 'Starter', projected: 'Starter' })] }; render();`);
     check('two human teams: heading says (FYI)', pel('#posturePanel').innerHTML.includes('League context (FYI)'));
+    check('who runs each team is known without a record (used by the top-pick rule)', JSON.stringify(PLM2.controls()) === '{"A":"USER","B":"USER"}');
     const warns = PLM2.postureWarnings(vm.runInContext("({ A: totals('A').arr, B: totals('B').arr })", pw.ctx));
     check('buying-while-rebuilding warning for the human Rebuilding team', warns.some(w => w.team === 'OMH' && w.code === 'BUYING_WHILE_REBUILDING'));
     const snapP = PLM2.postureSnapshot(vm.runInContext("({ A: totals('A').arr, B: totals('B').arr })", pw.ctx));
@@ -1077,11 +1086,11 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     rrun('render();');
     const html = aCards();
     check('picker: side A lists the giving team\'s players (DAL gives what OMH receives)', rcalls.some(c => c[0] === 'Sample League' && c[1] === DALID) && html.includes('Pick a player') && html.includes('Jaylen Watson · CB 81') && !html.includes('Avonte Maddox'));
-    check('picker: IR and practice squad tagged; long snappers listed on Ruleset v5.2', html.includes('Hurt QB · QB 75 · IR') && html.includes('Backup Guy · S 70 · PS') && html.includes('Snapper Joe · LS 60'));
+    check('picker: IR and practice squad tagged; long snappers listed on Ruleset v5.3', html.includes('Hurt QB · QB 75 · IR') && html.includes('Backup Guy · S 70 · PS') && html.includes('Snapper Joe · LS 60'));
     rrun("LeagueMode.state.entered = Object.assign({}, LeagueMode.state.entered, { officialRuleset: 'v4.4' }); render();");
     check('picker: a league on Ruleset v4.4 leaves long snappers out (and LS is not a position)', !aCards().includes('Snapper Joe') && !aCards().includes('>LS</option>'));
-    rrun("LeagueMode.state.entered = Object.assign({}, LeagueMode.state.entered, { officialRuleset: 'v5.2' }); render();");
-    check('LS is a position on Ruleset v5.2', aCards().includes('>LS</option>'));
+    rrun("LeagueMode.state.entered = Object.assign({}, LeagueMode.state.entered, { officialRuleset: 'v5.3' }); render();");
+    check('LS is a position on Ruleset v5.3', aCards().includes('>LS</option>'));
     check('picker: sorted by position (QB first)', html.indexOf('Hurt QB') < html.indexOf('Jaylen Watson') && html.indexOf('Jaylen Watson') < html.indexOf('Backup Guy'));
     check('injury field shown in League mode', html.includes('Injury rating') && html.includes('data-k="injury"'));
 
@@ -1106,7 +1115,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     const noInjValue = rrun("(() => { let x = state.A[0].injury; state.A[0].injury = ''; let v = totals('A').arr[0].value; state.A[0].injury = x; return v; })()");
     const sh44 = RLM.buildShadow({ A: rrun("totals('A').arr"), B: rrun("totals('B').arr") }, null);
     const sh44NoInj = RLM.buildShadow({ A: rrun("totals('A').arr").map(x => Object.assign({}, x, { injury: '' })), B: rrun("totals('B').arr") }, null);
-    check('Ruleset v5.2 (official) uses the injury rating; the v4.4 shadow ignores it', injValue < noInjValue && sh44.ruleset === 'v4.4' && sh44.assets.A[0] === sh44NoInj.assets.A[0]);
+    check('Ruleset v5.3 (official) uses the injury rating; the v4.4 shadow ignores it', injValue < noInjValue && sh44.ruleset === 'v4.4' && sh44.assets.A[0] === sh44NoInj.assets.A[0]);
     rrun("state.A[0].type = 'Draft Pick'; LeagueMode.markEdited(state.A[0]);");
     check('turning the row into a pick drops the source', rrun('state.A[0].source') === null);
     check('commissioner flag: Hand-edited (player: fields)', vm.runInContext('CommissionerArea', rw.ctx)._tradeFlags({ id: 'h1', verdict: 'FAIR', user_team_assets: [{ name: 'Jaylen Watson', source: { edited: ['ovr', 'cap'] } }], cpu_team_assets: [] }, []).includes('Hand-edited (Jaylen Watson: OVR, cap hit)'));
@@ -1153,7 +1162,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     check('shadow: list and curve loaded with the commissioner area', scalls.some(c => c[0] === 'list') && scalls.some(c => c[0] === 'curve' && c[1] === 'Sample League'));
     check('shadow: #12 shown (FAIR -> QUESTIONABLE), with what drove it', listHtml().includes('Trade #12') && listHtml().includes('v4.4 FAIR → v5.0 QUESTIONABLE, 0.5% outside, favors DAL') && listHtml().includes('What drove it:') && listHtml().includes('contract'));
     check('shadow: #19 shown: same verdict but the balance moved 2+ points', listHtml().includes('Trade #19') && listHtml().includes('v5.0 moves the balance') && listHtml().includes('toward OMH'));
-    check('shadow: a trade with no result asks for a recompute', listHtml().includes('Trade #20') && listHtml().includes('no v5.2 result yet'));
+    check('shadow: a trade with no result asks for a recompute', listHtml().includes('Trade #20') && listHtml().includes('no v5.3 result yet'));
     check('shadow: two human teams hidden by default', !listHtml().includes('Trade #21'));
     check('shadow: a corrected trade shows its stale call and asks for a recompute', listHtml().includes('Trade #15') && listHtml().includes('was for the trade before its correction') && listHtml().includes('earlier version of this trade'));
     check('shadow: tally counts human-vs-CPU trades with a current result', sel('#commShadowTally').textContent.startsWith('Human-vs-CPU trades compared: 2. Different verdicts: 1 ·') && sel('#commShadowSummary').textContent === '1 disagreement');
@@ -1171,7 +1180,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
 
     await SCA._recomputeOne('s-20');
     const rc = scalls.find(c => c[0] === 'recompute');
-    check('shadow: recompute values the stored trade in the browser with the league curve', rc && rc[1].tradeId === 's-20' && rc[1].revision === 0 && rc[1].shadow.engine === 'v5.2' && rc[1].shadow.curve_id === 'curve-1');
+    check('shadow: recompute values the stored trade in the browser with the league curve', rc && rc[1].tradeId === 's-20' && rc[1].revision === 0 && rc[1].shadow.engine === 'v5.3' && rc[1].shadow.curve_id === 'curve-1');
     await SCA._recomputeMissing();
     const rcs = scalls.filter(c => c[0] === 'recompute');
     check('shadow: recompute all does the trades without a current result (the corrected one)', rcs.length === 2 && rcs[1][1].tradeId === 's-15' && rcs[1][1].revision === 1);
@@ -1191,7 +1200,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   {
     const OWN = 'B'.repeat(43);
     const ocalls = [];
-    let leagues = [{ id: LEAGUE.id, name: 'Sample League', status: 'ACTIVE', officialRuleset: 'v5.2', teams: 32, humanTeams: 8, activeTrades: 5, unreviewed: 2, snallabotConnected: true, latestExport: '2026-11-29T12:00:00Z', latestExportComplete: true, passwordSet: true }];
+    let leagues = [{ id: LEAGUE.id, name: 'Sample League', status: 'ACTIVE', officialRuleset: 'v5.3', teams: 32, humanTeams: 8, activeTrades: 5, unreviewed: 2, snallabotConnected: true, latestExport: '2026-11-29T12:00:00Z', latestExportComplete: true, passwordSet: true }];
     let checkReply = { ok: true, data: { ok: true, signedIn: true, login: 'owner-login', openSessions: 2 }, error: null, status: 200 };
     const ostorage = Object.assign({}, kstorage, {
       ownerAuthorizeUrl: back => 'https://auth.test/authorize?redirect_to=' + encodeURIComponent(back),
@@ -1232,17 +1241,17 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     check('owner: the GitHub token is cleared from the address at once', replaced[0] === '/calc/');
     check('owner: sign-in sends the GitHub access token and stores only the owner token', ocalls[0].action === 'SIGN_IN' && ocalls[0].access_token === 'gh-access' && w.localStore.get('madden-owner-token') === OWN && ![...w.localStore.values()].includes('gh-access'));
     check('owner: signed in, Owner tab shown, league list painted', OM.signedIn() && osel('#ownerTab').hidden === false && osel('#ownerUnlocked').hidden === false
-      && osel('#ownerLeagues').innerHTML.includes('Sample League') && osel('#ownerLeagues').innerHTML.includes('Ruleset v5.2') && osel('#ownerLeagues').innerHTML.includes('2 unreviewed'));
+      && osel('#ownerLeagues').innerHTML.includes('Sample League') && osel('#ownerLeagues').innerHTML.includes('Ruleset v5.3') && osel('#ownerLeagues').innerHTML.includes('2 unreviewed'));
     check('owner: other open sessions shown', osel('#ownerSessionStatus').textContent.includes('1 other browser'));
 
     // Ruleset switch needs the typed name
     const form = (typed) => ({ dataset: { confirm: LEAGUE.id }, querySelector: q => (q === '[data-confirm-name]' ? { value: typed } : { disabled: false }) });
     OM._owner.confirm = { leagueId: LEAGUE.id, ruleset: 'v4.4' };
     await OM._switchRuleset(form('Wrong'));
-    check('owner: ruleset switch refused without the right name', osel('#ownerLeaguesStatus').textContent.includes('Type the league name') && leagues[0].officialRuleset === 'v5.2');
+    check('owner: ruleset switch refused without the right name', osel('#ownerLeaguesStatus').textContent.includes('Type the league name') && leagues[0].officialRuleset === 'v5.3');
     await OM._switchRuleset(form('Sample League'));
     const sent = ocalls.filter(c => c.action === 'SET_RULESET').pop();
-    check('owner: ruleset switched with the owner token', sent.owner_token === OWN && sent.ruleset === 'v4.4' && osel('#ownerLeaguesStatus').textContent.includes('now uses Ruleset v4.4') && osel('#ownerLeagues').innerHTML.includes('Switch to v5.2'));
+    check('owner: ruleset switched with the owner token', sent.owner_token === OWN && sent.ruleset === 'v4.4' && osel('#ownerLeaguesStatus').textContent.includes('now uses Ruleset v4.4') && osel('#ownerLeagues').innerHTML.includes('Switch to v5.3'));
 
     // Commissioner opens without the password, as the site owner
     vm.runInContext("LeagueMode.state.mode = 'LEAGUE';", w.ctx);
@@ -1284,7 +1293,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     const acts = [];
     let feedbackOn = false;
     const sent = [];
-    let leagues = [{ id: LEAGUE.id, name: 'Sample League', status: 'ACTIVE', officialRuleset: 'v5.2', teams: 0, humanTeams: 0, activeTrades: 0, unreviewed: 0, snallabotConnected: true, latestExport: null, passwordSet: false }];
+    let leagues = [{ id: LEAGUE.id, name: 'Sample League', status: 'ACTIVE', officialRuleset: 'v5.3', teams: 0, humanTeams: 0, activeTrades: 0, unreviewed: 0, snallabotConnected: true, latestExport: null, passwordSet: false }];
     const reply = (result) => ({ ok: true, data: { ok: true, result }, error: null, status: 200 });
     const pstorage = Object.assign({}, kstorage, {
       ownerAuthorizeUrl: () => 'x',
@@ -1297,7 +1306,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
         switch (b.action) {
           case 'SETTINGS': return reply({ feedback_enabled: feedbackOn, feedback_new: 2 });
           case 'CURVES': return reply({ curves: [{ id: 'c1', method: 'SEED', season: 2027, week: 9, players: 1698, fitted_at: '2026-11-28T00:00:00Z', fitted_by: 'Seed', is_current: true, curve: { shape: { L: -0.02317, U: 3.46316, k: 0.15105, m: 82.85135 } } }], exports: [{ season: 2027, week: 10 }] });
-          case 'CREATE_LEAGUE': leagues = leagues.concat([{ id: 'new-league', name: b.args.name, status: 'ACTIVE', officialRuleset: 'v5.2', snallabotConnected: true }]); return reply({ league_name: b.args.name, import_secret: 'f'.repeat(48), league_id: 'new-league' });
+          case 'CREATE_LEAGUE': leagues = leagues.concat([{ id: 'new-league', name: b.args.name, status: 'ACTIVE', officialRuleset: 'v5.3', snallabotConnected: true }]); return reply({ league_name: b.args.name, import_secret: 'f'.repeat(48), league_id: 'new-league' });
           case 'SET_PASSWORD': return reply([{ league_name: 'Sample League', result: 'Password set.' }]);
           case 'ROTATE_SECRET': return b.args.confirm_name === 'Sample League' ? reply([{ league_name: 'Sample League', import_secret: 'a'.repeat(48) }]) : { ok: false, data: null, error: 'Type the league name exactly to confirm.', status: 400 };
           case 'SET_STATUS': return reply([{ league_name: 'Sample League', status: b.args.status }]);
@@ -1386,7 +1395,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     run(w, "state = { A: [Object.assign(emptyAsset(), { id: 1, type: 'Draft Pick', pick: '4th' })], B: [Object.assign(emptyAsset(), { id: 2, type: 'Draft Pick', pick: '5th' })] }; render();");
     await FB.send();
     check('feedback: sent trimmed, with the trade, page version and a browser ID', sent.length === 1 && sent[0].kind === 'BUG' && sent[0].message === 'The pick list is empty'
-      && sent[0].name === null && sent[0].pageVersion === 'v5.3' && sent[0].trade && Array.isArray(sent[0].trade.user_team_assets) && /^[0-9a-f]{32}$/.test(sent[0].client));
+      && sent[0].name === null && sent[0].pageVersion === 'v5.4' && sent[0].trade && Array.isArray(sent[0].trade.user_team_assets) && /^[0-9a-f]{32}$/.test(sent[0].client));
     check('feedback: thanks shown, form closed', el('#status').textContent.startsWith('Thanks') && el('#feedbackForm').hidden === true);
     el('#feedbackMessage').value = '   ';
     await FB.send();
@@ -1395,7 +1404,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     // Web v5.1: Practice mode sends to the site only; League mode offers the commissioner.
     FB.open();
     check('v5.1 feedback: Practice mode has no audience choice', el('#feedbackAudienceWrap').hidden === true && el('#feedbackWho').textContent === 'Only the site owner sees it.');
-    vm.runInContext(`LeagueMode.state.mode = 'LEAGUE'; LeagueMode.state.entered = { id: '${LEAGUE.id}', name: 'Sample League', currentDraftYear: null, officialRuleset: 'v5.2' };`, w.ctx);
+    vm.runInContext(`LeagueMode.state.mode = 'LEAGUE'; LeagueMode.state.entered = { id: '${LEAGUE.id}', name: 'Sample League', currentDraftYear: null, officialRuleset: 'v5.3' };`, w.ctx);
     FB.open();
     el('#feedbackAudience').value = 'LEAGUE';
     el('#feedbackAudience').onchange();
@@ -1529,7 +1538,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     fw.document.elements.delete('.asset.open');
 
     // The same rule in League mode: Submit stays off, and the form will not open.
-    frun("LeagueMode.state.mode = 'LEAGUE'; LeagueMode.state.entered = " + JSON.stringify({ ...LEAGUE, officialRuleset: 'v5.2' }) + "; LeagueMode.state.teams = " + JSON.stringify(TEAMS) + `; LeagueMode.state.teamA = '${TEAMS[0].team_id}'; LeagueMode.state.teamB = '${TEAMS[1].team_id}';`);
+    frun("LeagueMode.state.mode = 'LEAGUE'; LeagueMode.state.entered = " + JSON.stringify({ ...LEAGUE, officialRuleset: 'v5.3' }) + "; LeagueMode.state.teams = " + JSON.stringify(TEAMS) + `; LeagueMode.state.teamA = '${TEAMS[0].team_id}'; LeagueMode.state.teamB = '${TEAMS[1].team_id}';`);
     frun(`state = { A: [${P1()}], B: [${PK}] }; render(); document.querySelector('#acceptConfirm').hidden = true; openAcceptConfirmation();`);
     check('roles: League submit is off and says why', fel('#acceptTrade').disabled === true && fel('#acceptConfirm').hidden === true && fel('#status').textContent === 'Choose both roles for Vet.');
     const sentBefore = calls.filter(c => c[0] === 'submit').length;

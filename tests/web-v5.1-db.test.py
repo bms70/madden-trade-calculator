@@ -272,7 +272,7 @@ def shadow(verdict):
 
 
 bad, err = submit(trade([], [], release="v5.1", ruleset="v4.4"), expect_error=True)
-check("v5.1 submission must use the league's official ruleset (now v5.2)", bad and "uses Ruleset v5.2" in err, err[-300:])
+check("v5.1 submission must use the league's official ruleset (now v5.3)", bad and "uses Ruleset v5.3" in err, err[-300:])
 
 # B gives its own 2031 2nd; A gives B's... A gives a pick it got from another team.
 B_OWN = psql(f"select id from draft_picks where league_id = '{LEAGUE_ID}' and owner_team_id = '{TEAM_B}' and original_team_id = '{TEAM_B}' and draft_year = 2031 and round = 2;")

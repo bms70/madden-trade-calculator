@@ -590,7 +590,7 @@
 
   const CALLS = { V44_RIGHT: 'v4.4 right', V5_RIGHT: 'v5 right', NEITHER: 'Neither' };
   const DRIVER_NAMES = { posture: 'posture', ls: 'long snapper', picks: 'pick values', durability: 'durability',
-    aging: 'aging', contract: 'contract', verdict: 'verdict rule', cornerstone: 'cornerstone age', futurePicks: 'future pick values' };
+    aging: 'aging', contract: 'contract', verdict: 'verdict rule', cornerstone: 'cornerstone age', futurePicks: 'future pick values', topPicks: 'top-pick price' };
   const MOVED = 0.02;     // a distance change of 2 points or more counts as a disagreement
 
   function setShadow(data) {
@@ -761,7 +761,7 @@
 
   // The ruleset a trade's shadow uses: whichever its own ruleset isn't.
   function shadowRulesetOf(t) {
-    return isV5(t.rulesetVersion) ? 'v4.4' : 'v5.2';
+    return isV5(t.rulesetVersion) ? 'v4.4' : 'v5.3';
   }
 
   // Recomputes one trade in this browser and stores the result.

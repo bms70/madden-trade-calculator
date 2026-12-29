@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=5.3">
+    <link rel="stylesheet" href="styles.css?v=5.4">
   </head>
   <body>
     <header class="top">
@@ -12,7 +12,7 @@
         <div class="brandrow">
           <div>
             <div class="brand">MADDEN LEAGUE TRADE CALCULATOR</div>
-            <div class="ver">Web Release v5.3 · Ruleset v5.2</div>
+            <div class="ver">Web Release v5.4 · Ruleset v5.3</div>
           </div>
           <div class="brand-actions">
             <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false">Dark mode</button>
@@ -219,7 +219,7 @@
               the list: it shows the team giving the player, from the league's latest export (IR and practice
               squad players are tagged). It fills every field except the two roles, which you still choose. You
               can change any field; a changed field is marked <b>edited</b> and the commissioner sees it.</p>
-            <p><b>Injury rating</b> (optional) is filled by the picker in League mode. Under Ruleset v5.2 a
+            <p><b>Injury rating</b> (optional) is filled by the picker in League mode. Under Ruleset v5.3 a
               rating below 88 lowers the player's value a little (down to 8% at 75 or below); blank means no
               change.</p>
             <p><b>Current role / Projected role</b> (both required): a <b>starter</b> is first on the depth chart
@@ -234,7 +234,7 @@
               <li><b>Timing:</b> Current draft, Next year, or Two years away.</li>
               <li><b>Round:</b> 1 to 7.</li>
               <li><b>Current draft:</b> choose the <b>Pick number</b> (1–32), as Madden shows it. A 1st-round pick is
-                valued at its exact slot. Under Ruleset v5.2, 2nd and 3rd-round picks are too; under v4.4 they
+                valued at its exact slot. Under Ruleset v5.3, 2nd and 3rd-round picks are too; under v4.4 they
                 count as Early (picks 1–10), Mid (11–21) or Late (22–32). Rounds 4–7 have one value per
                 round.</li>
               <li><b>Next year or Two years away:</b> that's all. Nobody knows where a future pick will land, so
@@ -256,7 +256,7 @@
               <li>Blank Years Remaining counts as a contract in its final year (no control premium).</li>
               <li>Roles have no default: every player needs both.</li>
               <li>Blank Draft Timing means Current draft, except a Future 1st, which means Next year.</li>
-              <li>Blank cap hit: under Ruleset v5.2 it counts as the usual price for that player (so does $0);
+              <li>Blank cap hit: under Ruleset v5.3 it counts as the usual price for that player (so does $0);
                 under v4.4 it counts as $0M.</li>
               <li>Blank injury rating means no durability change.</li>
             </ul>
@@ -291,7 +291,7 @@
               final record still counts, fading out by preseason week 3. If a record or the week is wrong, correct
               it in the box. A human team trading against its situation (selling players for picks while
               winning, or buying veterans while rebuilding) gets a warning, and the commissioner sees it too.</p>
-            <p><b>Under Ruleset v5.2</b>, in a trade between a human team and a CPU team, a Win-now CPU team's
+            <p><b>Under Ruleset v5.3</b>, in a trade between a human team and a CPU team, a Win-now CPU team's
               starters cost more (up to about 13%), and what a warned human team receives counts a little less (up to
               about 5%). Between two human teams, and under Ruleset v4.4, it's information only. It's saved with
               the trade.</p>
@@ -308,10 +308,12 @@
               acquisition side. Standard, Cornerstone, or Elite QB protection sets the directional target.</p>
             <p><b>Exact Player-value tie:</b> protection tier does not break a cross-package tie; the 5%
               Adjusted Gap path applies.</p>
-            <p><b>Like-for-like swap</b> (Ruleset v5.2): the two best players play the same position and are
+            <p><b>Like-for-like swap</b> (Ruleset v5.3): the two best players play the same position and are
               within 5% of each other, so it's treated as a straight swap and the 5% window applies.</p>
             <p><b>Draft-only:</b> the stronger pick can trigger 1.15x, 1.08x, 1.04x, or 1.00x protection with
               the 5% acceptance window.</p>
+            <p><b>Moving up to a top pick</b> (1.01 to 1.15): the team moving up pays a set price, with or without
+              players in the deal. See <b>Moving Up to a Top Pick</b> on the Rules tab.</p>
           </div>
           <div class="rulecard">
             <h2>Common Mistakes</h2>
@@ -323,6 +325,7 @@
               <li>Looking only at Raw Value.</li>
               <li>Assuming more low-value assets automatically fix a trade.</li>
               <li>Assuming equal draft points automatically mean FAIR.</li>
+              <li>Adding a backup to get a top pick. Most players count for less there, and never cover it alone.</li>
               <li>Ignoring Trade Analysis and Suggested Correction.</li>
               <li>Submitting from the wrong side: your team is always on the left.</li>
             </ul>
@@ -380,8 +383,8 @@
           This guide is also <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Build-a-Fair-Trade" target="_blank" rel="noopener">on the wiki</a>.</p>
       </section>
       <section id="rules" class="panel" hidden>
-        <div class="rulesintro"><strong>Ruleset v5.2 member guide.</strong> Ruleset v5.2 is the official ruleset
-          from Web Release v5.3 (the header shows which one your league uses). A league can be switched back to
+        <div class="rulesintro"><strong>Ruleset v5.3 member guide.</strong> Ruleset v5.3 is the official ruleset
+          from Web Release v5.4 (the header shows which one your league uses). A league can be switched back to
           v4.4; its guide is on the <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Ruleset-Overview" target="_blank" rel="noopener">wiki</a>.
           Combined formulas and implementation code are intentionally not shown.</div>
         <div class="rulesgrid">
@@ -480,12 +483,36 @@
           <div class="rulecard">
             <h2>Draft Trade-Ups</h2>
             <ul>
-              <li>Acquire 1.01: 1.15x.</li>
-              <li>Acquire 1.02-1.03: 1.08x.</li>
-              <li>Other meaningful trade-up: 1.04x.</li>
+              <li>Meaningful trade-up to 1.16 or later: 1.04x.</li>
               <li>Near-lateral: 1.00x.</li>
+              <li>1.01 to 1.15: see <b>Moving Up to a Top Pick</b>.</li>
             </ul>
-            <p>Draft-only FAIR treatment uses a 5% target window, give or take 1.5 points.</p>
+            <p>Draft-only FAIR treatment uses a 5% target window, give or take 1.5 points. When a CPU team is the one
+              moving up, it pays 1.15x for 1.01, 1.08x for 1.02-1.03 and 1.04x for the rest.</p>
+          </div>
+          <div class="rulecard" id="toppicks">
+            <h2>Moving Up to a Top Pick</h2>
+            <p>When a human team trades up to one of the first 15 picks, it pays more than the pick's value. The
+              closer to 1.01, the more it costs:</p>
+            <ul>
+              <li>1.01: 1.60x, and always well above your own 1st.</li>
+              <li>1.02-1.03: 1.50x.</li>
+              <li>1.04-1.05: 1.35x.</li>
+              <li>1.06-1.07: 1.25x.</li>
+              <li>1.08-1.10: 1.15x.</li>
+              <li>1.11-1.15: eases down to the normal rules at 1.16.</li>
+            </ul>
+            <p>For 1.01 to 1.10, what you offer counts like this:</p>
+            <ul>
+              <li><b>Picks</b> count in full.</li>
+              <li><b>Stars</b> (a cornerstone still in his prime) count in full.</li>
+              <li><b>Other players</b> count for a little less, and less again as they get older than 25. Together
+                they cover at most half of the extra cost, so picks have to cover the rest.</li>
+              <li><b>1.01 to 1.03</b> also need a second 1st-round pick, unless you're giving up a star.</li>
+              <li><b>Elite players</b> (a 95+ cornerstone worth at least as much as the pick) are the exception:
+                the normal player rules apply.</li>
+            </ul>
+            <p>You can pay up to 20% over the price and still be FAIR.</p>
           </div>
           <div class="rulecard">
             <h2>Trades with a CPU Team</h2>
@@ -811,18 +838,18 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=5.3"></script>
-    <script src="./storage.js?v=5.3"></script>
-    <script src="./theme.js?v=5.3"></script>
-    <script src="./valuation.js?v=5.3"></script>
-    <script src="./valuation-v5.js?v=5.3"></script>
-    <script src="./league-mode.js?v=5.3"></script>
-    <script src="./ruleset.js?v=5.3"></script>
-    <script src="./calculator-ui.js?v=5.3"></script>
-    <script src="./fair-trades.js?v=5.3"></script>
-    <script src="./trade-history.js?v=5.3"></script>
-    <script src="./commissioner.js?v=5.3"></script>
-    <script src="./owner.js?v=5.3"></script>
-    <script src="./feedback.js?v=5.3"></script>
+    <script src="./supabase-config.js?v=5.4"></script>
+    <script src="./storage.js?v=5.4"></script>
+    <script src="./theme.js?v=5.4"></script>
+    <script src="./valuation.js?v=5.4"></script>
+    <script src="./valuation-v5.js?v=5.4"></script>
+    <script src="./league-mode.js?v=5.4"></script>
+    <script src="./ruleset.js?v=5.4"></script>
+    <script src="./calculator-ui.js?v=5.4"></script>
+    <script src="./fair-trades.js?v=5.4"></script>
+    <script src="./trade-history.js?v=5.4"></script>
+    <script src="./commissioner.js?v=5.4"></script>
+    <script src="./owner.js?v=5.4"></script>
+    <script src="./feedback.js?v=5.4"></script>
   </body>
 </html>
