@@ -1,6 +1,6 @@
 # V5_WEB_V5.3_RUNBOOK
 
-**Status:** ready to launch.
+**Status:** steps 1–7 done 2026-12-28 (PR #108).
 
 Web Release v5.3 with Ruleset v5.2 launch. **Database and functions go live before the merge.** Both are safe for the live v5.2 page: it keeps using Ruleset v5.1 until the merge, and its trades are still accepted.
 

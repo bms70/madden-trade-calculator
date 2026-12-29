@@ -8,7 +8,7 @@ Recorded 2026-12-28 (America/Chicago) on `release/web-v5.3`.
 | Rulesets v5.1 and v5.0 still available | **PASS**: with `futurePicks` off (and `cornerstone` for v5.0), the worked trades give their earlier values and verdicts |
 | Automated suites | **PASS** (below) |
 | Browser check | **PASS** (Chrome, no backend; desktop and phone sizes): a future 1st asks for timing and round only and shows 67.6 / 57.5; no page errors |
-| Launch | Pending (`V5_WEB_V5.3_RUNBOOK.md`) |
+| Launch | **Done 2026-12-28** (`V5_WEB_V5.3_RUNBOOK.md`): release PR #108, migration and four functions live; the cleanup accepts only Web Release v5.3 |
 
 | Suite | Result |
 |---|---|
