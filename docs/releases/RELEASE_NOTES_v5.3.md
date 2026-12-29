@@ -27,4 +27,4 @@ Nobody knows where a future pick will land, so you no longer choose Early, Mid, 
 
 ## Compatibility
 
-- `accept-trade` and `review-trade` take Web Release v5.3 with Ruleset v5.2 (v5.1, v5.0 and v4.4 for corrections and switched-back leagues). Web v5.2 pages are still accepted until the cleanup after the launch.
+- `accept-trade` and `review-trade` take Web Release v5.3 with Ruleset v5.2 (v5.1, v5.0 and v4.4 for corrections and switched-back leagues). Web v5.2 pages are no longer accepted (cleanup after the launch): a page left open from before the update says "Unsupported Web Release version"; reload and submit again.
