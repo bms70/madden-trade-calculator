@@ -640,6 +640,12 @@ main {
   min-height: 0;
 }
 
+.league-export {
+  flex-basis: 100%;
+  font-size: 10px;
+  color: var(--muted);
+}
+
 .league-status:empty {
   display: none;
 }
@@ -2448,7 +2454,8 @@ textarea:focus-visible {
   .league-current {
     font-size: 15px;
   }
-  .league-status {
+  .league-status,
+  .league-export {
     font-size: 13px;
   }
   .status,

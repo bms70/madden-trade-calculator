@@ -36,6 +36,7 @@ Since v5.2 launched, on 2026-12-26:
 - The **Fair Trades** tab teaches how to build a fair trade, with four made-up trades to fix.
 - Every player needs both roles before there's a verdict.
 - **Pick a player** has its own list. Search by name, position or OVR.
+- League mode shows which export the rosters come from, and a complete export can be marked current right away.
 
 ---
 

@@ -1625,6 +1625,41 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     for (const [id, t] of [['#teamA', TEAMS[0]], ['#teamB', TEAMS[1]]]) { const s2 = rw2.document.querySelector(id); s2.value = t.team_id; s2.onchange(); }
     check('picker: both rosters are fetched once both teams are chosen', asked.slice().sort().join() === [TEAMS[0].team_id, TEAMS[1].team_id].sort().join(), asked.join());
 
+    // The export in use, under the league name.
+    {
+      const line = x => vm.runInContext(`LeagueMode.exportLine(${JSON.stringify(x)})`, rw2.ctx);
+      const at = '2026-12-28T18:00:00Z';
+      check('export line: offseason, season and preseason', line({ season: 2027, stage_index: 2, week: 4, received_at: at }) === 'Rosters: 2027 offseason, week 4 · received Dec 28'
+        && line({ season: 2027, stage_index: 1, week: 9, received_at: at }).startsWith('Rosters: 2027 season, week 9')
+        && line({ season: 2028, stage_index: 0, week: 1, received_at: at }).startsWith('Rosters: 2028 preseason, week 1'));
+      check('export line: nothing without an export, and no date without one', line(null) === '' && line({ season: null }) === '' && line({ season: 2027, stage_index: 2, week: 4, received_at: 'x' }) === 'Rosters: 2027 offseason, week 4');
+
+      let week = 4, calls = 0;
+      const rows = () => TEAMS.map(t => ({ team_id: t.team_id, wins: 9, losses: 8, ties: 0, season: 2027, stage_index: 2, week, received_at: at, is_current: true, last_season: true, record_season: 2027 }));
+      let rosterCalls = 0;
+      const ew = makeWindow({ storage: { ...storage, leagueRosterPlayers: async () => { rosterCalls++; return { ok: true, players: [] }; }, leaguePostureInputs: async () => { calls++; return { ok: true, rows: rows() }; } } });
+      load(ew, PAGE);
+      const el = ew.document.querySelector('#leagueExport');
+      const tick = () => new Promise(r => setTimeout(r, 5));
+      vm.runInContext("LeagueMode.state.mode = 'LEAGUE';", ew.ctx);
+      ew.document.querySelector('#leagueInput').value = 'Sample League';
+      await ew.document.querySelector('#leagueEntry').onsubmit({ preventDefault() {} });
+      await tick();
+      check('export line: shown on entering the league, before teams are chosen', el.textContent.startsWith('Rosters: 2027 offseason, week 4') && el.hidden === false && calls === 1, el.textContent);
+      for (const [id, t] of [['#teamA', TEAMS[0]], ['#teamB', TEAMS[1]]]) { const s3 = ew.document.querySelector(id); s3.value = t.team_id; s3.onchange(); }
+      await tick();
+      check('export line: choosing teams does not load the records twice', calls === 1, String(calls));
+      week = 5; const before = rosterCalls;
+      vm.runInContext('LeagueMode.reloadExport();', ew.ctx);
+      await tick();
+      check('export line: marking another export current updates it and the rosters', el.textContent.includes('week 5') && calls === 2 && rosterCalls === before + 2, `${el.textContent} ${calls} ${rosterCalls}`);
+      vm.runInContext("LeagueMode.setCorrectionPosture({ posture: { as_of: { season: 2027, stage_index: 1, week: 9 }, teams: [{ side: 'A', wins: 1, losses: 1 }] } }); LeagueMode.practice(); LeagueMode.league();", ew.ctx);
+      check('export line: a correction keeps the current export, not the trade\'s week', el.textContent.includes('week 5'), el.textContent);
+      vm.runInContext('LeagueMode.setCorrectionPosture(null); LeagueMode.practice();', ew.ctx);
+      check('export line: hidden in Practice', el.hidden === true && el.textContent === '');
+      check('Commissioner: Mark current refreshes the page', read('commissioner.js').includes('LeagueMode.reloadExport()'));
+    }
+
     const page = read('index.html');
     const panel = page.slice(page.indexOf('<section id="fair"'), page.indexOf('<section id="rules"'));
     check('How to Use: assets go under the team that gives them (the old line was backwards)', !page.includes('side sending them instead of receiving') && page.includes('Put it under the team that gives it up.'));

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Madden League Trade Calculator</title>
-    <link rel="stylesheet" href="styles.css?v=5.2.4">
+    <link rel="stylesheet" href="styles.css?v=5.2.5">
   </head>
   <body>
     <header class="top">
@@ -47,6 +47,7 @@
           <button type="button" class="btn league-leave" id="leagueLeave">Leave league</button>
         </div>
         <div class="league-status" id="leagueStatus" aria-live="polite">Practice mode: try trades freely. Nothing is logged.</div>
+        <div class="league-export" id="leagueExport" hidden></div>
       </section>
       <section id="calc" class="panel">
         <section class="correction-bar" id="correctionBar" aria-live="polite" hidden>
@@ -185,6 +186,7 @@
             <p><b>League</b> is for real trades. Type your league's name and select <b>Enter</b>, then
               choose <b>Your team</b> and the <b>Other team</b>. The headings and Trade Analysis then show the
               team names. Your browser remembers the league; <b>Leave league</b> forgets it.</p>
+            <p>The <b>Rosters</b> line under the league name shows which export the rosters and records come from. If it's behind, tell your commissioner.</p>
           </div>
           <div class="rulecard">
             <h2>Submitting a Trade</h2>
@@ -808,18 +810,18 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=5.2.4"></script>
-    <script src="./storage.js?v=5.2.4"></script>
-    <script src="./theme.js?v=5.2.4"></script>
-    <script src="./valuation.js?v=5.2.4"></script>
-    <script src="./valuation-v5.js?v=5.2.4"></script>
-    <script src="./league-mode.js?v=5.2.4"></script>
-    <script src="./ruleset.js?v=5.2.4"></script>
-    <script src="./calculator-ui.js?v=5.2.4"></script>
-    <script src="./fair-trades.js?v=5.2.4"></script>
-    <script src="./trade-history.js?v=5.2.4"></script>
-    <script src="./commissioner.js?v=5.2.4"></script>
-    <script src="./owner.js?v=5.2.4"></script>
-    <script src="./feedback.js?v=5.2.4"></script>
+    <script src="./supabase-config.js?v=5.2.5"></script>
+    <script src="./storage.js?v=5.2.5"></script>
+    <script src="./theme.js?v=5.2.5"></script>
+    <script src="./valuation.js?v=5.2.5"></script>
+    <script src="./valuation-v5.js?v=5.2.5"></script>
+    <script src="./league-mode.js?v=5.2.5"></script>
+    <script src="./ruleset.js?v=5.2.5"></script>
+    <script src="./calculator-ui.js?v=5.2.5"></script>
+    <script src="./fair-trades.js?v=5.2.5"></script>
+    <script src="./trade-history.js?v=5.2.5"></script>
+    <script src="./commissioner.js?v=5.2.5"></script>
+    <script src="./owner.js?v=5.2.5"></script>
+    <script src="./feedback.js?v=5.2.5"></script>
   </body>
 </html>

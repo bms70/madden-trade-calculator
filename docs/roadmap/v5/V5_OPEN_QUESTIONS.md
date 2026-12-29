@@ -36,6 +36,7 @@ Last updated: 2026-12-28 (automatic Mark current logged as a future idea; Q55–
 
 | Question | Answer |
 |---|---|
+| **Show the current export on the calculator page?** (2026-12-28) | **Yes, built.** One line under the league name in League mode. Page only |
 | **Quantity for quality below the cornerstone line? (Q65)** (2026-12-26) | **Require both roles, and flag the pile for the commissioner.** With roles blank, four 76 OVR players were FAIR for an 87 OVR Star WR; set honestly, backups come out UNFAIR or LEAGUE-BREAKING. No ruleset change. The export has no depth chart, so the commissioner checks the roles. If the **Check these roles** flag keeps coming up, consider a stronger package discount in the next ruleset |
 | **Contract curve refit method? (Q64)** (2026-12-26) | **Match the original.** The refit after Draft complete, and Owner mode's Compare and Refit, use roster and injured-reserve players and the sample standard deviation, as the week 9 curve did (`20261226220000_contract_curve_refit_method.sql`). On the week 20 export the old method would have moved player values by 0.05% on average and about 1% at most (groups under 10 players not measured) |
 | **Per-pick 2nd and 3rd values? (Q34)** | **Live in Ruleset v5.0** (2026-11-29): 2.01–2.32 = 47–31, 3.01–3.32 = 18–13 |
