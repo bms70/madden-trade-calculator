@@ -36,3 +36,7 @@ A trade that needs a vote can be submitted. Trade History shows **Waiting for le
 ## Compatibility
 
 - `accept-trade` and `review-trade` take Web Release v5.5. Web v5.4 pages are no longer accepted (cleanup after the launch): a page left open from before the update says "Unsupported Web Release version"; reload and submit again.
+
+## Updates since release
+
+- **Browser tab icon** (2026-12-29): the site has its own icon in the browser tab, and on the Home Screen when saved from a phone. Page only.

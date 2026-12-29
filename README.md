@@ -104,6 +104,7 @@ Each trade keeps the ruleset it was submitted under, and its stored evaluation i
 | Path | What it holds |
 |---|---|
 | `index.html`, `styles.css`, `theme.js` | The page, its styling, and light and dark mode |
+| `favicon.svg`, `apple-touch-icon.png` | The browser tab and Home Screen icons |
 | `ruleset.js` | Picks the league's official engine |
 | `valuation-v5.js` | Ruleset v5.3 engine; its switches also give v5.2, v5.1 and v5.0 |
 | `valuation.js` | Ruleset v4.4 engine. Frozen at the tag `ruleset-v4.4-baseline`; never edit it |
