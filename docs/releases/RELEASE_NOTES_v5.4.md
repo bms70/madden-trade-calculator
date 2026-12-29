@@ -37,4 +37,4 @@ Player and pick values don't change, and neither do trades for 1.16 or later. Th
 
 ## Compatibility
 
-- `accept-trade` and `review-trade` take Web Release v5.4 with Ruleset v5.3 (v5.2, v5.1, v5.0 and v4.4 for corrections and switched-back leagues), and the new evaluation path `TOP_PICK`. Web v5.3 pages are still accepted until the cleanup after the launch.
+- `accept-trade` and `review-trade` take Web Release v5.4 with Ruleset v5.3 (v5.2, v5.1, v5.0 and v4.4 for corrections and switched-back leagues), and the new evaluation path `TOP_PICK`. Web v5.3 pages are no longer accepted (cleanup after the launch): a page left open from before the update says "Unsupported Web Release version"; reload and submit again.
