@@ -685,6 +685,32 @@ main {
   color: var(--warn, #b45309);
 }
 
+.rule-notice {
+  margin: 0;
+  max-width: 520px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.rule-notice.allowed {
+  background: var(--fair-bg);
+  border-color: var(--green);
+}
+
+.rule-notice.vote {
+  background: var(--questionable-bg);
+  border-color: var(--amber);
+}
+
+.rule-notice.blocked {
+  background: var(--unfair-bg);
+  border-color: var(--red);
+}
+
+.rule-notice[hidden],
 .practice-note[hidden],
 .pick-notice[hidden],
 .trade-result[hidden],
@@ -1227,6 +1253,66 @@ main {
   font-size: 11px;
 }
 
+.comm-rule {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.comm-rule b {
+  display: block;
+}
+
+.comm-captain {
+  display: grid;
+  gap: 3px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.comm-captain > b {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.comm-captain-name {
+  font-weight: 800;
+}
+
+.comm-captain-info {
+  color: var(--muted);
+}
+
+.comm-captain-info.gone {
+  color: var(--amber);
+}
+
+.comm-captain select,
+.comm-captain input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--input-border);
+  border-radius: 6px;
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.comm-captain .link-button {
+  justify-self: start;
+}
+
+.comm-captain-buttons {
+  display: flex;
+  gap: 6px;
+}
+
 .correction-bar {
   display: grid;
   grid-template-columns: 1fr minmax(180px, 280px) auto;
@@ -1660,6 +1746,17 @@ main {
 
 .history-badge.reviewed,
 .history-badge.corrected {
+  background: var(--fair-bg);
+  color: var(--green);
+}
+
+.history-badge.rule-vote,
+.history-badge.rule-override {
+  background: var(--questionable-bg);
+  color: var(--amber);
+}
+
+.history-badge.rule-approved {
   background: var(--fair-bg);
   color: var(--green);
 }
@@ -2461,6 +2558,7 @@ textarea:focus-visible {
   .status,
   .practice-note,
   .pick-notice,
+  .rule-notice,
   .trade-result {
     font-size: 14px;
   }

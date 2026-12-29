@@ -50,9 +50,18 @@ function historyStatus(trade) {
   return null;
 }
 
+// Web v5.5: the league-rules result, when the league had rules on.
+const HISTORY_RULES={
+  VOTE:['rule-vote','Waiting for league vote','QUESTIONABLE and it favors the user team, so everyone has to agree. The commissioner records the vote.'],
+  APPROVED:['rule-approved','Approved by vote','The league voted to allow this trade.'],
+  OVERRIDE:['rule-override','Allowed by commissioner','The league\'s rules block this trade. The commissioner logged it.']
+};
+
 function historyBadge(trade) {
   let status=historyStatus(trade);
-  return status?`<span class="history-badge ${status.key}">${esc(status.label)}</span>`:'';
+  let rule=HISTORY_RULES[trade.rule_status];
+  return (status?`<span class="history-badge ${status.key}">${esc(status.label)}</span>`:'')+
+    (rule?`<span class="history-badge ${rule[0]}">${esc(rule[1])}</span>`:'');
 }
 
 function historyTeams(trade) {
@@ -262,7 +271,8 @@ function historyReviewLine(trade) {
     'reviewed':`Reviewed${trade.reviewed_at?' '+formatHistoryDate(trade.reviewed_at):''}.`,
     'corrected':`Corrected by the commissioner${trade.reviewed_at?' '+formatHistoryDate(trade.reviewed_at):''}. The values below are the corrected ones.`
   }[status.key];
-  return `<div class="history-review">${historyBadge(trade)} <span>${esc(text)}</span></div>`;
+  let rule=HISTORY_RULES[trade.rule_status];
+  return `<div class="history-review">${historyBadge(trade)} <span>${esc(text)}${rule?' '+esc(rule[2]):''}</span></div>`;
 }
 
 function historyTradeDetail(trade) {

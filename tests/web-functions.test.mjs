@@ -31,7 +31,7 @@ const NOW = 1_800_000_000;
 
 function snapshot(overrides = {}) {
   return {
-    web_release: 'v5.4',
+    web_release: 'v5.5',
     ruleset_version: 'v4.4',
     user_team_assets: [{ type: 'PLAYER', name: 'Player A', pos: 'QB', ovr: 80 }],
     cpu_team_assets: [{ type: 'PICK', round: 1 }],
@@ -480,10 +480,10 @@ async function json(response) { return { status: response.status, body: await re
     league_lookup: { data: [{ league_id: LEAGUE, league_name: 'Sample League', madden_version: '27' }], error: null },
     submit_league_trade: { data: [{ trade_id: TRADE_ID, trade_number: 50, accepted_at: '2026-11-27T12:00:00Z' }], error: null },
   });
-  let r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.4', posture: POSTURE })), { rpc: db.rpc, log: quiet }));
+  let r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.5', posture: POSTURE })), { rpc: db.rpc, log: quiet }));
   check('accept-trade passes the posture to the database', r.status === 200 && db.calls[1].args.p_posture.teams[0].team === 'DAL');
   check('posture stays out of the frozen trade', !('posture' in db.calls[1].args.p_trade) && Object.keys(db.calls[1].args.p_trade).length === 16);
-  r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.4', posture: 'strong' })), { rpc: db.rpc, log: quiet }));
+  r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.5', posture: 'strong' })), { rpc: db.rpc, log: quiet }));
   check('bad posture 400, nothing logged', r.status === 400 && db.calls.length === 2);
 
   const base = { secret: SECRET, nowSeconds: () => NOW, log: quiet };
@@ -559,10 +559,10 @@ async function json(response) { return { status: response.status, body: await re
     league_lookup: { data: [{ league_id: LEAGUE, league_name: 'Sample League', madden_version: '27' }], error: null },
     submit_league_trade: { data: [{ trade_id: TRADE_ID, trade_number: 51, accepted_at: '2026-11-29T12:00:00Z' }], error: null },
   });
-  let r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.4', shadow: SHADOW })), { rpc: db.rpc, log: quiet }));
+  let r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.5', shadow: SHADOW })), { rpc: db.rpc, log: quiet }));
   check('accept-trade passes the shadow to the database', r.status === 200 && db.calls[1].args.p_shadow.mode === 'DIRECTIONAL');
   check('shadow stays out of the frozen trade', !('shadow' in db.calls[1].args.p_trade));
-  r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.4' })), { rpc: db.rpc, log: quiet }));
+  r = await json(await accept.handleAcceptTrade(post(leagueBody({ web_release: 'v5.5' })), { rpc: db.rpc, log: quiet }));
   check('no shadow (engine or curve missing): p_shadow null', r.status === 200 && db.calls[3].args.p_shadow === null);
 
   const base = { secret: SECRET, nowSeconds: () => NOW, log: quiet };
@@ -622,7 +622,7 @@ async function json(response) { return { status: response.status, body: await re
   check('v4.5 and v4.0 no longer accepted (v5.0 cleanup)', validation.validateTradePayload(snapshot({ web_release: 'v4.5' })).message === 'Unsupported Web Release version.' && !validation.validateTradePayload(snapshot({ web_release: 'v4.0' })).valid);
   const SOURCE = { roster_id: 555221362, snapshot_id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', season: 2027, week: 9, status: 'ROSTER',
     filled: { name: 'Jaylen Watson', ovr: '81' }, edited: ['ovr'] };
-  const withAsset = (extra) => snapshot({ web_release: 'v5.4', user_team_assets: [Object.assign({ type: 'Player', name: 'Jaylen Watson', pos: 'CB', ovr: '84' }, extra)] });
+  const withAsset = (extra) => snapshot({ web_release: 'v5.5', user_team_assets: [Object.assign({ type: 'Player', name: 'Jaylen Watson', pos: 'CB', ovr: '84' }, extra)] });
   check('asset with a picker source and injury rating accepted', validation.validateTradePayload(withAsset({ injury: '81', source: SOURCE })).valid);
   check('blank injury and no source accepted', validation.validateTradePayload(withAsset({ injury: '', source: null })).valid);
   check('injury rating out of range refused', validation.validateTradePayload(withAsset({ injury: '120' })).message === 'Injury rating must be a whole number from 0 to 99.' && !validation.validateTradePayload(withAsset({ injury: '8.5' })).valid);
@@ -640,7 +640,7 @@ async function json(response) { return { status: response.status, body: await re
   const v = validation.validateTradePayload;
   check('v5.0 / v5.0 refused (v5.0 retired at the v5.1 cleanup)', !v(snapshot({ web_release: 'v5.0', ruleset_version: 'v5.0' })).valid);
   check('v5.0 / v4.4 refused (v5.0 retired)', !v(snapshot({ web_release: 'v5.0', ruleset_version: 'v4.4' })).valid);
-  check('v5.4 / v4.2 refused: ruleset message', v(snapshot({ web_release: 'v5.4', ruleset_version: 'v4.2' })).message === 'Unsupported Ruleset version.');
+  check('v5.5 / v4.2 refused: ruleset message', v(snapshot({ web_release: 'v5.5', ruleset_version: 'v4.2' })).message === 'Unsupported Ruleset version.');
   check('v4.5 / v5.0 refused (v4.5 retired)', !v(snapshot({ web_release: 'v4.5', ruleset_version: 'v5.0' })).valid);
   const SH = { engine: 'v4.4', ruleset: 'v4.4', curve_id: null, A: { raw: 1, adj: 1 }, B: { raw: 1, adj: 1 }, verdict: 'FAIR', distance: 0, mode: 'DRAFT_ONLY', favored: null, drivers: [] };
   check('shadow from v4.4 accepted', validation.validateShadow(SH).valid && validation.validateShadow({ ...SH, engine: 'v5.0', ruleset: 'v5.0' }).valid);
@@ -838,25 +838,98 @@ async function json(response) { return { status: response.status, body: await re
   check('owner: SET_STALE_HOURS passed through', r.status === 200 && odb.calls.at(-1).args.p_action === 'SET_STALE_HOURS' && odb.calls.at(-1).args.p_args.hours === 96 && r.body.result.export_stale_hours === 96);
 
   const v = (t) => validation.validateTradePayload(t);
-  check('v5.4 / v5.3 accepted (Web v5.4), and v5.4 corrects v5.2, v5.1, v5.0 and v4.4 trades', ['v5.3', 'v5.2', 'v5.1', 'v5.0', 'v4.4'].every(r => v(snapshot({ web_release: 'v5.4', ruleset_version: r })).valid));
+  check('v5.5 / v5.3 accepted (Web v5.4), and v5.5 corrects v5.2, v5.1, v5.0 and v4.4 trades', ['v5.3', 'v5.2', 'v5.1', 'v5.0', 'v4.4'].every(r => v(snapshot({ web_release: 'v5.5', ruleset_version: r })).valid));
   check('v5.3 / v5.2 refused with the reload message, and so is v5.3 / v5.3 (v5.3 retired at the v5.4 cleanup)', v(snapshot({ web_release: 'v5.3', ruleset_version: 'v5.2' })).message === 'Unsupported Web Release version.' && !v(snapshot({ web_release: 'v5.3', ruleset_version: 'v5.3' })).valid);
-  check('the v5.3 top-pick path is accepted', v(snapshot({ web_release: 'v5.4', ruleset_version: 'v5.3', evaluation_mode: 'TOP_PICK' })).valid);
+  check('the v5.3 top-pick path is accepted', v(snapshot({ web_release: 'v5.5', ruleset_version: 'v5.3', evaluation_mode: 'TOP_PICK' })).valid);
   check('shadow: v5.3 engine and the top-pick driver accepted', validation.validateShadow({ engine: 'v5.3', ruleset: 'v5.3', curve_id: null, A: { raw: 1, adj: 1 }, B: { raw: 1, adj: 1 }, verdict: 'FAIR', distance: 0, mode: 'TOP_PICK', favored: null, drivers: ['topPicks'], assets: { A: [1], B: [1] } }).valid);
   check('v5.2 / v5.2 refused: v5.2 retired at the v5.3 cleanup', !v(snapshot({ web_release: 'v5.2', ruleset_version: 'v5.2' })).valid);
   check('shadow: v5.2 engine and the future-pick driver accepted', validation.validateShadow({ engine: 'v5.2', ruleset: 'v5.2', curve_id: null, A: { raw: 1, adj: 1 }, B: { raw: 1, adj: 1 }, verdict: 'FAIR', distance: 0, mode: 'DRAFT_ONLY', favored: null, drivers: ['futurePicks'], assets: { A: [1], B: [1] } }).valid);
   check('v5.2 / v5.1 refused with the reload message', v(snapshot({ web_release: 'v5.2', ruleset_version: 'v5.1' })).message === 'Unsupported Web Release version.');
-  check('v5.4 / v5.0 and v5.4 / v4.4 accepted (corrections, a league switched back)', v(snapshot({ web_release: 'v5.4', ruleset_version: 'v5.0' })).valid && v(snapshot({ web_release: 'v5.4', ruleset_version: 'v4.4' })).valid);
+  check('v5.5 / v5.0 and v5.4 / v4.4 accepted (corrections, a league switched back)', v(snapshot({ web_release: 'v5.5', ruleset_version: 'v5.0' })).valid && v(snapshot({ web_release: 'v5.5', ruleset_version: 'v4.4' })).valid);
   check('v5.1 / v5.1 refused (v5.1 retired at the v5.2 cleanup)', !v(snapshot({ web_release: 'v5.1', ruleset_version: 'v5.1' })).valid);
   check('v5.1 / v5.0 refused with the reload message', v(snapshot({ web_release: 'v5.1', ruleset_version: 'v5.0' })).message === 'Unsupported Web Release version.');
   check('shadow: v5.1 engine and the cornerstone driver accepted, unknown ones refused', (() => {
     const S = { engine: 'v5.1', ruleset: 'v5.1', curve_id: null, A: { raw: 1, adj: 1 }, B: { raw: 1, adj: 1 }, verdict: 'FAIR', distance: 0, mode: 'DIRECTIONAL', favored: null, drivers: ['cornerstone'], assets: { A: [1], B: [1] } };
     return validation.validateShadow(S).valid && !validation.validateShadow({ ...S, engine: 'v5.9' }).valid && !validation.validateShadow({ ...S, drivers: ['vibes'] }).valid;
   })());
-  check('v5.4 / v5.0 accepted (a v5.0 trade corrected)', v(snapshot({ web_release: 'v5.4', ruleset_version: 'v5.0' })).valid);
-  check('v5.4 / v4.4 accepted (a league switched back, or a v4.4 trade corrected)', v(snapshot({ web_release: 'v5.4', ruleset_version: 'v4.4' })).valid);
-  check('v5.4 / v4.2 refused', !v(snapshot({ web_release: 'v5.4', ruleset_version: 'v4.2' })).valid);
-  check('the v5.0 like-for-like swap path is accepted', v(snapshot({ web_release: 'v5.4', ruleset_version: 'v5.0', evaluation_mode: 'LIKE_FOR_LIKE_SWAP' })).valid);
-  check('an unknown path is still refused', !v(snapshot({ web_release: 'v5.4', ruleset_version: 'v5.0', evaluation_mode: 'SIDEWAYS' })).valid);
+  check('v5.5 / v5.0 accepted (a v5.0 trade corrected)', v(snapshot({ web_release: 'v5.5', ruleset_version: 'v5.0' })).valid);
+  check('v5.5 / v4.4 accepted (a league switched back, or a v4.4 trade corrected)', v(snapshot({ web_release: 'v5.5', ruleset_version: 'v4.4' })).valid);
+  check('v5.5 / v4.2 refused', !v(snapshot({ web_release: 'v5.5', ruleset_version: 'v4.2' })).valid);
+  check('the v5.0 like-for-like swap path is accepted', v(snapshot({ web_release: 'v5.5', ruleset_version: 'v5.0', evaluation_mode: 'LIKE_FOR_LIKE_SWAP' })).valid);
+  check('an unknown path is still refused', !v(snapshot({ web_release: 'v5.5', ruleset_version: 'v5.0', evaluation_mode: 'SIDEWAYS' })).valid);
+}
+
+// ---------------------------------------------------------------------------
+// Web v5.5: league rules
+// ---------------------------------------------------------------------------
+{
+  const v = (t) => validation.validateTradePayload(t);
+  check('v5.4 pages are still accepted until the cleanup', ['v5.3', 'v4.4'].every(r => v(snapshot({ web_release: 'v5.4', ruleset_version: r })).valid));
+  const calls = [];
+  let reply = { data: { captains: true, verdicts: true, captain_list: [] }, error: null };
+  const rpc = async (name, args) => {
+    calls.push([name, args]);
+    if (name === 'league_lookup') return { data: [{ league_id: LEAGUE, league_name: 'Sample League' }], error: null };
+    if (name === 'submit_league_trade') return { data: [{ trade_id: TRADE_ID, trade_number: 9, accepted_at: 't' }], error: null };
+    if (name === 'commissioner_league_teams') return { data: [], error: null };
+    return reply;
+  };
+  const session = await import('../supabase/functions/_shared/commissioner-session.ts');
+  const token = (await session.createCommissionerSession(SECRET, LEAGUE, NOW)).token;
+  const other = (await session.createCommissionerSession(SECRET, OTHER_LEAGUE, NOW)).token;
+  const owner = (await session.createCommissionerSession(SECRET, LEAGUE, NOW, 30, true)).token;
+  const deps = { rpc, secret: SECRET, nowSeconds: () => NOW, log: () => {} };
+  const send = async (override, d = deps) => { calls.length = 0; return json(await accept.handleAcceptTrade(post(leagueBody(override === undefined ? {} : { override })), d)); };
+  const sent = () => (calls.find(c => c[0] === 'submit_league_trade') || [])[1];
+
+  let r = await send(undefined);
+  check('no override: nothing extra is sent to the database', r.status === 200 && sent() && !('p_override_reason' in sent()));
+  r = await send({ token, commissioner_name: ' Commish ', reason: ' Done in Madden ' });
+  check('override: checked, trimmed and passed on', r.status === 200 && sent().p_override_reason === 'Done in Madden' && sent().p_override_by === 'Commish');
+  r = await send({ token: owner, commissioner_name: 'x', reason: 'r' });
+  check('override in Owner mode is recorded as the site owner', sent().p_override_by === 'Site owner');
+  const refused = [
+    ['a made-up token', { token: 'abc.def', commissioner_name: 'C', reason: 'r' }, 401],
+    ['no token', { commissioner_name: 'C', reason: 'r' }, 401],
+    ["another league's session", { token: other, commissioner_name: 'C', reason: 'r' }, 403],
+    ['no reason', { token, commissioner_name: 'C', reason: '  ' }, 400],
+    ['a reason over 500 characters', { token, commissioner_name: 'C', reason: 'x'.repeat(501) }, 400],
+    ['no name', { token, reason: 'r' }, 400],
+    ["the site owner's name", { token, commissioner_name: 'site  OWNER', reason: 'r' }, 400],
+    ['not an object', 'yes', 400],
+  ];
+  for (const [label, o, status] of refused) {
+    r = await send(o);
+    check(`override refused: ${label}`, r.status === status && !sent(), JSON.stringify(r));
+  }
+  r = await send({ token, commissioner_name: 'C', reason: 'r' }, { ...deps, nowSeconds: () => NOW + 3600 });
+  check('override refused: an expired session', r.status === 401 && !sent());
+  r = await send({ token, commissioner_name: 'C', reason: 'r' }, { ...deps, secret: undefined });
+  check('override refused: no secret configured', r.status === 500 && !sent());
+
+  const teams = async (b) => { calls.length = 0; return json(await handlers.handleCommissionerTeams(post({ token, ...b }), deps)); };
+  r = await teams({ action: 'LIST' });
+  check('team list carries the league rules', r.status === 200 && r.body.rules.captains === true);
+  reply = { data: null, error: { message: 'x' } };
+  r = await teams({ action: 'LIST' });
+  check('... and still loads if the rules fail', r.status === 200 && r.body.rules === null);
+  reply = { data: { captains: false, verdicts: true, captain_list: [] }, error: null };
+  r = await teams({ action: 'SET_RULES', captains: false, verdicts: true, commissioner_name: 'C' });
+  check('SET_RULES: saved for the session league', r.status === 200 && r.body.rules.verdicts === true && calls[0][0] === 'commissioner_set_league_rules' && calls[0][1].p_league_id === LEAGUE && calls[0][1].p_captains === false);
+  check('SET_RULES: needs on or off for both, and a name', (await teams({ action: 'SET_RULES', captains: 'yes', verdicts: true, commissioner_name: 'C' })).status === 400 && (await teams({ action: 'SET_RULES', captains: true, verdicts: true })).status === 400 && calls.length === 0);
+  r = await teams({ action: 'SET_CAPTAIN', team_id: TEAM_A, side: 'OFFENSE', roster_id: 101, commissioner_name: 'C' });
+  check('SET_CAPTAIN: passed on', r.status === 200 && calls[0][0] === 'commissioner_set_captain' && calls[0][1].p_roster_id === 101 && calls[0][1].p_reason === null);
+  await teams({ action: 'SET_CAPTAIN', team_id: TEAM_A, side: 'DEFENSE', roster_id: null, reason: ' typo ', commissioner_name: 'C' });
+  check('SET_CAPTAIN: emptying a spot sends the reason', calls[0][1].p_roster_id === null && calls[0][1].p_reason === 'typo');
+  for (const [label, b] of [['side', { side: 'KICKER' }], ['team', { team_id: 'x' }], ['player', { roster_id: '101' }], ['reason', { reason: 'x'.repeat(501) }]]) {
+    r = await teams({ action: 'SET_CAPTAIN', team_id: TEAM_A, side: 'OFFENSE', roster_id: 101, commissioner_name: 'C', ...b });
+    check(`SET_CAPTAIN: bad ${label} refused`, r.status === 400 && calls.length === 0);
+  }
+  reply = { data: null, error: { code: '22023', message: "A captain can't be replaced. To fix a mistake, add a reason." } };
+  r = await teams({ action: 'SET_CAPTAIN', team_id: TEAM_A, side: 'OFFENSE', roster_id: 102, commissioner_name: 'C' });
+  check("SET_CAPTAIN: the database's reason is shown", r.status === 400 && r.body.error.includes("can't be replaced"));
+  r = await json(await handlers.handleCommissionerTeams(post({ action: 'SET_RULES', captains: true, verdicts: true, commissioner_name: 'C' }), deps));
+  check('SET_RULES: needs a session', r.status === 401);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

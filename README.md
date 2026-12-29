@@ -2,7 +2,7 @@
 
 A web calculator for building and judging Player and Draft Pick trades in a Madden franchise league. League mode logs each league's trades for commissioner review. Practice mode is open to anyone.
 
-**Web Release:** v5.4  
+**Web Release:** v5.5  
 **Ruleset:** v5.3 (Ruleset v4.4 runs in shadow)  
 **Site:** https://bms70.github.io/madden-trade-calculator/  
 **Guide:** [Using the Calculator](https://github.com/bms70/madden-trade-calculator/wiki/Using-the-Calculator) on the wiki
@@ -15,7 +15,8 @@ Trading is difficult on purpose. The calculator teaches members to build fair tr
 
 | Web Release | Ruleset | Released | What changed |
 |---|---|---|---|
-| **v5.4** | **v5.3** | 2026-12-28 | Moving up to a top pick costs more the closer it gets to 1.01 |
+| **v5.5** | **v5.3** | 2026-12-29 | League rules: which verdicts a league allows, league votes and team captains; full team names |
+| v5.4 | v5.3 | 2026-12-28 | Moving up to a top pick costs more the closer it gets to 1.01 |
 | v5.3 | v5.2 | 2026-12-28 | One value per round for future draft picks |
 | v5.2 | v5.1 | 2026-12-26 | Cornerstones fade out by position over two years; Fair Trades tab; both roles required |
 | v5.1 | v5.0 | 2026-11-29 | Stale-export warnings, members' draft picks, whose pick it was, league feedback, Owner shadow tally |
@@ -53,9 +54,16 @@ Changes made between v5.2 and v5.3:
 3. Build the trade. Each box shows what that team **gives**. **Pick a player** fills a player from the league's latest export, and every field stays editable. Set each player's current and projected role yourself; there's no verdict until every player has both.
 4. Select **Submit to league** and enter your name.
 
-Trades are logged right away as **Unreviewed**. A trade that isn't FAIR can still be submitted, and it's flagged for the commissioner. **Trade History** shows the league's active trades with their review status.
+Trades are logged right away as **Unreviewed**. A trade that isn't FAIR can still be submitted, and it's flagged for the commissioner, unless the league has its own rules. **Trade History** shows the league's active trades with their review status.
 
 The calculator takes up to six assets a side and shows each asset's value, both package totals, the verdict, a Fairness Score, a suggested correction and eight Trade Intelligence reads.
+
+### League Rules
+
+A league can turn on its own trade rules. They never change a value or the verdict; they decide whether the trade is allowed. Both are off until the commissioner turns them on.
+
+- **Verdict rule** (user team vs CPU team): FAIR is allowed. QUESTIONABLE is allowed when it favors the CPU team, and needs a league vote when it favors the user team. UNFAIR and LEAGUE-BREAKING can't be submitted. Trades between two user teams are always allowed.
+- **Captain rule:** each user team's offensive and defensive captains can't be traded. A captain who re-signs is still a captain, and one who leaves isn't replaced.
 
 ### Commissioner
 
@@ -63,6 +71,7 @@ Each league has its own commissioner password. A session lasts 30 minutes, and 5
 
 - **Review queue** and **All trades:** mark a trade reviewed, correct it, or reverse it with a reason. Flags point out what to check, including three or more players marked as starters for the same new team. Nothing is erased; every version of a trade is kept.
 - **Teams**, **Draft picks** and **Exports:** who's human, who owns each pick, and which Snallabot export is current. After each draft, select **Draft complete**, then send a new export.
+- **League rules:** turn each rule on or off and set the captains. Votes are held outside the site: mark the trade **Vote passed**, or reverse it. While signed in, the commissioner can log a blocked trade with a reason.
 - **League activity**, **Shadow** and **Feedback:** unlogged roster moves, trades where the two rulesets disagree, and what members sent.
 - **Audit log:** every action, newest first.
 
@@ -99,7 +108,7 @@ Each trade keeps the ruleset it was submitted under, and its stored evaluation i
 | `valuation-v5.js` | Ruleset v5.3 engine; its switches also give v5.2, v5.1 and v5.0 |
 | `valuation.js` | Ruleset v4.4 engine. Frozen at the tag `ruleset-v4.4-baseline`; never edit it |
 | `calculator-ui.js` | The calculator and the saved trade snapshot |
-| `league-mode.js` | Practice / League switch, teams, player picker, submission, and the shadow result |
+| `league-mode.js` | Practice / League switch, teams, player picker, submission, league rules, and the shadow result |
 | `fair-trades.js` | The Fair Trades lessons and **Try it** |
 | `trade-history.js`, `commissioner.js`, `owner.js`, `feedback.js` | The other tabs and the feedback form |
 | `storage.js`, `supabase-config.js` | Calls to the backend, and its public settings |
@@ -130,7 +139,7 @@ node --experimental-strip-types tests/web-functions.test.mjs
 node --experimental-strip-types tests/snallabot-import-logic.test.mjs
 ```
 
-The `tests/*.test.py` files test the database. Run them against a scratch Postgres server, never the live project. Expected results are in `docs/validation/VALIDATION_v5.4.md`.
+The `tests/*.test.py` files test the database. Run them against a scratch Postgres server, never the live project. Expected results are in `docs/validation/VALIDATION_v5.5.md`.
 
 **Backend** (Windows PowerShell):
 
@@ -141,7 +150,7 @@ npx.cmd supabase functions deploy <name> --no-verify-jwt
 
 **Release order:** database, then functions, then the merge. `accept-trade` has to accept the new Web Release before the page starts sending it. Each release has a runbook in `docs/roadmap/v5/`.
 
-**Version numbers:** a major Web Release (v4.0, v5.0) changes the database, the saved trade format or adds a new mode. A minor one (v5.1 to v5.4) builds on what's there. Fixes don't get a new number.
+**Version numbers:** a major Web Release (v4.0, v5.0) changes the database, the saved trade format or adds a new mode. A minor one (v5.1 to v5.5) builds on what's there. Fixes don't get a new number.
 
 ---
 

@@ -6,9 +6,10 @@ import { trimmedString, uuidPattern } from "./http.ts";
 
 // Accepted Web Release / Ruleset pairs. Every accepted pair is a league
 // release (league fields required).
-//   v5.4 / v5.3   current site, a league on Ruleset v5.3 (the default)
-//   v5.4 / v5.2, v5.1, v5.0   current site, corrections of trades logged under them
-//   v5.4 / v4.4   current site, a league switched back to v4.4 in Owner mode,
+//   v5.5 / v5.3   current site, a league on Ruleset v5.3 (the default)
+//   v5.5 / v5.2, v5.1, v5.0   current site, corrections of trades logged under them
+//   v5.4          the site before v5.5, same rulesets (until the cleanup)
+//   v5.5 / v4.4   current site, a league switched back to v4.4 in Owner mode,
 //                 and corrections of trades logged under v4.4 (each trade is
 //                 corrected under its own ruleset). The database checks a new
 //                 submission's ruleset against the league's official one.
@@ -17,6 +18,7 @@ import { trimmedString, uuidPattern } from "./http.ts";
 // A page left open from before an update says "Unsupported Web Release
 // version"; the member reloads and submits again.
 export const SUPPORTED_RELEASES: Record<string, string[]> = {
+  "v5.5": ["v5.3", "v5.2", "v5.1", "v5.0", "v4.4"],
   "v5.4": ["v5.3", "v5.2", "v5.1", "v5.0", "v4.4"],
 };
 
