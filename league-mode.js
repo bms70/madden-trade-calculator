@@ -59,6 +59,7 @@
       edits: { A: null, B: null },  // { wins, losses, ties } typed by the member
       week: null        // week typed by the member (null = the export's)
     },
+    exportInfo: null,   // { leagueId, season, stage_index, week, received_at } of the export in use
     curve: {            // Web v4.5: the league's contract curve (Ruleset v5.0 shadow)
       leagueId: '',
       loading: false,
@@ -449,18 +450,48 @@
     };
   }
 
+  // Runs as soon as a league is entered: the rows also say which export the
+  // rosters and records come from (exportLine).
   async function loadPosture() {
-    if (!teamsReady() || !window.MaddenStorage?.leaguePostureInputs) return;
+    if (league.mode !== 'LEAGUE' || !league.entered || !window.MaddenStorage?.leaguePostureInputs) return;
     if (league.posture.leagueId === league.entered.id && (league.posture.loaded || league.posture.loading)) return;
     let entered = league.entered;
-    league.posture = { leagueId: entered.id, loaded: false, loading: true, error: '', rows: [], edits: { A: null, B: null }, week: null };
+    // Kept by reference: a correction may swap league.posture while this loads.
+    let mine = { leagueId: entered.id, loaded: false, loading: true, error: '', rows: [], edits: { A: null, B: null }, week: null };
+    league.posture = mine;
     let result = await window.MaddenStorage.leaguePostureInputs(entered.name);
-    if (league.entered !== entered) return;
-    league.posture.loading = false;
-    league.posture.loaded = true;
-    league.posture.rows = result.ok ? result.rows : [];
-    league.posture.error = result.ok ? '' : (result.error || 'Team records could not be loaded.');
+    if (league.entered !== entered || (league.posture !== mine && livePosture !== mine)) return;
+    mine.loading = false;
+    mine.loaded = true;
+    mine.rows = result.ok ? result.rows : [];
+    mine.error = result.ok ? '' : (result.error || 'Team records could not be loaded.');
+    let row = mine.rows[0];
+    league.exportInfo = row ? { leagueId: entered.id, season: row.season ?? null, stage_index: row.stage_index ?? null,
+      week: row.week ?? null, received_at: row.received_at ?? null } : null;
     refresh();
+  }
+
+  // The export behind the rosters and records, for example
+  // "Rosters: 2027 offseason, week 4 · received Dec 28". '' until it's known.
+  function exportLine(info) {
+    if (!info || !info.season) return '';
+    let part = info.stage_index === 0 ? 'preseason' : info.stage_index === 2 ? 'offseason' : 'season';
+    let received = info.received_at ? new Date(info.received_at) : null;
+    return `Rosters: ${info.season} ${part}${info.week == null ? '' : `, week ${info.week}`}` +
+      (received && !Number.isNaN(received.getTime())
+        ? ` · received ${received.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : '');
+  }
+
+  // After the commissioner marks another export current: read the league's
+  // rosters, records and export line again.
+  function reloadExport() {
+    if (!league.entered) return;
+    let live = livePosture || league.posture;
+    live.loaded = false;
+    live.loading = false;
+    league.rosters = {};
+    loadPosture();
+    if (teamsReady()) { loadRoster(league.teamA); loadRoster(league.teamB); }
   }
 
   function setPostureRecord(side, field, value) {
@@ -498,9 +529,9 @@
     let have = league.rosters[teamId];
     if (have && have.leagueId === league.entered.id && (have.loading || !have.error)) return;
     let entered = league.entered;
-    league.rosters[teamId] = { leagueId: entered.id, loading: true, error: '', players: [] };
+    let slot = league.rosters[teamId] = { leagueId: entered.id, loading: true, error: '', players: [] };
     let result = await window.MaddenStorage.leagueRosterPlayers(entered.name, teamId);
-    if (league.entered !== entered) return;
+    if (league.entered !== entered || league.rosters[teamId] !== slot) return;
     league.rosters[teamId] = { leagueId: entered.id, loading: false, error: result.ok ? '' : result.error,
       players: result.ok ? result.players.filter(p => p.calc_position) : [] };
     refresh();
@@ -786,6 +817,14 @@
 
     let status = q('#leagueStatus');
     if (status) status.textContent = barStatus();
+
+    let using = q('#leagueExport');
+    if (using) {
+      let info = isLeague && league.entered && league.exportInfo && league.exportInfo.leagueId === league.entered.id
+        ? league.exportInfo : null;
+      using.textContent = exportLine(info);
+      using.hidden = !using.textContent;
+    }
   }
 
   function refresh() {
@@ -857,6 +896,7 @@
       league.busy = false;
       refresh();
     }
+    loadPosture();
   }
 
   // Re-reads the entered league's teams (after a commissioner edit), keeping
@@ -894,6 +934,7 @@
     storageSet(STORE_MODE, league.mode);
     refresh();
     historyChanged();
+    loadPosture();
     if (league.mode === 'LEAGUE' && !league.entered) q('#leagueInput')?.focus();
   }
 
@@ -977,6 +1018,8 @@
     paintPicks,
     picksByTeam,
     loadPosture,
+    exportLine,
+    reloadExport,
     setPostureRecord,
     setPostureWeek,
     setCorrectionTrade,

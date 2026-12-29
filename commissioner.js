@@ -1269,6 +1269,7 @@
     for (let s of area.snapshots) s.isCurrent = s.snapshotId === saved.snapshotId;
     area.snapshotNotice = `Marked current: ${saved.season}, week ${saved.week}.`;
     renderSnapshots();
+    if (window.LeagueMode) window.LeagueMode.reloadExport();
     let picks = await window.MaddenStorage.commissionerPicks(area.session.token, area.session.leagueId);
     if (picks.ok) setPicks(picks.data);
     await loadAudit();
