@@ -19,6 +19,7 @@ Recorded 2026-12-26 (America/Chicago) on `release/web-v5.2`.
 | **Web v5.2 database (new, `tests/web-v5.2-db.test.py`)** | **24 / 24** |
 | Offseason records (`tests/offseason-posture-db.test.py`, 2026-12-26 posture fix) | 16 / 16 |
 | Contract curve refit method (`tests/contract-curve-refit-db.test.py`, 2026-12-26 fix) | 20 / 20 |
+| Large free-agent lists (`tests/import-speed-db.test.py`, 2026-12-28 fix) | 10 / 10 |
 | Every earlier database suite | all PASS |
 
 **On league data (season 2027, week 20 export):**
