@@ -801,7 +801,10 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     const a = () => vr('JSON.stringify({ pick: __a.pick, timing: __a.timing, n: __a.pick_number })');
     vr("setPickPart(__a, 'round', '2'); setPickPart(__a, 'pick_number', '14');");
     check('round 2, pick 14 -> Mid 2nd, number kept', a() === JSON.stringify({ pick: 'Mid 2nd', timing: 'Current draft', n: '14' }));
-    check('card title shows the actual pick', vr('pickTitle(__a)') === 'Pick 2.14');
+    check('card title shows the actual pick', vr('pickTitle(__a)') === 'Round 2 Pick 46');
+    check('pick names count through the draft', vr("[pickName(1, 1), pickName(1, 32), pickName(2, 1), pickName(3, 1), pickName(7, 32)].join()") === 'Round 1 Pick 1,Round 1 Pick 32,Round 2 Pick 33,Round 3 Pick 65,Round 7 Pick 224');
+    check('the round 2 list runs 33 to 64 and still saves 1 to 32', vr('pickFieldsHtml(__a)').includes('<option value="1">Pick 33</option>') && vr('pickFieldsHtml(__a)').includes('<option value="14" selected>Pick 46</option>') && vr('pickFieldsHtml(__a)').includes('<option value="32">Pick 64</option>'));
+    check('an older trade with an exact 1st uses the same name', vr("historyAssetLabel({ type: 'Draft Pick', pick: '1.14', timing: 'Current draft' })") === 'Round 1 Pick 14');
     check('snapshot keeps pick_number 14 and the v4.4 label', vr('JSON.stringify(snapshotAsset(Object.assign({ value: 1 }, __a)))').includes('"pick":"Mid 2nd"') && vr('snapshotAsset(Object.assign({ value: 1 }, __a)).pick_number') === 14);
     vr("setPickPart(__a, 'timing', 'Next year');");
     check('to next year: tier from the pick number, no number', a() === JSON.stringify({ pick: 'Mid 2nd', timing: 'Next year', n: '' }) && vr('snapshotAsset(Object.assign({ value: 1 }, __a)).pick_number') === null);
@@ -831,13 +834,13 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     check('v5.2: correcting a v5.1 trade still offers Projected', vr('pickFieldsHtml(__a)').includes('Projected'));
     vr("Ruleset.state.correction = null;");
     check('history: a v5.2 trade names the round; older trades keep their label', vr("historyAssetLabel({ type: 'Draft Pick', pick: 'Mid 2nd', timing: 'Next year', pick_origin: { year: 2029, original: 'KC' } }, 'v5.2')") === "2nd (2029, KC's pick)" && vr("historyAssetLabel({ type: 'Draft Pick', pick: 'Future 1st - Unknown', timing: 'Next year' }, 'v5.2')") === 'Future 1st'
-      && vr("historyAssetLabel({ type: 'Draft Pick', pick: 'Late 3rd', timing: 'Two years away' }, 'v4.4')") === 'Late 3rd' && vr("historyAssetLabel({ type: 'Draft Pick', pick: 'Mid 2nd', timing: 'Current draft', pick_number: 14 }, 'v5.2')") === 'Pick 2.14');
+      && vr("historyAssetLabel({ type: 'Draft Pick', pick: 'Late 3rd', timing: 'Two years away' }, 'v4.4')") === 'Late 3rd' && vr("historyAssetLabel({ type: 'Draft Pick', pick: 'Mid 2nd', timing: 'Current draft', pick_number: 14 }, 'v5.2')") === 'Round 2 Pick 46');
     vr("setPickPart(__a, 'timing', 'Current draft'); setPickPart(__a, 'round', '1'); setPickPart(__a, 'pick_number', '9');");
     const html2 = vr("pickFieldsHtml(__a)");
     check('current round 1: Pick number 1-32 with 9 selected', html2.includes('Pick number') && (html2.match(/<option value="\d+"/g) || []).length === 7 + 32 && html2.includes('value="9" selected'));
     check('old labels load: "Mid 2nd" current -> pick 11, "1.05" -> pick 5', vr("pickParts({ pick: 'Mid 2nd', timing: 'Current draft' }).number") === 11 && vr("pickParts({ pick: '1.05', timing: 'Two years away' }).number") === 5);
     check('a saved number outside its tier is ignored', vr("pickParts({ pick: 'Early 2nd', timing: 'Current draft', pick_number: '25' }).number") === 1);
-    check('history shows "Pick 2.14" for a numbered current pick', vr("historyAssetLabel({ type: 'Draft Pick', pick: 'Mid 2nd', timing: 'Current draft', pick_number: 14 })") === 'Pick 2.14' && vr("historyAssetLabel({ type: 'Draft Pick', pick: 'Mid 2nd', timing: 'Next year', pick_number: null })") === 'Mid 2nd' && vr("historyAssetLabel({ type: 'Draft Pick', pick: '1.03', timing: 'Current draft' })") === '1.03');
+    check('history shows "Round 2 Pick 46" for a numbered current pick', vr("historyAssetLabel({ type: 'Draft Pick', pick: 'Mid 2nd', timing: 'Current draft', pick_number: 14 })") === 'Round 2 Pick 46' && vr("historyAssetLabel({ type: 'Draft Pick', pick: 'Mid 2nd', timing: 'Next year', pick_number: null })") === 'Mid 2nd' && vr("historyAssetLabel({ type: 'Draft Pick', pick: '1.03', timing: 'Current draft' })") === 'Round 1 Pick 3');
   }
 
   // -------------------------------------------------------------------------
@@ -1497,7 +1500,7 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
     // Trade History: where a tracked pick came from.
     const lbl = a => vm.runInContext(`historyPickLabel(${JSON.stringify(a)})`, vw.ctx);
     check('v5.1 history: a tracked pick names its original team', lbl({ pick: 'Mid 2nd', timing: 'Next year', pick_origin: { year: 2029, round: 2, original: 'KC', own: false } }) === "Mid 2nd (2029, KC's pick)"
-      && lbl({ pick: '2nd', timing: 'Current draft', pick_number: 14, pick_origin: { year: 2028, original: 'DAL', own: true } }) === "Pick 2.14 (2028, DAL's pick)"
+      && lbl({ pick: '2nd', timing: 'Current draft', pick_number: 14, pick_origin: { year: 2028, original: 'DAL', own: true } }) === "Round 2 Pick 46 (2028, DAL's pick)"
       && lbl({ pick: 'Late 3rd', timing: 'Next year' }) === 'Late 3rd');
   }
 
