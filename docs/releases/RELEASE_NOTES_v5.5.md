@@ -40,3 +40,4 @@ A trade that needs a vote can be submitted. Trade History shows **Waiting for le
 ## Updates since release
 
 - **Browser tab icon** (2026-12-29): the site has its own icon in the browser tab, and on the Home Screen when saved from a phone. Page only.
+- **Pick names** (2027-01-01): a current-draft pick shows its round and its number in the whole draft, so the first pick of round 2 is **Round 2 Pick 33** instead of Pick 2.01. Calculator, Trade History, Commissioner, Fair Trades, How to Use and Rules. Display only: values, saved trades and the database are unchanged. Page only.

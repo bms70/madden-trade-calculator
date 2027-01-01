@@ -6,7 +6,7 @@
     <title>Madden League Trade Calculator</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="stylesheet" href="styles.css?v=5.5.1">
+    <link rel="stylesheet" href="styles.css?v=5.5.2">
   </head>
   <body>
     <header class="top">
@@ -253,7 +253,8 @@
             <ul>
               <li><b>Timing:</b> Current draft, Next year, or Two years away.</li>
               <li><b>Round:</b> 1 to 7.</li>
-              <li><b>Current draft:</b> choose the <b>Pick number</b> (1–32), as Madden shows it. A 1st-round pick is
+              <li><b>Current draft:</b> choose the <b>Pick number</b>, counted through the whole draft: round 1 is
+                picks 1 to 32, round 2 is 33 to 64, and so on. A 1st-round pick is
                 valued at its exact slot. Under Ruleset v5.3, 2nd and 3rd-round picks are too; under v4.4 they
                 count as Early (picks 1–10), Mid (11–21) or Late (22–32). Rounds 4–7 have one value per
                 round.</li>
@@ -332,7 +333,7 @@
               within 5% of each other, so it's treated as a straight swap and the 5% window applies.</p>
             <p><b>Draft-only:</b> the stronger pick can trigger 1.15x, 1.08x, 1.04x, or 1.00x protection with
               the 5% acceptance window.</p>
-            <p><b>Moving up to a top pick</b> (1.01 to 1.15): the team moving up pays a set price, with or without
+            <p><b>Moving up to a top pick</b> (picks 1 to 15): the team moving up pays a set price, with or without
               players in the deal. See <b>Moving Up to a Top Pick</b> on the Rules tab.</p>
           </div>
           <div class="rulecard">
@@ -482,8 +483,8 @@
             <h2>Draft Pick Values</h2>
             <p>Current first-round values:</p>
             <div class="picks" id="pickGrid"></div>
-            <p><b>2nds and 3rds</b> are valued by pick: 2.01 = 47 down to 2.32 = 31, and 3.01 = 18 down to
-              3.32 = 13.<br>
+            <p><b>2nds and 3rds</b> are valued by pick: pick 33 = 47 down to pick 64 = 31, and pick 65 = 18
+              down to pick 96 = 13.<br>
               <b>4th/5th/6th/7th:</b> 8/5/3/1.<br><b>Future picks</b> (before timing) are worth the
               average of their round: 1st 79.6 · 2nd 38.5 · 3rd 15.4 · 4th to 7th as above.</p>
             <p>After timing, next year / two years away: 1st 67.6 / 57.5 · 2nd 32.7 / 27.8 · 3rd 13.1 / 11.1.</p>
@@ -503,32 +504,32 @@
           <div class="rulecard">
             <h2>Draft Trade-Ups</h2>
             <ul>
-              <li>Meaningful trade-up to 1.16 or later: 1.04x.</li>
+              <li>Meaningful trade-up to pick 16 or later: 1.04x.</li>
               <li>Near-lateral: 1.00x.</li>
-              <li>1.01 to 1.15: see <b>Moving Up to a Top Pick</b>.</li>
+              <li>Picks 1 to 15: see <b>Moving Up to a Top Pick</b>.</li>
             </ul>
             <p>Draft-only FAIR treatment uses a 5% target window, give or take 1.5 points. When a CPU team is the one
-              moving up, it pays 1.15x for 1.01, 1.08x for 1.02-1.03 and 1.04x for the rest.</p>
+              moving up, it pays 1.15x for pick 1, 1.08x for picks 2-3 and 1.04x for the rest.</p>
           </div>
           <div class="rulecard" id="toppicks">
             <h2>Moving Up to a Top Pick</h2>
             <p>When a human team trades up to one of the first 15 picks, it pays more than the pick's value. The
-              closer to 1.01, the more it costs:</p>
+              closer to pick 1, the more it costs:</p>
             <ul>
-              <li>1.01: 1.60x, and always well above your own 1st.</li>
-              <li>1.02-1.03: 1.50x.</li>
-              <li>1.04-1.05: 1.35x.</li>
-              <li>1.06-1.07: 1.25x.</li>
-              <li>1.08-1.10: 1.15x.</li>
-              <li>1.11-1.15: eases down to the normal rules at 1.16.</li>
+              <li>Pick 1: 1.60x, and always well above your own 1st.</li>
+              <li>Picks 2-3: 1.50x.</li>
+              <li>Picks 4-5: 1.35x.</li>
+              <li>Picks 6-7: 1.25x.</li>
+              <li>Picks 8-10: 1.15x.</li>
+              <li>Picks 11-15: eases down to the normal rules at pick 16.</li>
             </ul>
-            <p>For 1.01 to 1.10, what you offer counts like this:</p>
+            <p>For picks 1 to 10, what you offer counts like this:</p>
             <ul>
               <li><b>Picks</b> count in full.</li>
               <li><b>Stars</b> (a cornerstone still in his prime) count in full.</li>
               <li><b>Other players</b> count for a little less, and less again as they get older than 25. Together
                 they cover at most half of the extra cost, so picks have to cover the rest.</li>
-              <li><b>1.01 to 1.03</b> also need a second 1st-round pick, unless you're giving up a star.</li>
+              <li><b>Picks 1 to 3</b> also need a second 1st-round pick, unless you're giving up a star.</li>
               <li><b>Elite players</b> (a 95+ cornerstone worth at least as much as the pick) are the exception:
                 the normal player rules apply.</li>
             </ul>
@@ -899,18 +900,18 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=5.5.1"></script>
-    <script src="./storage.js?v=5.5.1"></script>
-    <script src="./theme.js?v=5.5.1"></script>
-    <script src="./valuation.js?v=5.5.1"></script>
-    <script src="./valuation-v5.js?v=5.5.1"></script>
-    <script src="./league-mode.js?v=5.5.1"></script>
-    <script src="./ruleset.js?v=5.5.1"></script>
-    <script src="./calculator-ui.js?v=5.5.1"></script>
-    <script src="./fair-trades.js?v=5.5.1"></script>
-    <script src="./trade-history.js?v=5.5.1"></script>
-    <script src="./commissioner.js?v=5.5.1"></script>
-    <script src="./owner.js?v=5.5.1"></script>
-    <script src="./feedback.js?v=5.5.1"></script>
+    <script src="./supabase-config.js?v=5.5.2"></script>
+    <script src="./storage.js?v=5.5.2"></script>
+    <script src="./theme.js?v=5.5.2"></script>
+    <script src="./valuation.js?v=5.5.2"></script>
+    <script src="./valuation-v5.js?v=5.5.2"></script>
+    <script src="./league-mode.js?v=5.5.2"></script>
+    <script src="./ruleset.js?v=5.5.2"></script>
+    <script src="./calculator-ui.js?v=5.5.2"></script>
+    <script src="./fair-trades.js?v=5.5.2"></script>
+    <script src="./trade-history.js?v=5.5.2"></script>
+    <script src="./commissioner.js?v=5.5.2"></script>
+    <script src="./owner.js?v=5.5.2"></script>
+    <script src="./feedback.js?v=5.5.2"></script>
   </body>
 </html>

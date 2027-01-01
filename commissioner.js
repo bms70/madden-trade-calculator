@@ -673,8 +673,7 @@
 
   function assetName(a, ruleset) {
     if (!a) return '';
-    if (a.type === 'Draft Pick' && a.timing && a.timing !== 'Current draft') return [historyAssetLabel({ ...a, pick_origin: null }, ruleset), a.timing].join(', ');
-    if (a.type === 'Draft Pick') return [a.pick_number && a.timing === 'Current draft' ? `${a.pick} (#${a.pick_number})` : a.pick, a.timing].filter(Boolean).join(', ');
+    if (a.type === 'Draft Pick') return [historyAssetLabel({ ...a, pick_origin: null }, ruleset), a.timing].filter(Boolean).join(', ');
     return `${a.name || 'Player'} (${[a.pos, a.ovr].filter(Boolean).join(' ')}${a.age ? `, ${a.age}` : ''})`;
   }
 

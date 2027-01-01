@@ -184,12 +184,23 @@ function setPickPart(a,k,value) {
   a.pick_number=p.timing==='Current draft'?String(p.number):'';
 }
 
-// "Pick 2.14" (current draft) or the label ("Future 1st", "2nd", "5th"; with
+// How a current-draft pick is shown: its round and its number in the whole draft,
+// so the first pick of round 2 is "Round 2 Pick 33". Display only: pick_number
+// (1-32 within the round) and the value key stay as they are.
+function overallPick(round,number) {
+  return (round-1)*32+Number(number)
+}
+
+function pickName(round,number) {
+  return `Round ${round} Pick ${overallPick(round,number)}`
+}
+
+// "Round 2 Pick 46" (current draft) or the label ("Future 1st", "2nd", "5th"; with
 // Early / Mid / Late under a ruleset before v5.2).
 function pickTitle(a) {
   let p=pickParts(a);
   if(flatFuture(a))return `${p.round===1?'Future ':''}${ordinalRound(p.round)}`;
-  return p.timing==='Current draft'?`Pick ${p.round}.${pad2(p.number)}`:pickLabelFor(p)
+  return p.timing==='Current draft'?pickName(p.round,p.number):pickLabelFor(p)
 }
 
 function pickFieldsHtml(a) {
@@ -198,7 +209,7 @@ function pickFieldsHtml(a) {
     html=`<label>Timing${sel('timing',PICK_TIMINGS.map(t=>[t,t]),p.timing)}</label>`+
       `<label>Round${sel('round',[1,2,3,4,5,6,7].map(r=>[r,`Round ${r}`]),p.round)}</label>`;
   if(p.timing==='Current draft') {
-    html+=`<label>Pick number${sel('pick_number',Array.from({length:32},(_,i)=>[i+1,`Pick ${i+1}`]),p.number)}</label>`;
+    html+=`<label>Pick number${sel('pick_number',Array.from({length:32},(_,i)=>[i+1,`Pick ${overallPick(p.round,i+1)}`]),p.number)}</label>`;
   } else if(p.round<=3&&!flatFuture(a)) {
     let tiers=p.round===1?['Early','Mid','Late','Unknown']:['Early','Mid','Late'];
     html+=`<label>Projected${sel('tier',tiers.map(t=>[t,t]),p.tier)}</label>`;
@@ -1001,7 +1012,7 @@ if(themeToggle) {
 // Rules tab: Ruleset v5 first-round values (1.17-1.32 differ from v4.4).
 $('#pickGrid').innerHTML=Object.entries(PICK_VALUES).filter(([k])=>k.startsWith('1.')).map(([k,v])=> {
   let v5=window.ValuationV5?window.ValuationV5.pickBase({type:'Draft Pick',pick:k,timing:'Current draft'},{}):v;
-  return `<div class="pill"><b>${k}</b> = ${Math.round(v5*10)/10}</div>`;
+  return `<div class="pill"><b>Pick ${Number(k.slice(2))}</b> = ${Math.round(v5*10)/10}</div>`;
 }).join('');
 
 if(window.LeagueMode)window.LeagueMode.init();

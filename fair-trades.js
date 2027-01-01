@@ -48,7 +48,7 @@
       verdict: 'LEAGUE-BREAKING',
       why: "Each extra player counts for less than the one before him, and a young Superstar costs extra. Even six of them aren't close.",
       fair: [pick('1.12', 12), pick('Mid 2nd', 16)],
-      fairText: 'Pick 1.12 and pick 2.16',
+      fairText: 'Round 1 Pick 12 and Round 2 Pick 48',
       hint: 'Swap the pile for one big piece, like a first-round pick, then add something small.'
     },
     {
@@ -74,7 +74,7 @@
       verdict: 'UNFAIR',
       why: 'Picks after round 3 are worth very little, and stacking them makes each one count for less.',
       fair: [pick('Mid 3rd', 12), pick('4th', 16)],
-      fairText: 'Pick 3.12 and a 4th-round pick',
+      fairText: 'Round 3 Pick 76 and a 4th-round pick',
       hint: 'Trade the pile for one better pick. Try the 3rd round.'
     },
     {
@@ -83,11 +83,11 @@
       want: back,
       wantText: '82 OVR Star HB, age 24',
       bad: [pick('1.28', 28)],
-      badText: 'Pick 1.28',
+      badText: 'Round 1 Pick 28',
       verdict: 'LEAGUE-BREAKING',
       why: 'A fair price has a ceiling. Even a late 1st is far more than this back is worth, so the trade favors the other team.',
       fair: [pick('Mid 2nd', 16)],
-      fairText: 'Pick 2.16',
+      fairText: 'Round 2 Pick 48',
       hint: "You're giving too much. Look at a 2nd-round pick instead."
     }
   ];

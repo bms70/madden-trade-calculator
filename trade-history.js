@@ -115,7 +115,8 @@ function formatHistoryDate(value) {
   return date.toLocaleString();
 }
 
-// Web v3.1: a current-draft pick with its actual number reads "Pick 2.14".
+// Web v3.1: a current-draft pick with its actual number reads "Round 2 Pick 46"
+// (its number in the whole draft).
 // Web v5.1: a tracked pick also says whose it was: "Mid 2nd (2029, KC's pick)".
 // Ruleset v5.2: a future 1st, 2nd or 3rd has one value, so it's named by round
 // only: "2nd (2029, KC's pick)". Earlier trades keep their Early / Mid / Late.
@@ -126,8 +127,11 @@ function historyPickLabel(asset,ruleset) {
   if(round&&round<=3&&(asset.timing||'Current draft')!=='Current draft'&&ruleset&&window.Ruleset?.oneFutureValue(ruleset)) {
     label=['Future 1st','2nd','3rd'][round-1];
   }
-  if(Number.isInteger(n)&&n>=1&&n<=32&&round&&(asset.timing||'Current draft')==='Current draft') {
-    label=`Pick ${round}.${String(n).padStart(2,'0')}`;
+  // Trades from before pick numbers still name an exact 1st ("1.14").
+  let exact=/^1\.(\d{2})$/.exec(label);
+  if((asset.timing||'Current draft')==='Current draft') {
+    if(Number.isInteger(n)&&n>=1&&n<=32&&round)label=pickName(round,n);
+    else if(exact)label=pickName(1,Number(exact[1]));
   }
   let origin=asset.pick_origin;
   if(origin&&typeof origin==='object'&&origin.original) {
