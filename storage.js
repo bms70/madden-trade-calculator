@@ -141,6 +141,9 @@
         return { ok: false, players: [], error: message };
       },
 
+      leagueContractCurves: async function () {
+        return { ok: false, curves: [] };
+      },
       leagueContractCurve: async function () {
         return { ok: false, id: null, curve: null };
       },
@@ -467,6 +470,22 @@
     } catch (error) {
       console.error('Contract curve connection failed:', error);
       return { ok: false, id: null, curve: null };
+    }
+  }
+
+  // Every contract curve the league has used, oldest first: { ok, curves: [{ id, fittedAt, curve }] }.
+  // The Shadow list compares an older trade on the curve it was judged with.
+  async function leagueContractCurves(name) {
+    try {
+      const { data, error } = await client.rpc('league_contract_curves', { p_name: String(name || '').trim() });
+      if (error) {
+        console.error('Contract curves failed:', error);
+        return { ok: false, curves: [] };
+      }
+      return { ok: true, curves: (Array.isArray(data) ? data : []).map(r => ({ id: r.curve_id, fittedAt: r.fitted_at, curve: r.curve })) };
+    } catch (error) {
+      console.error('Contract curves connection failed:', error);
+      return { ok: false, curves: [] };
     }
   }
 
@@ -883,6 +902,7 @@
     playerCandidates,
     linkTradePlayer,
     leagueContractCurve,
+    leagueContractCurves,
     leagueRosterPlayers,
     commissionerShadow,
     shadowCall,

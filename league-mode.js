@@ -718,8 +718,8 @@
 
   // The compact shadow result for a trade. sides = { A, B }: the calculator's
   // assets; posture = the FYI snapshot shown (or stored) with the trade;
-  // ruleset = the ruleset to run in shadow (the one that isn't official:
-  // v4.4 when a v5 ruleset is official). official = the ruleset it's compared
+  // ruleset = the ruleset to run in shadow (Ruleset.other: the one before the
+  // latest, or the latest for an older one). official = the ruleset it's compared
   // with (the page's official one unless given).
   function buildShadow(sides, posture, curve, ruleset, official) {
     try {

@@ -18,7 +18,7 @@
  * handled mark; trades to check, with player linking) and a "Posture
  * warning" flag in the review queue.
  *
- * Web v4.5: Shadow (v4.4 next to Ruleset v5): trades where the
+ * Web v4.5: Shadow (another ruleset next to the trade's own): trades where the
  * two disagree, what drove it, a call per trade (v4.4 right / v5 right /
  * neither), the Gate D tally, and Recompute (older trades, after a correction
  * or a refit). A saved correction recomputes its trade's shadow.
@@ -195,7 +195,7 @@
     }
     // v4.5: the shadow ruleset gave a different verdict (information only).
     let shadowRow = area.shadow && area.shadow.trades.find(t => String(t.tradeId) === String(trade.id));
-    if (shadowRow && shadowInfo(shadowRow).verdictDiffers) flags.push(`${shadowRow.shadow.ruleset || 'v5.0'} differs (${shadowRow.shadow.verdict})`);
+    if (shadowRow && shadowInfo(shadowRow).verdictDiffers) flags.push(`${shadowRulesetOf(shadowRow)} differs (${shadowRow.shadow.verdict})`);
     return flags;
   }
 
@@ -471,7 +471,7 @@
     text('#commQueueStatus', 'Loading trades...');
     text('#commAuditStatus', 'Loading the audit log...');
 
-    let [history, audit, teams, picks, snapshots, activity, shadow, curve, feedback] = await Promise.all([
+    let [history, audit, teams, picks, snapshots, activity, shadow, curve, curves, feedback] = await Promise.all([
       window.MaddenStorage.leagueHistory(league.name),
       window.MaddenStorage.commissionerAuditLog(token, league.id),
       window.MaddenStorage.commissionerTeams(token, league.id),
@@ -480,6 +480,7 @@
       window.MaddenStorage.commissionerActivity(token, league.id),
       window.MaddenStorage.commissionerShadow(token, league.id),
       window.MaddenStorage.leagueContractCurve(league.name),
+      window.MaddenStorage.leagueContractCurves ? window.MaddenStorage.leagueContractCurves(league.name) : Promise.resolve({ ok: false, curves: [] }),
       window.MaddenStorage.commissionerFeedback
         ? window.MaddenStorage.commissionerFeedback(token, league.id)
         : Promise.resolve({ ok: true, data: { feedback: [] } })
@@ -537,6 +538,7 @@
 
     if (!sessionValid()) return;
     area.curve = curve && curve.ok ? { id: curve.id, curve: curve.curve } : null;
+    area.curves = curves && curves.ok ? curves.curves : [];
     if (shadow.ok) {
       setShadow(shadow.data);
     } else {
@@ -609,16 +611,31 @@
   }
 
   // --------------------------------------------------------------------------
-  // Shadow (v4.5): Ruleset v4.4 next to Ruleset v5
+  // Shadow (v4.5): another ruleset next to the trade's own. A trade on the latest
+  // ruleset is compared with the one before it; an older trade with the latest.
   // --------------------------------------------------------------------------
 
   const isV5 = r => /^v5\./.test(r || '');
-  // The two rulesets a row compares: its own and the shadow's.
-  function v5NameOf(t) {
-    return isV5(t.rulesetVersion) ? t.rulesetVersion : (t.shadow && t.shadow.ruleset) || 'v5.0';
+  // A trade's own ruleset (v4.2 and earlier count as v4.4, as in corrections).
+  function ownRulesetOf(t) {
+    return isV5(t.rulesetVersion) ? t.rulesetVersion : 'v4.4';
+  }
+  function shadowRulesetOf(t) {
+    return window.Ruleset.other(ownRulesetOf(t));
+  }
+  // The two rulesets a row compares, older first.
+  function pairOf(t) {
+    let own = ownRulesetOf(t), other = shadowRulesetOf(t), at = r => window.Ruleset.RULESETS.indexOf(r);
+    return at(own) < at(other) ? { older: own, newer: other, ownNewer: false } : { older: other, newer: own, ownNewer: true };
   }
 
-  const CALLS = { V44_RIGHT: 'v4.4 right', V5_RIGHT: 'v5 right', NEITHER: 'Neither' };
+  // Stored names: V44_RIGHT is the older ruleset of the two, V5_RIGHT the newer.
+  function callText(call, pair) {
+    if (call === 'NEITHER') return pair ? 'Neither' : 'neither';
+    let newer = call === 'V5_RIGHT';
+    return pair ? `${newer ? pair.newer : pair.older} right` : `${newer ? 'newer' : 'older'} rules right`;
+  }
+  const CALLS = ['V44_RIGHT', 'V5_RIGHT', 'NEITHER'];
   const DRIVER_NAMES = { posture: 'posture', ls: 'long snapper', picks: 'pick values', durability: 'durability',
     aging: 'aging', contract: 'contract', verdict: 'verdict rule', cornerstone: 'cornerstone age', futurePicks: 'future pick values', topPicks: 'top-pick price' };
   const MOVED = 0.02;     // a distance change of 2 points or more counts as a disagreement
@@ -645,17 +662,15 @@
   function shadowInfo(t) {
     let c = shadowControls(t);
     let s = t.shadow;
-    let current = !!s && Number(s.revision) === Number(t.currentRevision);
+    // A result made against another ruleset (v4.4, before 2027) doesn't count: recompute it.
+    let fresh = !!s && Number(s.revision) === Number(t.currentRevision);
+    let current = fresh && (s.ruleset || 'v5.0') === shadowRulesetOf(t);
     let humanCpu = (c.A === 'USER' && c.B === 'CPU') || (c.A === 'CPU' && c.B === 'USER');
     let twoHumans = c.A === 'USER' && c.B === 'USER';
     let verdictDiffers = current && s.verdict !== t.verdict;
     let moved = current ? Math.abs(balance(s.A.adj, s.B.adj) - balance(t.userAdjustedValue, t.cpuAdjustedValue)) : 0;
-    let want = shadowRulesetOf(t);
-    let wantEngine = want === 'v4.4' || window.ValuationV5 ? want : s && s.engine;
-    let outdated = current && ((s.ruleset || 'v5.0') !== want || s.engine !== wantEngine ||
-      (isV5(want) && area.curve && s.curve_id !== area.curve.id));
-    return { controls: c, current, humanCpu, twoHumans, verdictDiffers, moved,
-      disagree: current && (verdictDiffers || moved >= MOVED - 1e-9), outdated };
+    return { controls: c, current, fresh, humanCpu, twoHumans, verdictDiffers, moved,
+      disagree: current && (verdictDiffers || moved >= MOVED - 1e-9) };
   }
 
   function sideLabel(t, side, c) {
@@ -678,54 +693,50 @@
   }
 
   function shadowDetails(t) {
-    let s = t.shadow;
+    let s = shadowInfo(t).current ? t.shadow : null, pair = pairOf(t);
     let rows = [];
     // "Gives" layout: the submitting team's side first, listing what it gives (side B).
     for (let [side, list] of [['B', t.cpuTeamAssets], ['A', t.userTeamAssets]]) {
       (Array.isArray(list) ? list : []).forEach((a, i) => {
         let own = Number(a.value), other = s && s.assets && s.assets[side] ? Number(s.assets[side][i]) : NaN;
-        let v5Official = isV5(t.rulesetVersion);
-        let v44 = v5Official ? other : own, v5 = v5Official ? own : other;
-        rows.push(`<tr><td>${esc(side === 'A' ? t.otherTeam : t.submittingTeam)}</td><td>${esc(assetName(a, t.rulesetVersion))}</td><td class="num">${Number.isFinite(v44) ? v44.toFixed(2) : ''}</td><td class="num">${Number.isFinite(v5) ? v5.toFixed(2) : ''}</td></tr>`);
+        let [older, newer] = pair.ownNewer ? [other, own] : [own, other];
+        rows.push(`<tr><td>${esc(side === 'A' ? t.otherTeam : t.submittingTeam)}</td><td>${esc(assetName(a, t.rulesetVersion))}</td><td class="num">${Number.isFinite(older) ? older.toFixed(2) : ''}</td><td class="num">${Number.isFinite(newer) ? newer.toFixed(2) : ''}</td></tr>`);
       });
     }
-    let pair = (a, b) => `${Number(a).toFixed(2)} / ${Number(b).toFixed(2)}`;
-    let own = pair(t.cpuAdjustedValue, t.userAdjustedValue), other = s ? pair(s.B.adj, s.A.adj) : '';
-    let v5Official = isV5(t.rulesetVersion);
-    let totals = s ? `<tr class="comm-shadow-total"><td colspan="2">Adjusted: ${esc(t.submittingTeam)} / ${esc(t.otherTeam)} gives</td><td class="num">${v5Official ? other : own}</td><td class="num">${v5Official ? own : other}</td></tr>` : '';
-    return `<table class="comm-shadow-table"><thead><tr><th>Given by</th><th>Asset</th><th class="num">v4.4</th><th class="num">${esc(v5NameOf(t))}</th></tr></thead><tbody>${rows.join('')}${totals}</tbody></table>`;
+    let both = (a, b) => `${Number(a).toFixed(2)} / ${Number(b).toFixed(2)}`;
+    let own = both(t.cpuAdjustedValue, t.userAdjustedValue), other = s ? both(s.B.adj, s.A.adj) : '';
+    let totals = s ? `<tr class="comm-shadow-total"><td colspan="2">Adjusted: ${esc(t.submittingTeam)} / ${esc(t.otherTeam)} gives</td><td class="num">${pair.ownNewer ? other : own}</td><td class="num">${pair.ownNewer ? own : other}</td></tr>` : '';
+    return `<table class="comm-shadow-table"><thead><tr><th>Given by</th><th>Asset</th><th class="num">${esc(pair.older)}</th><th class="num">${esc(pair.newer)}</th></tr></thead><tbody>${rows.join('')}${totals}</tbody></table>`;
   }
 
   function shadowLine(t) {
     let info = shadowInfo(t), s = t.shadow, c = info.controls, id = attr(t.tradeId);
     let head = `<b>Trade #${esc(t.tradeNumber)}</b> ${esc(sideLabel(t, 'A', c))} ⇄ ${esc(sideLabel(t, 'B', c))}`;
-    let result;
+    let result, pair = pairOf(t);
     if (!info.current) {
-      let own = isV5(t.rulesetVersion) ? t.rulesetVersion : 'v4.4', want = shadowRulesetOf(t);
-      result = s ? `${own} ${esc(t.verdict)} (official) · the ${want} result is for an earlier version of this trade: recompute it.` : `${own} ${esc(t.verdict)} (official) · no ${want} result yet: recompute it.`;
+      let own = ownRulesetOf(t), want = shadowRulesetOf(t);
+      let why = s && !info.fresh ? `the ${want} result is for an earlier version of this trade` : `no ${want} result yet`;
+      result = `${own} ${esc(t.verdict)} (official) · ${why}: recompute it.`;
     } else {
-      let v5Official = isV5(t.rulesetVersion);
-      let b44 = v5Official ? balance(s.A.adj, s.B.adj) : balance(t.userAdjustedValue, t.cpuAdjustedValue);
-      let b5 = v5Official ? balance(t.userAdjustedValue, t.cpuAdjustedValue) : balance(s.A.adj, s.B.adj);
-      let toward = b5 > b44 ? t.submittingTeam : t.otherTeam;
-      let moved = !info.verdictDiffers && info.moved >= MOVED ? ` · ${v5NameOf(t)} moves the balance ${(info.moved * 100).toFixed(1)}% toward ${esc(toward)}` : '';
-      let shadowText = esc(verdictText(s.verdict, s.distance, s.favored, t, c));
-      result = v5Official
-        ? `v4.4 ${shadowText} (shadow) → ${esc(v5NameOf(t))} ${esc(t.verdict)} (official)${moved}`
-        : `v4.4 ${esc(t.verdict)} → ${esc(v5NameOf(t))} ${shadowText}${moved}`;
+      let mine = balance(t.userAdjustedValue, t.cpuAdjustedValue), theirs = balance(s.A.adj, s.B.adj);
+      let toward = (pair.ownNewer ? mine > theirs : theirs > mine) ? t.submittingTeam : t.otherTeam;
+      let moved = !info.verdictDiffers && info.moved >= MOVED ? ` · ${pair.newer} moves the balance ${(info.moved * 100).toFixed(1)}% toward ${esc(toward)}` : '';
+      let ownText = `${ownRulesetOf(t)} ${esc(t.verdict)} (official)`;
+      let otherText = `${shadowRulesetOf(t)} ${esc(verdictText(s.verdict, s.distance, s.favored, t, c))} (shadow)`;
+      result = `${pair.ownNewer ? `${otherText} → ${ownText}` : `${ownText} → ${otherText}`}${moved}`;
     }
     let drivers = info.current && Array.isArray(s.drivers) && s.drivers.length
       ? `<div class="comm-move-meta">What drove it: ${esc(s.drivers.map(d => DRIVER_NAMES[d] || d).join(', '))}</div>` : '';
     let callLine = t.call
-      ? `<div class="comm-move-handled">Call: <b>${esc(CALLS[t.call] || t.call)}</b> by ${esc(t.calledBy || '')}${t.callNote ? `: ${esc(t.callNote)}` : ''}</div>`
-      : t.staleCall ? `<div class="comm-move-handled">Earlier call (${esc(CALLS[t.staleCall] || t.staleCall)}) was for the trade before its correction.</div>` : '';
+      ? `<div class="comm-move-handled">Call: <b>${esc(callText(t.call, pair))}</b> by ${esc(t.calledBy || '')}${t.callNote ? `: ${esc(t.callNote)}` : ''}</div>`
+      : t.staleCall ? `<div class="comm-move-handled">Earlier call (${esc(callText(t.staleCall))}) was for an earlier version of this trade or another comparison.</div>` : '';
     let buttons = info.current
       ? `<input type="text" maxlength="300" placeholder="Note (optional)" data-shadow-note="${id}" aria-label="Note for trade ${attr(t.tradeNumber)}">` +
-        Object.entries(CALLS).map(([k, label]) => `<button type="button" class="btn comm-shadow-call${t.call === k ? ' active' : ''}" data-shadow-call="${attr(k)}" data-trade="${id}">${esc(label)}</button>`).join('') +
+        CALLS.map(k => `<button type="button" class="btn comm-shadow-call${t.call === k ? ' active' : ''}" data-shadow-call="${attr(k)}" data-trade="${id}">${esc(callText(k, pair))}</button>`).join('') +
         (t.call ? `<button type="button" class="btn comm-shadow-call" data-shadow-call="" data-trade="${id}">Clear</button>` : '')
       : '';
-    let recompute = !info.current || info.outdated
-      ? `<button type="button" class="btn comm-shadow-recompute" data-trade="${id}">Recompute${info.outdated ? ' (newer engine or curve)' : ''}</button>` : '';
+    let recompute = !info.current
+      ? `<button type="button" class="btn comm-shadow-recompute" data-trade="${id}">Recompute</button>` : '';
     let open = !!area.shadowOpen[t.tradeId];
     return `
       <div class="comm-move${info.current && info.verdictDiffers && info.humanCpu && !t.call ? ' check' : ''}">
@@ -747,7 +758,7 @@
     let count = k => differs.filter(({ t }) => t.call === k).length;
     let missing = rows.filter(({ i }) => !i.current).length;
     text('#commShadowSummary', differs.length ? `${differs.length} ${differs.length === 1 ? 'disagreement' : 'disagreements'}` : 'no disagreements');
-    text('#commShadowTally', `Human-vs-CPU trades compared: ${gate.length}. Different verdicts: ${differs.length} · v5 right ${count('V5_RIGHT')} · v4.4 right ${count('V44_RIGHT')} · neither ${count('NEITHER')} · no call yet ${differs.filter(({ t }) => !t.call).length}.`);
+    text('#commShadowTally', `Human-vs-CPU trades compared: ${gate.length}. Different verdicts: ${differs.length} · newer rules right ${count('V5_RIGHT')} · older rules right ${count('V44_RIGHT')} · neither ${count('NEITHER')} · no call yet ${differs.filter(({ t }) => !t.call).length}.`);
     $('#commShadowList').innerHTML = shown.map(({ t }) => shadowLine(t)).join('') ||
       `<p class="comm-empty">${area.shadowAll ? 'No trades yet.' : 'No disagreements. Every trade gets the same verdict from both, within 2 points.'}</p>`;
     $('#commShadowAll').checked = area.shadowAll;
@@ -756,7 +767,7 @@
     all.hidden = !missing;
     all.disabled = area.shadowBusy;
     all.textContent = `Recompute ${missing} ${missing === 1 ? 'trade' : 'trades'} without a current result`;
-    text('#commShadowStatus', area.shadowNotice || 'Members see the official ruleset; the other runs in shadow. A call says which ruleset got the trade right.');
+    text('#commShadowStatus', area.shadowNotice || `Members never see this. Trades on ${window.Ruleset.LATEST} are compared with ${window.Ruleset.PREVIOUS}, older trades with ${window.Ruleset.LATEST}. A call says which one got the trade right.`);
     for (let b of document.querySelectorAll('#commShadowList [data-shadow-call]')) b.onclick = () => shadowCall(b.dataset.trade, b.dataset.shadowCall || null);
     for (let b of document.querySelectorAll('#commShadowList .comm-shadow-recompute')) b.onclick = () => recomputeOne(b.dataset.trade);
     for (let b of document.querySelectorAll('#commShadowList .comm-shadow-details')) b.onclick = () => {
@@ -783,21 +794,28 @@
     let result = await window.MaddenStorage.shadowCall({ token: area.session.token, leagueId: area.session.leagueId,
       tradeId, revision: Number(t.currentRevision), call, note, commissionerName: name });
     if (!result.ok) { handleFailure(result, '#commShadowStatus'); return; }
-    area.shadowNotice = call ? `Trade #${t.tradeNumber}: ${CALLS[call]}.` : `Trade #${t.tradeNumber}: call cleared.`;
+    area.shadowNotice = call ? `Trade #${t.tradeNumber}: ${callText(call, pairOf(t))}.` : `Trade #${t.tradeNumber}: call cleared.`;
     await reloadShadow();
     await loadAudit();
   }
 
-  // The ruleset a trade's shadow uses: whichever its own ruleset isn't.
-  function shadowRulesetOf(t) {
-    return isV5(t.rulesetVersion) ? 'v4.4' : 'v5.3';
+  // The contract curve a trade was judged with: the one its stored result names,
+  // else the newest one fitted before it was logged (the first, if it's older than all).
+  function curveOf(t) {
+    let all = area.curves || [];
+    let named = t.shadow && Number(t.shadow.revision) === Number(t.currentRevision) && all.find(c => c.id === t.shadow.curve_id);
+    if (named) return named;
+    let before = all.filter(c => new Date(c.fittedAt) <= new Date(t.acceptedAt));
+    return before[before.length - 1] || all[0] || null;
   }
 
-  // Recomputes one trade in this browser and stores the result.
-  async function recomputeTrade(t, name) {
+  // Recomputes one trade in this browser and stores the result. curve = the one
+  // to use (a correction just used today's); otherwise the trade's own.
+  async function recomputeTrade(t, name, curve) {
+    let used = curve || curveOf(t);
+    if (!used) return { ok: false, error: 'The contract curves could not be loaded. Reload the page and try again.' };
     let shadow = window.LeagueMode && window.LeagueMode.buildShadow(
-      { A: t.userTeamAssets, B: t.cpuTeamAssets }, t.posture, area.curve, shadowRulesetOf(t),
-      isV5(t.rulesetVersion) ? t.rulesetVersion : 'v4.4');
+      { A: t.userTeamAssets, B: t.cpuTeamAssets }, t.posture, used, shadowRulesetOf(t), ownRulesetOf(t));
     if (!shadow) return { ok: false, error: 'The shadow ruleset could not value this trade.' };
     return window.MaddenStorage.shadowRecompute({ token: area.session.token, leagueId: area.session.leagueId,
       tradeId: t.tradeId, revision: Number(t.currentRevision), shadow, commissionerName: name });
@@ -1050,10 +1068,18 @@
     return '';
   }
 
+  // The export in use has every roster but no free agents (they can arrive last,
+  // so it waits 15 minutes before saying so).
+  function freeAgentAlertText() {
+    let s = (area.snapshots || []).find(x => x.isCurrent);
+    if (!s || !s.complete || s.freeAgents || Date.now() - new Date(s.receivedAt).getTime() < 15 * 60000) return '';
+    return 'The export in use has no free agents, so League activity can miss signings and releases. Send it again from Snallabot.';
+  }
+
   function renderExportAlert() {
     let el = $('#commExportAlert');
     if (!el) return;
-    let msg = exportAlertText(area.exportStatus);
+    let msg = [exportAlertText(area.exportStatus), freeAgentAlertText()].filter(Boolean).join(' ');
     el.hidden = !msg;
     el.textContent = msg ? `⚠ ${msg}` : '';
   }
@@ -1246,11 +1272,13 @@
   function snapshotLine(s) {
     let when = s.receivedAt ? new Date(s.receivedAt).toLocaleString() : '';
     let season = s.season ? `${s.season}, ${s.stageIndex === 1 ? 'week' : `stage ${s.stageIndex}, week`} ${s.week}` : 'season unknown';
-    let healthy = s.complete && !s.missingRosters && !s.historyFailed;
+    let noFreeAgents = s.complete && !s.freeAgents;
+    let healthy = s.complete && !s.missingRosters && !s.historyFailed && !noFreeAgents;
     let issues = [];
     if (!s.complete) issues.push('incomplete');
     if (s.missingRosters) issues.push(`${s.missingRosters} rosters missing`);
     if (s.historyFailed) issues.push(`${s.historyFailed} files failed`);
+    if (noFreeAgents) issues.push('no free agents');
     let action = s.isCurrent
       ? '<span class="comm-snapshot-current">Current</span>'
       : `<button type="button" class="btn comm-snapshot-mark" data-snapshot="${attr(s.snapshotId)}">Mark current</button>`;
@@ -1272,8 +1300,9 @@
       : (area.snapshots.length ? 'none marked current' : 'no exports yet'));
     $('#commSnapshots').innerHTML = area.snapshots.map(snapshotLine).join('');
     text('#commSnapshotsStatus', area.snapshotNotice || (area.snapshots.length
-      ? 'Check an export is healthy, then mark it current.'
+      ? 'A complete export becomes current by itself. Use Mark current to go back to an earlier one.'
       : 'No Snallabot exports yet.'));
+    renderExportAlert();
     for (let button of document.querySelectorAll('#commSnapshots [data-snapshot]')) {
       button.onclick = () => markCurrent(button.dataset.snapshot);
     }
@@ -1823,7 +1852,7 @@
         try {
           await recomputeTrade({ tradeId: correction.trade.id, tradeNumber: correction.trade.trade_number, currentRevision: revision,
             userTeamAssets: snapshot.user_team_assets, cpuTeamAssets: snapshot.cpu_team_assets, posture: correction.trade.posture,
-            rulesetVersion: snapshot.ruleset_version }, name);
+            rulesetVersion: snapshot.ruleset_version }, name, area.curve || { id: null, curve: null });
         } catch (error) {
           console.error('Shadow recompute after correction failed:', error);
         }
@@ -1910,6 +1939,7 @@
     _area: area,
     _tradeFlags: tradeFlags,
     _shadowDetails: shadowDetails,
+    _renderSnapshots: renderSnapshots,
     _queueTrades: queueTrades,
     _saveTeam: saveTeam,
     _saveRules: saveRules,

@@ -50,7 +50,7 @@ select * from owner_set_github_user('<github user id>', '<github login>');
 - After GitHub, the owner function checks the sign-in and starts an **owner session**: a random token kept in that browser. The database keeps only its SHA-256.
 - A session ends on **Sign out**, on **Sign out everywhere** (every browser, for a lost device), or after **30 days without use**.
 - **Open Commissioner** enters a league and opens its Commissioner area with no password. Actions there are recorded as **Site owner**, with the `SITE_OWNER` role, and opening a league is audited (`COMMISSIONER_OPENED_BY_OWNER`, at most once per 30 minutes). Commissioners can't use the name "Site owner".
-- **Switch to v4.4 / v5.0** changes a league's official ruleset after you type the league name. It's audited `RULESET_CHANGED`. Trades already logged keep their ruleset, and the other ruleset keeps running in shadow.
+- **Switch to v5.2 / v5.3** (the ruleset before the latest, or the latest again) changes a league's official ruleset after you type the league name. It's audited `RULESET_CHANGED`. Trades already logged keep their ruleset, and the other ruleset keeps running in shadow.
 
 ## What else Owner mode does (part 2)
 
