@@ -6,7 +6,7 @@
     <title>Madden League Trade Calculator</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="stylesheet" href="styles.css?v=5.5.2">
+    <link rel="stylesheet" href="styles.css?v=5.5.3">
   </head>
   <body>
     <header class="top">
@@ -255,11 +255,10 @@
               <li><b>Round:</b> 1 to 7.</li>
               <li><b>Current draft:</b> choose the <b>Pick number</b>, counted through the whole draft: round 1 is
                 picks 1 to 32, round 2 is 33 to 64, and so on. A 1st-round pick is
-                valued at its exact slot. Under Ruleset v5.3, 2nd and 3rd-round picks are too; under v4.4 they
-                count as Early (picks 1–10), Mid (11–21) or Late (22–32). Rounds 4–7 have one value per
+                valued at its exact slot, and so are 2nd and 3rd-round picks. Rounds 4–7 have one value per
                 round.</li>
               <li><b>Next year or Two years away:</b> that's all. Nobody knows where a future pick will land, so
-                each one is worth the average of its round. (Ruleset v4.4 still asks where it's Projected.)</li>
+                each one is worth the average of its round.</li>
             </ul>
             <p>In League mode, if your league tracks draft picks, choose <b>Whose pick</b> too: the list shows
               the picks the giving team owns for that round and year (its own, or "via" the team it came from).
@@ -277,8 +276,7 @@
               <li>Blank Years Remaining counts as a contract in its final year (no control premium).</li>
               <li>Roles have no default: every player needs both.</li>
               <li>Blank Draft Timing means Current draft, except a Future 1st, which means Next year.</li>
-              <li>Blank cap hit: under Ruleset v5.3 it counts as the usual price for that player (so does $0);
-                under v4.4 it counts as $0M.</li>
+              <li>Blank cap hit counts as the usual price for that player (so does $0).</li>
               <li>Blank injury rating means no durability change.</li>
             </ul>
           </div>
@@ -314,7 +312,7 @@
               winning, or buying veterans while rebuilding) gets a warning, and the commissioner sees it too.</p>
             <p><b>Under Ruleset v5.3</b>, in a trade between a human team and a CPU team, a Win-now CPU team's
               starters cost more (up to about 13%), and what a warned human team receives counts a little less (up to
-              about 5%). Between two human teams, and under Ruleset v4.4, it's information only. It's saved with
+              about 5%). Between two human teams, it's information only. It's saved with
               the trade.</p>
           </div>
           <div class="rulecard">
@@ -406,7 +404,7 @@
       <section id="rules" class="panel" hidden>
         <div class="rulesintro"><strong>Ruleset v5.3 member guide.</strong> Ruleset v5.3 is the official ruleset
           from Web Release v5.4 on (the header shows which one your league uses). A league can be switched back to
-          v4.4; its guide is on the <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Ruleset-Overview" target="_blank" rel="noopener">wiki</a>.
+          v5.2, which differs only in what moving up to a top-15 pick costs; older guides are on the <a class="wiki-link" href="https://github.com/bms70/madden-trade-calculator/wiki/Ruleset-Overview" target="_blank" rel="noopener">wiki</a>.
           Combined formulas and implementation code are intentionally not shown.</div>
         <div class="rulesgrid">
           <div class="rulecard">
@@ -637,7 +635,7 @@
             <h2>Leagues</h2>
             <p class="history-time">Open Commissioner enters the league and opens its Commissioner area as the
               site owner. Switching a league's official ruleset changes what its members see from the next
-              trade; the other ruleset keeps running in shadow. Trades already logged keep their ruleset.</p>
+              trade. A league can go back to the ruleset before the latest. Trades already logged keep their ruleset.</p>
             <div class="admin-status" id="ownerLeaguesStatus" aria-live="polite"></div>
             <div id="ownerLeagues"></div>
           </div>
@@ -797,7 +795,7 @@
             <summary class="comm-teams-summary">
               <span class="comm-teams-title">Shadow</span>
               <span class="comm-teams-count" id="commShadowSummary"></span>
-              <span class="comm-teams-hint">The other ruleset, next to the official one</span>
+              <span class="comm-teams-hint">Another ruleset, next to the official one</span>
             </summary>
             <div class="admin-status" id="commShadowStatus" aria-live="polite"></div>
             <p class="comm-shadow-tally" id="commShadowTally"></p>
@@ -900,18 +898,18 @@
     <!-- ?v= on local files: bump it with every Web Release so browsers fetch the
          new files instead of mixing cached old scripts with the new page. -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./supabase-config.js?v=5.5.2"></script>
-    <script src="./storage.js?v=5.5.2"></script>
-    <script src="./theme.js?v=5.5.2"></script>
-    <script src="./valuation.js?v=5.5.2"></script>
-    <script src="./valuation-v5.js?v=5.5.2"></script>
-    <script src="./league-mode.js?v=5.5.2"></script>
-    <script src="./ruleset.js?v=5.5.2"></script>
-    <script src="./calculator-ui.js?v=5.5.2"></script>
-    <script src="./fair-trades.js?v=5.5.2"></script>
-    <script src="./trade-history.js?v=5.5.2"></script>
-    <script src="./commissioner.js?v=5.5.2"></script>
-    <script src="./owner.js?v=5.5.2"></script>
-    <script src="./feedback.js?v=5.5.2"></script>
+    <script src="./supabase-config.js?v=5.5.3"></script>
+    <script src="./storage.js?v=5.5.3"></script>
+    <script src="./theme.js?v=5.5.3"></script>
+    <script src="./valuation.js?v=5.5.3"></script>
+    <script src="./valuation-v5.js?v=5.5.3"></script>
+    <script src="./league-mode.js?v=5.5.3"></script>
+    <script src="./ruleset.js?v=5.5.3"></script>
+    <script src="./calculator-ui.js?v=5.5.3"></script>
+    <script src="./fair-trades.js?v=5.5.3"></script>
+    <script src="./trade-history.js?v=5.5.3"></script>
+    <script src="./commissioner.js?v=5.5.3"></script>
+    <script src="./owner.js?v=5.5.3"></script>
+    <script src="./feedback.js?v=5.5.3"></script>
   </body>
 </html>

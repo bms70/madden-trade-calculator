@@ -2,7 +2,7 @@
 
 **Public release:** Web Release v5.4
 **Ruleset:** v5.3
-**Status:** Official from Web v5.4 in every league, unless the site owner switches a league back to v4.4 (Owner mode). v4.4 runs in shadow on every League trade.
+**Status:** Official from Web v5.4 in every league, unless the site owner switches a league back to v5.2 (Owner mode). v5.2 runs in shadow on every v5.3 trade (v4.4 did until January 2027).
 **Supersedes:** Ruleset v5.2 (`CANONICAL_RULESET_v5.2.md`), which stays in force for trades logged under it: a correction to such a trade is judged by v5.2.
 
 ## Authority

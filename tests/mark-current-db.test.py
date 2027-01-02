@@ -97,6 +97,8 @@ check("nothing was marked", psql("select current_snapshot_id is null from league
 
 record(f"team/{teams[-1]}/roster", roster(teams[-1]))
 check("the last roster completes it", psql(f"select diagnostics ->> 'complete' from import_snapshots where id = '{snap}';") == "true")
+# From 20270102010000 it marks itself; marking by hand works the same.
+psql("update leagues set current_snapshot_id = null; delete from audit_events where action = 'SNAPSHOT_MARKED_CURRENT';")
 check("complete: marked right away", mark(snap) == "t")
 check("it's the league's current export", psql(f"select current_snapshot_id = '{snap}' from leagues;") == "t")
 check("marking it again changes nothing", mark(snap) == "f")

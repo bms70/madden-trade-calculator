@@ -2,15 +2,15 @@
  * Madden League Trade Calculator - Ruleset v5 engine (v5.2, v5.1 and v5.0)
  *
  * Ruleset v5.2 is official from Web v5.3 (each league's official ruleset can be
- * switched back to v4.4 in Owner mode). Each version adds one change:
+ * switched back to the previous ruleset in Owner mode). Each version adds one change:
  *   v5.1 "cornerstone": the cornerstone bonus and its verdict protection fade
  *        out by position instead of ending for everyone after age 26.
  *   v5.2 "futurePicks": a future 1st, 2nd or 3rd is worth the average of its
  *        round, whatever Early / Mid / Late label it carries.
  * With those switches off the engine is the earlier ruleset exactly (used to
  * correct trades logged under it).
- * Rules: docs/rules/CANONICAL_RULESET_v5.2.md. valuation.js (Ruleset v4.4) stays frozen and runs in
- * shadow next to it; corrections use the trade's own ruleset. Tested in Node
+ * Rules: docs/rules/CANONICAL_RULESET_v5.3.md. The ruleset before the official one runs in shadow
+ * next to it. valuation.js (Ruleset v4.4) stays frozen; corrections use the trade's own ruleset. Tested in Node
  * (tests/ruleset-v5.0-candidate.test.js). Shadow-mode engine in Web v4.5
  * (as v5.0-candidate.1); the values are unchanged since.
  *
@@ -701,15 +701,16 @@
     return { A: t.A, B: t.B, verdict: verdict(t.A, t.B, ctx) };
   }
 
-  // Which changes drove the difference from v4.4: a change counts when
-  // switching it off alone moves the gap (A.adj - B.adj) by at least 0.5
-  // points or changes the verdict.
+  // Which changes drove the difference from an older ruleset: a change counts
+  // when switching it off alone moves the gap (A.adj - B.adj) by at least 0.5
+  // points or changes the verdict. changes = the ones the two rulesets differ
+  // by (all of them unless given).
   const DRIVER_POINTS = 0.5;
-  function drivers(sides, ctx) {
+  function drivers(sides, ctx, changes) {
     let full = evaluate(sides, ctx);
     let gapOf = r => r.A.adj - r.B.adj;
     let out = [];
-    for (let c of CHANGES) {
+    for (let c of changes || CHANGES) {
       let sw = { ...((ctx && ctx.switches) || {}), [c]: false };
       let r = evaluate(sides, { ...ctx, switches: sw });
       if (Math.abs(gapOf(full) - gapOf(r)) >= DRIVER_POINTS - EPS || r.verdict.v !== full.verdict.v) out.push(c);
@@ -721,9 +722,15 @@
   // accept-trade's validateShadow. ctx.curveId names the league curve used.
   const r6 = x => Math.round(x * 1e6) / 1e6;
   // ruleset: 'v4.4' (every change switched off), 'v5.0', 'v5.1', 'v5.2' or 'v5.3' (default).
-  // v5 is the v5 ruleset the drivers explain: the one compared with v4.4.
-  function shadowResult(sides, ctx, ruleset, v5) {
-    let name = ['v4.4', 'v5.0', 'v5.1', 'v5.2'].includes(ruleset) ? ruleset : VERSION;
+  // against is the ruleset it's compared with (the trade's own). The drivers are
+  // the changes the newer of the two has and the older doesn't.
+  const ORDER = ['v4.4', 'v5.0', 'v5.1', 'v5.2', VERSION];
+  function shadowResult(sides, ctx, ruleset, against) {
+    let name = ORDER.includes(ruleset) ? ruleset : VERSION;
+    let own = ORDER.includes(against) && against !== name ? against : name === 'v4.4' ? VERSION : 'v4.4';
+    let [older, newer] = ORDER.indexOf(name) < ORDER.indexOf(own) ? [name, own] : [own, name];
+    let on = r => switchesOf({ switches: switchesFor(r) });
+    let differ = CHANGES.filter(c => on(newer)[c] && !on(older)[c]);
     let r = evaluate(sides, { ...ctx, switches: switchesFor(name) });
     let v = r.verdict;
     if (v.mode === 'INCOMPLETE') return null;
@@ -738,7 +745,7 @@
       mode: v.mode,
       tier: v.tier || null,
       favored: v.favored || null,
-      drivers: drivers(sides, { ...ctx, switches: switchesFor(name === 'v4.4' ? v5 : name) }),
+      drivers: drivers(sides, { ...ctx, switches: switchesFor(newer) }, differ),
       assets: { A: r.A.arr.map(a => r6(a.value)), B: r.B.arr.map(a => r6(a.value)) }
     };
   }

@@ -314,7 +314,7 @@ function roleHtml(a,k,label) {
 
 function injuryHtml(a) {
   if(!window.LeagueMode||!window.LeagueMode.isLeague())return '';
-  return `<label title="Optional. A rating below 88 lowers the value a little under Ruleset v5.3; Ruleset v4.4 ignores it.">${fieldLabel(a,'injury','Injury rating')}<input type="number" min="0" max="99" step="1" inputmode="numeric" data-k="injury" value="${esc(a.injury??'')}"></label>`
+  return `<label title="Optional. A rating below 88 lowers the value a little under Ruleset v5.3.">${fieldLabel(a,'injury','Injury rating')}<input type="number" min="0" max="99" step="1" inputmode="numeric" data-k="injury" value="${esc(a.injury??'')}"></label>`
 }
 
 function card(a,side,val) {
@@ -596,7 +596,7 @@ function render() {
   if(window.LeagueMode)window.LeagueMode.paintPosture(window.Ruleset?window.Ruleset.preSides():{A:A.arr,B:B.arr});
   // Web v5.1: the two teams' draft picks (read-only).
   if(window.LeagueMode&&window.LeagueMode.paintPicks)window.LeagueMode.paintPicks();
-  // Web v5.0: the header names the ruleset in use (a league can be on v4.4).
+  // Web v5.0: the header names the ruleset in use (a league can be switched back).
   let ver=document.querySelector('.ver');
   if(ver)ver.textContent=`Web Release v5.5 · Ruleset ${window.Ruleset?window.Ruleset.official():'v4.4'}`;
   if(window.FairTrades)window.FairTrades.paint(waiting?'SET ROLES':v.v);

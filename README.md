@@ -3,7 +3,7 @@
 A web calculator for building and judging Player and Draft Pick trades in a Madden franchise league. League mode logs each league's trades for commissioner review. Practice mode is open to anyone.
 
 **Web Release:** v5.5  
-**Ruleset:** v5.3 (Ruleset v4.4 runs in shadow)  
+**Ruleset:** v5.3 (compared with v5.2 in shadow)  
 **Site:** https://bms70.github.io/madden-trade-calculator/  
 **Guide:** [Using the Calculator](https://github.com/bms70/madden-trade-calculator/wiki/Using-the-Calculator) on the wiki
 
@@ -31,6 +31,12 @@ Trading is difficult on purpose. The calculator teaches members to build fair tr
 | v1.4.0 | v4.2 | 2026-11-20 | Saved trades and Trade History |
 
 Notes for each release are in `docs/releases/`, and test results are in `docs/validation/`. Older releases are in `archive/`.
+
+Changes made since v5.5 (the version number stays the same):
+
+- Each trade is compared with the ruleset before the latest (v5.2 now) instead of v4.4, and Owner mode switches a league back to that one.
+- A complete export becomes current by itself, with a warning if its free agents are missing. **Mark current** is for going back to an earlier one.
+- Draft picks show as round and overall number (**Round 2 Pick 33**).
 
 Changes made between v5.2 and v5.3:
 
@@ -70,14 +76,14 @@ A league can turn on its own trade rules. They never change a value or the verdi
 Each league has its own commissioner password. A session lasts 30 minutes, and 5 wrong passwords lock sign-in for 15 minutes. The Commissioner tab has:
 
 - **Review queue** and **All trades:** mark a trade reviewed, correct it, or reverse it with a reason. Flags point out what to check, including three or more players marked as starters for the same new team. Nothing is erased; every version of a trade is kept.
-- **Teams**, **Draft picks** and **Exports:** who's human, who owns each pick, and which Snallabot export is current. After each draft, select **Draft complete**, then send a new export.
+- **Teams**, **Draft picks** and **Exports:** who's human, who owns each pick, and which Snallabot export is current. A complete export becomes current by itself. After each draft, select **Draft complete**, then send a new export.
 - **League rules:** turn each rule on or off and set the captains. Votes are held outside the site: mark the trade **Vote passed**, or reverse it. While signed in, the commissioner can log a blocked trade with a reason.
-- **League activity**, **Shadow** and **Feedback:** unlogged roster moves, trades where the two rulesets disagree, and what members sent.
+- **League activity**, **Shadow** and **Feedback:** unlogged roster moves, trades where the ruleset before or after it would give a different answer, and what members sent.
 - **Audit log:** every action, newest first.
 
 ### Site Owner
 
-The site owner signs in with GitHub from the **Site owner** link at the bottom of the page. **Owner mode** creates and manages leagues, switches a league between Ruleset v5.3 and v4.4, manages the contract curve, and opens any league's Commissioner area. Setup: `docs/roadmap/v5/V5_OWNER_MODE_SETUP.md`. SQL fallback: `docs/roadmap/v5/V5_OWNER_TOOLKIT.md`.
+The site owner signs in with GitHub from the **Site owner** link at the bottom of the page. **Owner mode** creates and manages leagues, switches a league back to the ruleset before the latest and forward again, manages the contract curve, and opens any league's Commissioner area. Setup: `docs/roadmap/v5/V5_OWNER_MODE_SETUP.md`. SQL fallback: `docs/roadmap/v5/V5_OWNER_TOOLKIT.md`.
 
 ---
 
@@ -88,10 +94,10 @@ Web Releases and Rulesets are versioned separately. A Web Release can change the
 | Ruleset | Specification | Role now |
 |---|---|---|
 | **v5.3** | `docs/rules/CANONICAL_RULESET_v5.3.md` | Official. v5.2 plus one change: the price of moving up to 1.01 to 1.15 |
-| v5.2 | `docs/rules/CANONICAL_RULESET_v5.2.md` | v5.1 plus one change: one value per round for future picks. Still judges corrections to trades logged under it |
+| v5.2 | `docs/rules/CANONICAL_RULESET_v5.2.md` | v5.1 plus one change: one value per round for future picks. Compared with every v5.3 trade in shadow; any league can be switched back to it without a deploy. Judges corrections to trades logged under it |
 | v5.1 | `docs/rules/CANONICAL_RULESET_v5.1.md` | v5.0 plus one change: cornerstone ages by position. Still judges corrections to trades logged under it |
 | v5.0 | `docs/rules/CANONICAL_RULESET_v5.0.md` | The base of v5.1 to v5.3, and still judges corrections to trades logged under it |
-| v4.4 | `docs/rules/CANONICAL_RULESET_v4.4.md` | Runs in shadow on every League trade. Any league can be switched back to it without a deploy |
+| v4.4 | `docs/rules/CANONICAL_RULESET_v4.4.md` | Judges corrections to trades logged under it |
 
 Each trade keeps the ruleset it was submitted under, and its stored evaluation is never recalculated. Rulesets v4.0 to v4.2 are in `archive/`. The Excel workbook is retired; the v4.4 workbook in `reference/` was the last one.
 

@@ -89,7 +89,7 @@
   function tallyText(t) {
     if (!t || typeof t !== 'object') return '';
     if (!t.compared) return 'Shadow: no human-vs-CPU trades compared yet';
-    let other = (t.differ ?? 0) ? `: v5 right ${t.v5_right ?? 0} · v4.4 right ${t.v44_right ?? 0} · neither ${t.neither ?? 0}${t.waiting ? ` · ${t.waiting} waiting for a call` : ''}` : '';
+    let other = (t.differ ?? 0) ? `: newer rules right ${t.v5_right ?? 0} · older rules right ${t.v44_right ?? 0} · neither ${t.neither ?? 0}${t.waiting ? ` · ${t.waiting} waiting for a call` : ''}` : '';
     return `Shadow: ${t.compared} compared, ${t.differ ?? 0} different${other}`;
   }
 
@@ -102,9 +102,14 @@
     return '';
   }
 
+  // Back to the ruleset before the latest, or forward to the latest again.
+  function switchTarget(l) {
+    return window.Ruleset ? window.Ruleset.other(l.officialRuleset) : l.officialRuleset === 'v5.3' ? 'v5.2' : 'v5.3';
+  }
+
   function leagueCard(l) {
-    let v44 = l.officialRuleset === 'v4.4';
-    let other = v44 ? 'v5.3' : 'v4.4';
+    let other = switchTarget(l);
+    let older = l.officialRuleset !== 'v5.3';
     let exportLine = l.latestExport
       ? `Last export ${formatHistoryDate(l.latestExport)}${l.latestExportComplete === false ? ' (incomplete)' : ''}`
       : (l.snallabotConnected ? 'No exports yet' : 'Snallabot not connected');
@@ -122,7 +127,7 @@
     let confirm = confirming ? `
       <form class="owner-confirm" data-confirm="${esc(l.id)}">
         <p>Switch <b>${esc(l.name)}</b> to Ruleset <b>${esc(other)}</b>? Members see ${esc(other)} verdicts from
-          their next trade, and ${esc(l.officialRuleset)} runs in shadow. Type the league name to confirm.</p>
+          their next trade, and ${esc(window.Ruleset ? window.Ruleset.other(other) : l.officialRuleset)} runs in shadow. Type the league name to confirm.</p>
         <input type="text" maxlength="100" autocomplete="off" aria-label="League name" data-confirm-name>
         <div class="owner-confirm-actions">
           <button type="button" class="btn" data-cancel>Cancel</button>
@@ -132,7 +137,7 @@
     return `
       <article class="owner-league">
         <div class="owner-league-head">
-          <div><strong>${esc(l.name)}</strong><span class="owner-ruleset${v44 ? ' v44' : ''}">Ruleset ${esc(l.officialRuleset)}</span></div>
+          <div><strong>${esc(l.name)}</strong><span class="owner-ruleset${older ? ' v44' : ''}">Ruleset ${esc(l.officialRuleset)}</span></div>
           <div class="owner-league-actions">
             <button type="button" class="btn done" data-open="${esc(l.id)}">Open Commissioner</button>
             <button type="button" class="btn" data-manage="${esc(l.id)}" aria-expanded="${owner.manage === l.id}">${owner.manage === l.id ? 'Close' : 'Manage'}</button>
@@ -377,7 +382,7 @@
       b.onclick = () => {
         let l = owner.leagues.find(x => x.id === b.dataset.switch);
         if (!l) return;
-        owner.confirm = { leagueId: l.id, ruleset: l.officialRuleset === 'v4.4' ? 'v5.3' : 'v4.4' };
+        owner.confirm = { leagueId: l.id, ruleset: switchTarget(l) };
         owner.notice = '';
         paint();
         document.querySelector(`#ownerLeagues [data-confirm="${CSS.escape(l.id)}"] [data-confirm-name]`)?.focus();

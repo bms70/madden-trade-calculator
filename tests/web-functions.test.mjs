@@ -708,15 +708,17 @@ async function json(response) { return { status: response.status, body: await re
   check('league list: camelCase rows', r.status === 200 && r.body.leagues[0].id === LEAGUE && r.body.leagues[0].officialRuleset === 'v5.0' && r.body.leagues[0].activeTrades === 7 && r.body.leagues[0].latestExportComplete === true);
 
   // Ruleset toggle
-  ({ db, d } = deps({ owner_web_set_official_ruleset: { data: [{ league_name: 'L', official_ruleset: 'v4.4', changed: true }], error: null } }));
-  r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v4.4', confirm_name: ' L ' }), d));
-  check('ruleset: switched, typed name passed to the database', r.status === 200 && r.body.league.changed && db.calls[0].args.p_confirm_name === 'L' && db.calls[0].args.p_ruleset === 'v4.4');
+  ({ db, d } = deps({ owner_web_set_official_ruleset: { data: [{ league_name: 'L', official_ruleset: 'v5.2', changed: true }], error: null } }));
+  r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v5.2', confirm_name: ' L ' }), d));
+  check('ruleset: switched, typed name passed to the database', r.status === 200 && r.body.league.changed && db.calls[0].args.p_confirm_name === 'L' && db.calls[0].args.p_ruleset === 'v5.2');
   r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v3.0', confirm_name: 'L' }), d));
-  check('ruleset: only v4.4 or v5.3', r.status === 400);
-  r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v4.4' }), d));
+  check('ruleset: only v5.2 or v5.3', r.status === 400);
+  r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v4.4', confirm_name: 'L' }), d));
+  check('ruleset: no longer back to v4.4', r.status === 400 && r.body.error.includes('v5.2 or v5.3') && db.calls.length === 1);
+  r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v5.2' }), d));
   check('ruleset: the typed name is required', r.status === 400 && r.body.error.includes('Type the league name'));
   ({ d } = deps({ owner_web_set_official_ruleset: { data: null, error: { code: '22023', message: 'Type the league name exactly to confirm.' } } }));
-  r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v4.4', confirm_name: 'Wrong' }), d));
+  r = await json(await owner.handleOwner(post({ action: 'SET_RULESET', owner_token: TOKEN, league_id: LEAGUE, ruleset: 'v5.2', confirm_name: 'Wrong' }), d));
   check('ruleset: a name that does not match -> 400 with the reason', r.status === 400 && r.body.error === 'Type the league name exactly to confirm.');
 
   // Commissioner access everywhere

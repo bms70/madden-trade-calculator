@@ -267,7 +267,7 @@ def submit(tr, shadow=None, post=None, expect_error=False):
 
 
 def shadow(verdict):
-    return {"engine": "v4.4", "ruleset": "v4.4", "curve_id": None, "A": {"raw": 8.0, "adj": 8.0}, "B": {"raw": 8.0, "adj": 8.0},
+    return {"engine": "v5.3", "ruleset": "v5.3", "curve_id": None, "A": {"raw": 8.0, "adj": 8.0}, "B": {"raw": 8.0, "adj": 8.0},
             "verdict": verdict, "distance": 0.03, "mode": "DRAFT_ONLY", "favored": "A", "drivers": ["picks"]}
 
 

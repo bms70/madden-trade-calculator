@@ -21,3 +21,16 @@ Recorded 2026-12-29 (America/Chicago) on `release/web-v5.5`.
 | Every earlier database suite | all PASS |
 
 Tests changed on purpose: labels that named Web v5.4 as current.
+
+## Update, 2027-01-02: previous-ruleset comparison and automatic Mark current
+
+Recorded on `feature/previous-ruleset-and-auto-current`. Still Web v5.5 and Ruleset v5.3.
+
+| Gate | Result |
+|---|---|
+| Ruleset unchanged | **PASS**: `valuation.js` is untouched. `valuation-v5.js` changes only the shadow result's list of what drove a difference |
+| Stored trades unchanged | **PASS**: the migration, applied twice, leaves every trade row the same |
+| Automated suites | Ruleset v4.4 64 / 64, v5 engine 144 / 144, browser 402 / 402 (9 new), Edge Functions 281 / 281, **new database suite 41 / 41** (`tests/previous-ruleset-auto-current-db.test.py`), every earlier database suite PASS |
+| Browser check | **PASS**, 32 / 32 (the v5.5 run again) and 7 / 7 new: old comparisons recomputed, the free-agent warning, phone size; no page errors |
+
+Tests changed on purpose: the ones that expected a comparison with, or a switch back to, v4.4, and marking a complete export by hand.
