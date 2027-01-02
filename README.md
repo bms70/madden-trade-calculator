@@ -36,6 +36,8 @@ Changes made since v5.5 (the version number stays the same):
 
 - Each trade is compared with the ruleset before the latest (v5.2 now) instead of v4.4, and Owner mode switches a league back to that one.
 - A complete export becomes current by itself, with a warning if its free agents are missing. **Mark current** is for going back to an earlier one.
+- An export sent more than once counts each player once, on the team he's on now.
+- A page left open through **Draft complete** picks up the new draft year.
 - Draft picks show as round and overall number (**Round 2 Pick 33**).
 
 Changes made between v5.2 and v5.3:

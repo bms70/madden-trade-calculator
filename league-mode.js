@@ -272,7 +272,31 @@
       error: result.ok ? '' : (result.error || 'Draft picks could not be loaded.'),
       rows: result.ok ? result.picks : []
     };
+    let notice = result.ok ? draftYearChanged(result.currentDraftYear) : '';
     refresh();
+    if (notice && typeof showTradeResult === 'function') showTradeResult('error', notice);
+    return notice;
+  }
+
+  // A page left open through Draft complete still has the old draft year, so
+  // "Next year" would mean the wrong draft. Takes the new year, and removes the
+  // picks already in the trade: each one's timing meant the old year.
+  // Returns what to tell the member ('' when nothing changed).
+  function draftYearChanged(year) {
+    let entered = league.entered;
+    if (typeof year !== 'number' || !entered || year === entered.currentDraftYear) return '';
+    entered.currentDraftYear = year;
+    if (league.correctionTradeId) return '';   // a correction keeps its trade's picks
+    let removed = 0;
+    for (let side of ['A', 'B']) {
+      let list = (typeof state === 'object' && state && state[side]) || [];
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].type === 'Draft Pick') { list.splice(i, 1); removed++; }
+      }
+    }
+    return removed
+      ? `The draft moved on while this page was open: the current draft is now ${year}. The picks were removed from this trade, so add them again.`
+      : '';
   }
 
   // commissioner.js: correcting a trade lists the picks that trade moved.
