@@ -775,6 +775,33 @@ check('primary read: like-for-like swap has its own text', run(w, "verdict(total
   await PLM.setCorrectionTrade(null);
   check('ending the correction reloads without it', pcalls.filter(c => c[0] === 'choices').at(-1)[4] === null);
 
+  // A page left open through Draft complete (trade #51, 2027-01-01).
+  {
+    const keep = prun('JSON.stringify(state)'), was = pstorage.leaguePickChoices, wasSubmit = pstorage.submitLeagueTrade;
+    const yearNow = () => prun('LeagueMode.state.entered.currentDraftYear');
+    prun('state = { A: [], B: [] }; render();');
+    pstorage.leaguePickChoices = async () => ({ ok: true, picks: pickRows, currentDraftYear: 2029 });
+    await PLM.setCorrectionTrade('t-corr-2');
+    check('draft year: a correction takes the new year and keeps its picks', yearNow() === 2029);
+    prun('LeagueMode.state.entered.currentDraftYear = 2028;');
+    pstorage.leaguePickChoices = was;
+    await PLM.setCorrectionTrade(null);
+    prun(`state = JSON.parse(${JSON.stringify(keep)}); render();`);
+    const players = prun("state.B.filter(a => a.type === 'Player').length"), picks = prun("[...state.A, ...state.B].filter(a => a.type === 'Draft Pick').length");
+    check('draft year: unchanged, nothing is removed', picks > 0 && (await PLM.reloadPicks()) === '' && prun("[...state.A, ...state.B].filter(a => a.type === 'Draft Pick').length") === picks);
+    pstorage.leaguePickChoices = async () => ({ ok: true, picks: pickRows, currentDraftYear: 2029 });
+    pstorage.submitLeagueTrade = async () => ({ ok: false, error: "2029 3rd (DAL) doesn't match \"Mid 3rd, Next year\"." });
+    run(pw, 'openAcceptConfirmation()');
+    pel('#submitterName').value = 'Sam';
+    await pel('#acceptConfirm').onsubmit({ preventDefault() {} });
+    await settle();
+    check('draft year: a refused trade picks up the new year and says why', yearNow() === 2029 && pel('#tradeResult').hidden === false && pel('#tradeResult').textContent.includes('the current draft is now 2029') && !pel('#tradeResult').textContent.includes("doesn't match"));
+    check('draft year: the picks are removed, players stay', prun("[...state.A, ...state.B].every(a => a.type === 'Player')") && prun('state.B.length') === players);
+    pstorage.leaguePickChoices = was; pstorage.submitLeagueTrade = wasSubmit;
+    prun(`LeagueMode.state.entered.currentDraftYear = 2028; state = JSON.parse(${JSON.stringify(keep)});`);
+    await PLM.reloadPicks();
+  }
+
   // Choices that fail to load block submit with the reason.
   pstorage.leaguePickChoices = async () => ({ ok: false, picks: [], currentDraftYear: null, error: 'Draft picks could not be loaded.' });
   await PLM.reloadPicks();

@@ -34,3 +34,13 @@ Recorded on `feature/previous-ruleset-and-auto-current`. Still Web v5.5 and Rule
 | Browser check | **PASS**, 32 / 32 (the v5.5 run again) and 7 / 7 new: old comparisons recomputed, the free-agent warning, phone size; no page errors |
 
 Tests changed on purpose: the ones that expected a comparison with, or a switch back to, v4.4, and marking a complete export by hand.
+
+## Update, 2027-01-02: exports sent more than once, and the draft year on an open page
+
+Recorded on `fix/draft-year-and-export-counts`. Still Web v5.5 and Ruleset v5.3; both engines are untouched.
+
+| Gate | Result |
+|---|---|
+| Exports sent once | **PASS**: the picker, counts and roster moves are the same before and after |
+| Nothing deleted | **PASS**: every player row is kept; readers take the newest one |
+| Automated suites | Ruleset v4.4 64 / 64, v5 engine 144 / 144, browser 406 / 406 (4 new), Edge Functions 281 / 281, **new database suite 13 / 13** (`tests/latest-player-rows-db.test.py`), every earlier database suite PASS |

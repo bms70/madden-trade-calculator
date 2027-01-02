@@ -929,6 +929,12 @@ async function logAcceptedTrade(name,note,overrideReason) {
   let failed=async (error,uncertain)=> {
     let message=error||'Trade could not be logged.';
     if(!uncertain) {
+      // The page may be out of date (a pick moved, or the draft year changed):
+      // load the picks again, and say so when that was the reason.
+      try {
+        let changed=await window.LeagueMode?.reloadPicks?.();
+        if(changed)message=changed;
+      } catch(e) { console.error('Picks could not be reloaded:',e); }
       $('#status').textContent= message;
       showTradeResult('error',`✗ The trade did not go through: ${message} Nothing was saved.`);
       return;
